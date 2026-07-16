@@ -1,0 +1,7 @@
+# RStudio
+.Rproj.user
+# IntelliJ
+.idea
+target
+# Macos
+.DS_Store
