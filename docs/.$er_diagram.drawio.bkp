@@ -64,7 +64,7 @@
         <mxCell id="zNMaqcScbUvJO9QVizFP-15" parent="zNMaqcScbUvJO9QVizFP-14" style="align=left;strokeColor=none;fillColor=none;spacingLeft=4;spacingRight=4;fontSize=12;verticalAlign=top;resizable=0;rotatable=0;part=1;html=1;whiteSpace=wrap;fontColor=#143642;" value="+Attribute1&#xa;+Attribute2&#xa;+Attribute3" vertex="1">
           <mxGeometry height="70" width="160" y="50" as="geometry" />
         </mxCell>
-        <mxCell id="zNMaqcScbUvJO9QVizFP-16" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;strokeColor=#0F8B8D;fontColor=#143642;fillColor=#FAE5C7;" value="Document_chunk" vertex="1">
+        <mxCell id="zNMaqcScbUvJO9QVizFP-16" parent="1" style="swimlane;childLayout=stackLayout;horizontal=1;startSize=50;horizontalStack=0;rounded=1;fontSize=14;fontStyle=0;strokeWidth=2;resizeParent=0;resizeLast=1;shadow=0;dashed=0;align=center;arcSize=4;whiteSpace=wrap;html=1;strokeColor=#0F8B8D;fontColor=#143642;fillColor=#FAE5C7;" value="Document Chunk" vertex="1">
           <mxGeometry height="120" width="160" x="900" y="610" as="geometry" />
         </mxCell>
         <mxCell id="zNMaqcScbUvJO9QVizFP-17" parent="zNMaqcScbUvJO9QVizFP-16" style="align=left;strokeColor=none;fillColor=none;spacingLeft=4;spacingRight=4;fontSize=12;verticalAlign=top;resizable=0;rotatable=0;part=1;html=1;whiteSpace=wrap;fontColor=#143642;" value="+Attribute1&#xa;+Attribute2&#xa;+Attribute3" vertex="1">
