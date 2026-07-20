@@ -5,7 +5,6 @@ services:
   athena-postgres:
     image: postgres
     platform: linux/amd64
-    container_name: athena-postgres
     restart: always
     environment:
       POSTGRES_USER: athenauser
@@ -14,4 +13,4 @@ services:
     ports:
       - "54320:5432"
     volumes:
-      - athena-postgres-data:/Users/juliofr/Developer/github-repositories/athena-project/docker-postgres-data
+      - athena-postgres-data:/Users/juliofr/Developer/github-repositories/athena-project/data/docker-postgres
