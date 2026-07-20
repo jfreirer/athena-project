@@ -1,15 +1,16 @@
 from fastapi import FastAPI
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8"
+    )
+    
     app_name: str = "Domain API"
     debug: bool = False
     database_url: str = "postgresql://localhost/athena"
     api_version: str = "0.1.0"
-    
-    class Config:
-        env_file = ".env"  # Lee desde archivo .env
-        env_file_encoding = "utf-8"
 
 
 settings = Settings()
