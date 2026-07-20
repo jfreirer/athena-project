@@ -1,24 +1,8 @@
 from fastapi import FastAPI
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
-class Settings(BaseSettings):
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8"
-    )
-    
-    app_name: str = "Domain API"
-    debug: bool = False
-    database_url: str = "postgresql://localhost/athena"
-    api_version: str = "0.1.0"
-
-
-settings = Settings()
-
-
+from config import settings
 app = FastAPI(
-    title=settings.app_name,
-    version=settings.api_version,
+    title=settings.domain_api_name,
+    version=settings.domain_api_version,
     debug=settings.debug
 )
 
@@ -32,4 +16,4 @@ def health_check():
 
 @app.get("/config")
 def get_config():
-    return {"app_name": settings.app_name, "version": settings.api_version}
+    return {"app_name": settings.domain_api_name, "version": settings.domain_api_version}
