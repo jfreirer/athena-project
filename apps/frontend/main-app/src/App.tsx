@@ -9,6 +9,12 @@ function App() {
 
   return (
     <>
+      <div className="flex h-screen items-center justify-center bg-blue-500">
+        <h1 className="text-4xl font-bold text-white">
+          ¡Tailwind funciona!
+        </h1>
+      </div>
+
       <section id="center">
         <div className="hero">
           <img src={heroImg} className="base" width="170" height="179" alt="" />
