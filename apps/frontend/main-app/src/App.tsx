@@ -2,6 +2,7 @@ import { useState } from 'react'
 import reactLogo from './assets/react.svg'
 import viteLogo from './assets/vite.svg'
 import heroImg from './assets/hero.png'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import './App.css'
 
 function App() {
@@ -121,6 +122,7 @@ function App() {
 
       <div className="ticks"></div>
       <section id="spacer"></section>
+      <ReactQueryDevtools initialIsOpen={false} />
     </>
   )
 }
