@@ -6,6 +6,7 @@ class Settings(BaseSettings):
     domain_api_name: str = ""
     debug: bool = False
     domain_api_version: str = ""
+    database_url: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
