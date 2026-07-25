@@ -20,18 +20,19 @@ import {
 } from "@/components/ui/sidebar"
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 
-export function TeamSwitcher({
-  teams,
+export function OrganizationSwitcher({
+  organizations,
 }: {
-  teams: {
+  organizations: {
     name: string
     logo: React.ReactNode
     plan: string
   }[]
 }) {
   const { isMobile } = useSidebar()
-  const [activeTeam, setActiveTeam] = React.useState(teams[0])
-  if (!activeTeam) {
+  const [selectedOrganization, setSelectedOrganization] = React.useState<(typeof organizations)[number] | undefined>(undefined)
+  const activeOrganization = selectedOrganization?? organizations[0]
+  if (!activeOrganization) {
     return null
   }
   return (
@@ -47,11 +48,11 @@ export function TeamSwitcher({
             }
           >
             <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-              {activeTeam.logo}
+              {activeOrganization.logo}
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{activeTeam.name}</span>
-              <span className="truncate text-xs">{activeTeam.plan}</span>
+              <span className="truncate font-medium">{activeOrganization.name}</span>
+              <span className="truncate text-xs">{activeOrganization.plan}</span>
             </div>
             <ChevronsUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
@@ -63,18 +64,18 @@ export function TeamSwitcher({
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Teams
+                Organizations
               </DropdownMenuLabel>
-              {teams.map((team, index) => (
+              {organizations.map((organization, index) => (
                 <DropdownMenuItem
-                  key={team.name}
-                  onClick={() => setActiveTeam(team)}
+                  key={organization.name}
+                  onClick={() => setSelectedOrganization(organization)}
                   className="gap-2 p-2"
                 >
                   <div className="flex size-6 items-center justify-center rounded-md border">
-                    {team.logo}
+                    {organization.logo}
                   </div>
-                  {team.name}
+                  {organization.name}
                   <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
                 </DropdownMenuItem>
               ))}
@@ -86,7 +87,7 @@ export function TeamSwitcher({
                   <PlusIcon className="size-4" />
                 </div>
                 <div className="font-medium text-muted-foreground">
-                  Add team
+                  Add Organization
                 </div>
               </DropdownMenuItem>
             </DropdownMenuGroup>

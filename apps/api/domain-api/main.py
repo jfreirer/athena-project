@@ -1,14 +1,25 @@
-from fastapi import FastAPI, Depends
-from sqlalchemy.ext.asyncio import AsyncSession
-from database import get_db
+from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from config import settings
+from database import get_db
 
 app = FastAPI(
     title=settings.domain_api_name,
     version=settings.domain_api_version,
     debug=settings.debug
 )
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/")
 def read_root():
@@ -23,7 +34,7 @@ def get_config():
     return {"app_name": settings.domain_api_name, "version": settings.domain_api_version}
 
 @app.get("/organizations")
-async def get_organizations(db: AsyncSession = Depends(get_db)):
+async def get_organizations(db: AsyncSession = Depends(get_db)):  # noqa: B008
     result = await db.execute(text("SELECT * FROM core.organizations"))
     rows = result.mappings().all()
-    return {"organizations": [dict(row) for row in rows]}
+    return [dict(row) for row in rows]
