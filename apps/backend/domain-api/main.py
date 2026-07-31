@@ -1,10 +1,12 @@
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from config import settings
 from database import get_db
+from models import Organization
+from schemas import OrganizationRead
 
 app = FastAPI(
     title=settings.domain_api_name,
@@ -33,8 +35,7 @@ def health_check():
 def get_config():
     return {"app_name": settings.domain_api_name, "version": settings.domain_api_version}
 
-@app.get("/organizations")
+@app.get("/organizations", response_model=list[OrganizationRead])
 async def get_organizations(db: AsyncSession = Depends(get_db)):  # noqa: B008
-    result = await db.execute(text("SELECT * FROM core.organizations"))
-    rows = result.mappings().all()
-    return [dict(row) for row in rows]
+    result = await db.execute(select(Organization))
+    return result.scalars().all()
