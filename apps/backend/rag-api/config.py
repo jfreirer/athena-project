@@ -2,13 +2,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    domain_api_host: str = ""
-    domain_api_port: int = 0
-    domain_api_name: str = ""
+    rag_api_host: str = ""
+    rag_api_port: int = 0
+    rag_api_name: str = ""
+    rag_api_version: str = ""
     debug: bool = False
-    domain_api_version: str = ""
     database_url: str = ""
-    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    cors_origins: str = ""
 
     model_config = SettingsConfigDict(
         env_file=".env",
