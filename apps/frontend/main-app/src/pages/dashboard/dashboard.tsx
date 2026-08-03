@@ -7,6 +7,8 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
+import { ModeToggle } from "@/components/mode-toggle"
+import { NavUser } from "@/components/nav-user"
 import { Separator } from "@/components/ui/separator"
 import {
   SidebarInset,
@@ -14,12 +16,21 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 
+// This is sample data.
+const data = {
+  user: {
+    name: "shadcn",
+    email: "m@example.com",
+    avatar: "/avatars/shadcn.jpg",
+  },
+}
+
 export default function Dashboard() {
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
             <Separator
@@ -39,6 +50,10 @@ export default function Dashboard() {
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
+          </div>
+          <div className="flex items-center gap-1.5 px-4">
+            <ModeToggle variant="header" />
+            <NavUser user={data.user} variant="header" />
           </div>
         </header>
         <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
