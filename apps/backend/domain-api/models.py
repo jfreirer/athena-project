@@ -14,7 +14,7 @@ class Organization(Base):
     __tablename__ = "organizations"
     __table_args__ = {"schema": "core"}
 
-    id: Mapped[uuid.UUID] = mapped_column(
+    organization_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         server_default=text("uuidv7()"),
