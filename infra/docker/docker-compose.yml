@@ -1,9 +1,6 @@
-volumes:
-  athena-postgres-data:
-
 services:
   athena-postgres:
-    image: dhi.io/pgvector:pg18
+    image: pgvector/pgvector:pg18
     restart: always
     environment:
       POSTGRES_USER: athenauser
@@ -12,4 +9,4 @@ services:
     ports:
       - "54320:5432"
     volumes:
-      - athena-postgres-data:/Users/juliofr/Developer/github-repositories/athena-project/data/docker-postgres
+      - ../../data/docker-postgres:/var/lib/postgresql

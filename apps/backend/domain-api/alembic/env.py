@@ -11,8 +11,9 @@ from alembic import context
 # so we can reach config.py and models.py regardless of the cwd alembic is run from.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from config import settings  # noqa: E402
-from models import Base  # noqa: E402
+from app.core.config import settings  # noqa: E402
+from app.core.database import Base  # noqa: E402
+from app.models import *
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.

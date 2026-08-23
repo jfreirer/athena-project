@@ -1,4 +1,4 @@
-INSERT INTO organizations (id, name, domain, created_at, updated_at)
+INSERT INTO core.organizations (organization_id, name, domain, created_at, updated_at)
 VALUES
     (
         uuidv7(),
