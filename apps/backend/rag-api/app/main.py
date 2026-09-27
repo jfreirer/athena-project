@@ -3,8 +3,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from config import settings
-from database import get_db
+from app.core.config import settings
+from app.core.database import get_db
 
 app = FastAPI(
     title=settings.rag_api_name,
