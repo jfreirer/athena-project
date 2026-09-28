@@ -26,7 +26,7 @@ export function OrganizationSwitcher({
   organizations: {
     name: string
     logo: React.ReactNode
-    plan: string
+    domain: string
   }[]
 }) {
   const { isMobile } = useSidebar()
