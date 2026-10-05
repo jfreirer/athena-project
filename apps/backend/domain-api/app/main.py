@@ -2,7 +2,9 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.modules.auth.router import router as auth_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.users.router import router as users_router
 
 app = FastAPI(
     title=settings.domain_api_name,
@@ -36,4 +38,6 @@ def get_config():
 
 # DOMAIN MODULES
 
+app.include_router(auth_router)
+app.include_router(users_router)
 app.include_router(organizations_router)
