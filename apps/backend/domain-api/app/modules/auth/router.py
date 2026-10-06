@@ -30,4 +30,6 @@ async def login_for_access_token(
             detail="Incorrect email or password",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    # Persists the password hash upgrade, if authenticate() performed one
+    await db.commit()
     return service.create_access_token(user)

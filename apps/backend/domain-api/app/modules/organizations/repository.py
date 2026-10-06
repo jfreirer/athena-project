@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,3 +17,6 @@ class OrganizationRepository:
         )
 
         return result.scalars().all()
+
+    async def get_by_id(self, organization_id: uuid.UUID) -> Organization | None:
+        return await self.db.get(Organization, organization_id)

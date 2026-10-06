@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import hash_password
 
-from .exceptions import EmailAlreadyRegistered, OrganizationNotFound
+from .exceptions import EmailAlreadyRegistered
 from .models import User
 from .repository import UserRepository
 from .schemas import UserCreate
@@ -17,6 +17,7 @@ def normalize_email(email: str) -> str:
 
 
 class UserService:
+    """User use cases. Only flushes: the caller (router/script) commits."""
 
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -33,29 +34,21 @@ class UserService:
 
         if await self.repository.get_by_email(email) is not None:
             raise EmailAlreadyRegistered(email)
-        if not await self.repository.organization_exists(data.organization_id):
-            raise OrganizationNotFound(data.organization_id)
 
         # Argon2 is CPU-bound: keep it off the event loop
         hashed_password = await to_thread.run_sync(hash_password, data.password)
 
-        user = User(
-            email=email,
-            full_name=data.full_name,
-            organization_id=data.organization_id,
-            hashed_password=hashed_password,
-        )
+        user = User(email=email, full_name=data.full_name, hashed_password=hashed_password)
         try:
-            await self.repository.add(user)
-            await self.db.commit()
+            # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
+            async with self.db.begin_nested():
+                await self.repository.add(user)
         except IntegrityError as exc:
-            # Concurrent registration with the same email
-            await self.db.rollback()
             raise EmailAlreadyRegistered(email) from exc
 
-        await self.db.refresh(user)
+        await self.db.refresh(user)  # load server-side defaults (ids, timestamps)
         return user
 
     async def update_password_hash(self, user: User, new_hash: str) -> None:
         user.hashed_password = new_hash
-        await self.db.commit()
+        await self.db.flush()

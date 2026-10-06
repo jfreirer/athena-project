@@ -1,7 +1,7 @@
 import datetime
 import uuid
 
-from sqlalchemy import Boolean, ForeignKey, String, func, text
+from sqlalchemy import Boolean, String, func, text
 from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -9,6 +9,8 @@ from app.core.database import Base
 
 
 class User(Base):
+    """A person. Global (not tenant-scoped): belongs to organizations through memberships."""
+
     __tablename__ = "users"
     __table_args__ = {"schema": "core"}
 
@@ -16,12 +18,6 @@ class User(Base):
         UUID(as_uuid=True),
         primary_key=True,
         server_default=text("uuidv7()"),
-    )
-    organization_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("core.organizations.organization_id", ondelete="RESTRICT"),
-        nullable=False,
-        index=True,
     )
     # Always stored normalized (stripped + lowercase). It is the login identifier.
     email: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
