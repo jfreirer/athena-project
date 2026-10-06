@@ -22,20 +22,37 @@ VALUES
         CURRENT_TIMESTAMP
     );
 
--- Development users. Password for both: athena-dev-password  (DO NOT use in production)
-INSERT INTO core.users (organization_id, email, full_name, hashed_password, disabled)
+-- Development users. Password for both: athena-dev-password
+INSERT INTO core.users (email, full_name, hashed_password, disabled)
 VALUES
     (
-        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
         'admin@acmesoftware.io',
         'Acme Admin',
         '$argon2id$v=19$m=65536,t=3,p=4$VhZum5zaXZ2kmawSVyttPA$/rn7Myog2DaUqB4e9l4E6mQI8Amh9LjiduKLvbGGt5M',
         false
     ),
     (
-        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
         'disabled@acmesoftware.io',
         'Disabled User',
         '$argon2id$v=19$m=65536,t=3,p=4$VhZum5zaXZ2kmawSVyttPA$/rn7Myog2DaUqB4e9l4E6mQI8Amh9LjiduKLvbGGt5M',
         true
+    );
+
+-- Memberships. admin@ belongs to two organizations to test multitenancy.
+INSERT INTO core.memberships (user_id, organization_id, role)
+VALUES
+    (
+        (SELECT user_id FROM core.users WHERE email = 'admin@acmesoftware.io'),
+        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
+        'owner'
+    ),
+    (
+        (SELECT user_id FROM core.users WHERE email = 'admin@acmesoftware.io'),
+        (SELECT organization_id FROM core.organizations WHERE domain = 'fintechnexus.com'),
+        'admin'
+    ),
+    (
+        (SELECT user_id FROM core.users WHERE email = 'disabled@acmesoftware.io'),
+        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
+        'member'
     );

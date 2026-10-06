@@ -10,7 +10,6 @@ class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     user_id: uuid.UUID
-    organization_id: uuid.UUID
     email: str
     full_name: str | None
     disabled: bool
@@ -19,7 +18,7 @@ class UserRead(BaseModel):
 
 
 class UserCreate(BaseModel):
+    """Schema for creating a new user."""
     email: EmailStr = Field(max_length=255)
     password: str = Field(min_length=8, max_length=128)
-    organization_id: uuid.UUID
     full_name: str | None = Field(default=None, max_length=255)

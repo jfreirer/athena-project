@@ -5,6 +5,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class OrganizationRead(BaseModel):
+    """Schema for reading an organization."""
+
     model_config = ConfigDict(from_attributes=True)
 
     organization_id: uuid.UUID
@@ -15,5 +17,7 @@ class OrganizationRead(BaseModel):
 
 
 class OrganizationCreate(BaseModel):
+    """Schema for creating a new organization."""
+
     name: str = Field(min_length=1, max_length=255)
     domain: str | None = Field(default=None, max_length=255)
