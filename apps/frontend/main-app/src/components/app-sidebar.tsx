@@ -1,7 +1,7 @@
 import * as React from "react"
+import { BookOpenIcon, LayoutDashboardIcon, Settings2Icon, UsersIcon } from "lucide-react"
 
-import { NavMain } from "@/components/nav-main"
-import { NavProjects } from "@/components/nav-projects"
+import { NavMain, type NavItem } from "@/components/nav-main"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
 import {
   Sidebar,
@@ -15,136 +15,29 @@ import {
 } from "@/components/ui/sidebar"
 import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
 import { toOrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
-import { BookOpenIcon, BotIcon, FrameIcon, MapIcon, PieChartIcon, Settings2Icon, TerminalSquareIcon } from "lucide-react"
 
-// This is sample data.
-const data = {
-  navMain: [
-    {
-      title: "Playground",
-      url: "#",
-      icon: (
-        <TerminalSquareIcon
-        />
-      ),
-      isActive: true,
-      items: [
-        {
-          title: "History",
-          url: "#",
-        },
-        {
-          title: "Starred",
-          url: "#",
-        },
-        {
-          title: "Settings",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Models",
-      url: "#",
-      icon: (
-        <BotIcon
-        />
-      ),
-      items: [
-        {
-          title: "Genesis",
-          url: "#",
-        },
-        {
-          title: "Explorer",
-          url: "#",
-        },
-        {
-          title: "Quantum",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Documentation",
-      url: "#",
-      icon: (
-        <BookOpenIcon
-        />
-      ),
-      items: [
-        {
-          title: "Introduction",
-          url: "#",
-        },
-        {
-          title: "Get Started",
-          url: "#",
-        },
-        {
-          title: "Tutorials",
-          url: "#",
-        },
-        {
-          title: "Changelog",
-          url: "#",
-        },
-      ],
-    },
-    {
-      title: "Settings",
-      url: "#",
-      icon: (
-        <Settings2Icon
-        />
-      ),
-      items: [
-        {
-          title: "General",
-          url: "#",
-        },
-        {
-          title: "Team",
-          url: "#",
-        },
-        {
-          title: "Billing",
-          url: "#",
-        },
-        {
-          title: "Limits",
-          url: "#",
-        },
-      ],
-    },
-  ],
-  projects: [
-    {
-      name: "Design Engineering",
-      url: "#",
-      icon: (
-        <FrameIcon
-        />
-      ),
-    },
-    {
-      name: "Sales & Marketing",
-      url: "#",
-      icon: (
-        <PieChartIcon
-        />
-      ),
-    },
-    {
-      name: "Travel",
-      url: "#",
-      icon: (
-        <MapIcon
-        />
-      ),
-    },
-  ],
-}
+/** Main navigation: one entry per page of the app. */
+const navItems: NavItem[] = [
+  {
+    title: "Inicio",
+    to: "/",
+    icon: <LayoutDashboardIcon />,
+  },
+  // Pending pages: shown disabled until they get a `to`.
+  {
+    title: "Documentación",
+    icon: <BookOpenIcon />,
+  },
+  {
+    title: "Personal",
+    icon: <UsersIcon />,
+    items: [{ title: "Equipos" }, { title: "Usuarios" }],
+  },
+  {
+    title: "Configuración",
+    icon: <Settings2Icon />,
+  },
+]
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: organizationsData, isPending, isError } = useOrganizations()
@@ -173,8 +66,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         )}
       </SidebarHeader>
       <SidebarContent>
-        <NavMain items={data.navMain} />
-        <NavProjects projects={data.projects} />
+        <NavMain label="Plataforma" items={navItems} />
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

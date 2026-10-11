@@ -1,6 +1,4 @@
-"use client"
-
-import * as React from "react"
+import { useEffect } from "react"
 
 import {
   DropdownMenu,
@@ -18,23 +16,36 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
+import { useSwitchOrganization } from "@/hooks/use-switch-organization"
+import type { OrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
 
 export function OrganizationSwitcher({
   organizations,
 }: {
-  organizations: {
-    name: string
-    logo: React.ReactNode
-    domain: string
-  }[]
+  organizations: OrganizationSwitcherItem[]
 }) {
   const { isMobile } = useSidebar()
-  const [selectedOrganization, setSelectedOrganization] = React.useState<(typeof organizations)[number] | undefined>(undefined)
-  const activeOrganization = selectedOrganization?? organizations[0]
+  const activeOrganizationId = useActiveOrganizationId()
+  const switchOrganization = useSwitchOrganization()
+
+  // Fall back to the first organization when nothing (or a foreign/stale id) is stored.
+  const activeOrganization =
+    organizations.find((organization) => organization.id === activeOrganizationId) ??
+    organizations[0]
+
+  const resolvedOrganizationId = activeOrganization?.id
+  useEffect(() => {
+    if (resolvedOrganizationId && resolvedOrganizationId !== activeOrganizationId) {
+      switchOrganization(resolvedOrganizationId)
+    }
+  }, [resolvedOrganizationId, activeOrganizationId, switchOrganization])
+
   if (!activeOrganization) {
     return null
   }
+
   return (
     <SidebarMenu>
       <SidebarMenuItem>
@@ -52,7 +63,7 @@ export function OrganizationSwitcher({
             </div>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{activeOrganization.name}</span>
-              <span className="truncate text-xs">{activeOrganization.plan}</span>
+              <span className="truncate text-xs">{activeOrganization.description}</span>
             </div>
             <ChevronsUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
@@ -64,12 +75,12 @@ export function OrganizationSwitcher({
           >
             <DropdownMenuGroup>
               <DropdownMenuLabel className="text-xs text-muted-foreground">
-                Organizations
+                Organizaciones
               </DropdownMenuLabel>
               {organizations.map((organization, index) => (
                 <DropdownMenuItem
-                  key={organization.name}
-                  onClick={() => setSelectedOrganization(organization)}
+                  key={organization.id}
+                  onClick={() => switchOrganization(organization.id)}
                   className="gap-2 p-2"
                 >
                   <div className="flex size-6 items-center justify-center rounded-md border">
@@ -87,7 +98,7 @@ export function OrganizationSwitcher({
                   <PlusIcon className="size-4" />
                 </div>
                 <div className="font-medium text-muted-foreground">
-                  Add Organization
+                  Añadir organización
                 </div>
               </DropdownMenuItem>
             </DropdownMenuGroup>

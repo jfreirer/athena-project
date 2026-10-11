@@ -1,7 +1,6 @@
 import {
   Avatar,
   AvatarFallback,
-  AvatarImage,
 } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,62 +18,45 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { ChevronsUpDownIcon, SparklesIcon, BadgeCheckIcon, CreditCardIcon, BellIcon, LogOutIcon } from "lucide-react"
+import { useLogout } from "@/hooks/queries/auth/use-logout"
+import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
+import type { User } from "@/services/auth/auth.types"
+import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
 
 interface NavUserProps {
-  user: {
-    name: string
-    email: string
-    avatar: string
-  }
+  user: User
   variant?: "sidebar" | "header"
 }
 
 export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
   const { isMobile } = useSidebar()
+  const logout = useLogout()
+  const name = getUserDisplayName(user)
+  const initials = getUserInitials(user)
+
+  const avatar = (
+    <Avatar>
+      <AvatarFallback>{initials}</AvatarFallback>
+    </Avatar>
+  )
 
   const menuItems = (
     <>
       <DropdownMenuGroup>
         <DropdownMenuLabel className="p-0 font-normal">
           <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-            <Avatar>
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback>CN</AvatarFallback>
-            </Avatar>
+            {avatar}
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
+              <span className="truncate font-medium">{name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
           </div>
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <SparklesIcon />
-          Upgrade to Pro
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuGroup>
-        <DropdownMenuItem>
-          <BadgeCheckIcon />
-          Account
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <CreditCardIcon />
-          Billing
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <BellIcon />
-          Notifications
-        </DropdownMenuItem>
-      </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <DropdownMenuItem>
+      <DropdownMenuItem variant="destructive" onClick={() => void logout()}>
         <LogOutIcon />
-        Log out
+        Cerrar sesión
       </DropdownMenuItem>
     </>
   )
@@ -88,13 +70,11 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
               variant="ghost"
               size="icon"
               className="relative rounded-full aria-expanded:bg-muted"
+              aria-label={`Menú de usuario: ${name}`}
             />
           }
         >
-          <Avatar>
-            <AvatarImage src={user.avatar} alt={user.name} />
-            <AvatarFallback>CN</AvatarFallback>
-          </Avatar>
+          {avatar}
         </DropdownMenuTrigger>
         <DropdownMenuContent
           className="w-fit"
@@ -117,12 +97,9 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
               <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
-            <Avatar>
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback>CN</AvatarFallback>
-            </Avatar>
+            {avatar}
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">{user.name}</span>
+              <span className="truncate font-medium">{name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
             <ChevronsUpDownIcon className="ml-auto size-4" />
