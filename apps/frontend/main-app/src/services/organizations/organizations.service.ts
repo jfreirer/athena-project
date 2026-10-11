@@ -1,10 +1,18 @@
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
-import type { Organization, OrganizationFilters } from './organizations.types'
+import { toOrganization } from './organizations.mappers'
+import type { OrganizationDto } from './organizations.types'
 
 export const organizationsService = {
-  getOrganizations: (filters?: OrganizationFilters) =>
-    domainApiClient.get<Organization[]>('/organizations', { params: filters }),
+  /** Organizations the current user belongs to, with their role in each one. */
+  getOrganizations: async (signal?: AbortSignal) =>
+    (await domainApiClient.get<OrganizationDto[]>('/organizations', { signal })).map(toOrganization),
 
-  getOrganizationById: (id: string) =>
-    domainApiClient.get<Organization>(`/organizations/${id}`),
+  /** Organization selected through the `X-Organization-Id` header. */
+  getCurrentOrganization: async (organizationId: string, signal?: AbortSignal) =>
+    toOrganization(
+      await domainApiClient.get<OrganizationDto>('/organizations/current', {
+        headers: { 'X-Organization-Id': organizationId },
+        signal,
+      }),
+    ),
 }
