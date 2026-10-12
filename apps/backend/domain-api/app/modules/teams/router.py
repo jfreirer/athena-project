@@ -50,7 +50,9 @@ async def list_teams(tenant: CurrentTenant, db: DBSession):
 @router.post("", response_model=TeamRead, status_code=status.HTTP_201_CREATED)
 async def create_team(data: TeamCreate, tenant: AdminTenant, db: DBSession):
     try:
-        team = await TeamService(db).create_team(tenant.organization_id, data)
+        team = await TeamService(db).create_team(
+            tenant.organization_id, data, actor_id=tenant.user.user_id
+        )
     except TeamNameAlreadyExists as exc:
         raise _team_name_conflict(exc)
     await db.commit()
@@ -68,7 +70,9 @@ async def get_team(team_id: uuid.UUID, tenant: CurrentTenant, db: DBSession):
 @router.patch("/{team_id}", response_model=TeamRead)
 async def update_team(team_id: uuid.UUID, data: TeamUpdate, tenant: AdminTenant, db: DBSession):
     try:
-        team = await TeamService(db).update_team(team_id, tenant.organization_id, data)
+        team = await TeamService(db).update_team(
+            team_id, tenant.organization_id, data, actor_id=tenant.user.user_id
+        )
     except TeamNotFound:
         raise _team_not_found()
     except TeamNameAlreadyExists as exc:
@@ -108,7 +112,9 @@ async def add_team_member(
 ):
     """Adds a user to the team. The user must be a member of the active organization."""
     try:
-        member = await TeamService(db).add_member(team_id, tenant.organization_id, data.user_id)
+        member = await TeamService(db).add_member(
+            team_id, tenant.organization_id, data.user_id, actor_id=tenant.user.user_id
+        )
     except TeamNotFound:
         raise _team_not_found()
     except UserNotInOrganization:

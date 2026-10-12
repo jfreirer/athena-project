@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.memberships.service import MembershipService
+from app.modules.users.models import User
 from app.modules.users.service import UserService
 
 from .exceptions import (
@@ -17,6 +18,16 @@ from .exceptions import (
 from .models import Team, TeamMember
 from .repository import TeamRepository
 from .schemas import TeamCreate, TeamMemberRead, TeamUpdate
+
+
+def _member_read(user: User, member: TeamMember) -> TeamMemberRead:
+    return TeamMemberRead(
+        user_id=user.user_id,
+        email=user.email,
+        full_name=user.full_name,
+        added_at=member.created_at,
+        added_by=member.added_by,
+    )
 
 
 class TeamService:
@@ -43,11 +54,20 @@ class TeamService:
             raise TeamNotFound(team_id)
         return team
 
-    async def create_team(self, organization_id: uuid.UUID, data: TeamCreate) -> Team:
+    async def create_team(
+        self, organization_id: uuid.UUID, data: TeamCreate, actor_id: uuid.UUID
+    ) -> Team:
         if await self.repository.get_by_name(organization_id, data.name) is not None:
             raise TeamNameAlreadyExists(data.name)
 
-        team = Team(organization_id=organization_id, name=data.name, description=data.description)
+        team = Team(
+            organization_id=organization_id,
+            name=data.name,
+            description=data.description,
+            # On creation the last editor is the creator (as updated_at == created_at)
+            created_by=actor_id,
+            updated_by=actor_id,
+        )
         try:
             # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
             async with self.db.begin_nested():
@@ -59,10 +79,19 @@ class TeamService:
         return team
 
     async def update_team(
-        self, team_id: uuid.UUID, organization_id: uuid.UUID, data: TeamUpdate
+        self,
+        team_id: uuid.UUID,
+        organization_id: uuid.UUID,
+        data: TeamUpdate,
+        actor_id: uuid.UUID,
     ) -> Team:
         team = await self.get_team(team_id, organization_id)
-        changes = data.model_dump(exclude_unset=True)
+        # Only values that actually differ: a no-op PATCH must not touch updated_by/updated_at
+        changes = {
+            field: value
+            for field, value in data.model_dump(exclude_unset=True).items()
+            if getattr(team, field) != value
+        }
         if not changes:
             return team
 
@@ -77,6 +106,7 @@ class TeamService:
             async with self.db.begin_nested():
                 for field, value in changes.items():
                     setattr(team, field, value)
+                team.updated_by = actor_id
                 await self.db.flush()
         except IntegrityError as exc:
             raise TeamNameAlreadyExists(new_name or team.name) from exc
@@ -95,18 +125,14 @@ class TeamService:
     ) -> list[TeamMemberRead]:
         await self.get_team(team_id, organization_id)
         rows = await self.repository.list_members(team_id, organization_id)
-        return [
-            TeamMemberRead(
-                user_id=user.user_id,
-                email=user.email,
-                full_name=user.full_name,
-                added_at=member.created_at,
-            )
-            for user, member in rows
-        ]
+        return [_member_read(user, member) for user, member in rows]
 
     async def add_member(
-        self, team_id: uuid.UUID, organization_id: uuid.UUID, user_id: uuid.UUID
+        self,
+        team_id: uuid.UUID,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        actor_id: uuid.UUID,
     ) -> TeamMemberRead:
         await self.get_team(team_id, organization_id)
 
@@ -116,7 +142,12 @@ class TeamService:
         if await self.repository.get_member(team_id, user_id, organization_id) is not None:
             raise AlreadyTeamMember(user_id, team_id)
 
-        member = TeamMember(team_id=team_id, user_id=user_id, organization_id=organization_id)
+        member = TeamMember(
+            team_id=team_id,
+            user_id=user_id,
+            organization_id=organization_id,
+            added_by=actor_id,
+        )
         try:
             async with self.db.begin_nested():
                 await self.repository.add_member(member)
@@ -130,12 +161,7 @@ class TeamService:
         await self.db.refresh(member)
         user = await self.users.get_by_id(user_id)
         assert user is not None  # guaranteed by the FK users <- memberships <- team_members
-        return TeamMemberRead(
-            user_id=user.user_id,
-            email=user.email,
-            full_name=user.full_name,
-            added_at=member.created_at,
-        )
+        return _member_read(user, member)
 
     async def remove_member(
         self, team_id: uuid.UUID, organization_id: uuid.UUID, user_id: uuid.UUID

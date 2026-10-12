@@ -57,23 +57,20 @@ VALUES
         'member'
     );
 
--- Teams of Acme. A team member must be a member of the team's organization.
-INSERT INTO core.teams (organization_id, name, description)
-VALUES
-    (
-        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
-        'Backend',
-        'APIs, database and integrations'
-    ),
-    (
-        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
-        'Frontend',
-        'Web application and design system'
-    );
+-- Teams of Acme, created by admin@. A team member must be a member of the team's organization.
+INSERT INTO core.teams (organization_id, name, description, created_by, updated_by)
+SELECT o.organization_id, t.name, t.description, u.user_id, u.user_id
+FROM (
+    VALUES
+        ('Backend', 'APIs, database and integrations'),
+        ('Frontend', 'Web application and design system')
+) AS t (name, description)
+JOIN core.organizations o ON o.domain = 'acmesoftware.io'
+JOIN core.users u ON u.email = 'admin@acmesoftware.io';
 
--- Team members: admin@ in both teams, disabled@ only in Backend.
-INSERT INTO core.team_members (team_id, user_id, organization_id)
-SELECT t.team_id, u.user_id, t.organization_id
+-- Team members, added by admin@: admin@ in both teams, disabled@ only in Backend.
+INSERT INTO core.team_members (team_id, user_id, organization_id, added_by)
+SELECT t.team_id, u.user_id, t.organization_id, author.user_id
 FROM (
     VALUES
         ('Backend', 'admin@acmesoftware.io'),
@@ -82,4 +79,5 @@ FROM (
 ) AS m (team_name, email)
 JOIN core.organizations o ON o.domain = 'acmesoftware.io'
 JOIN core.teams t ON t.organization_id = o.organization_id AND t.name = m.team_name
-JOIN core.users u ON u.email = m.email;
+JOIN core.users u ON u.email = m.email
+JOIN core.users author ON author.email = 'admin@acmesoftware.io';

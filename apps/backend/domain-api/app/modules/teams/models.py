@@ -1,7 +1,15 @@
 import datetime
 import uuid
 
-from sqlalchemy import ForeignKeyConstraint, Index, String, UniqueConstraint, func, text
+from sqlalchemy import (
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -9,8 +17,23 @@ from app.core.database import Base
 from app.core.models import OrganizationScopedMixin
 
 
+def _audit_user_column(fk_name: str) -> Mapped[uuid.UUID | None]:
+    """Audit column with the user who performed an action.
+
+    Points to users (not memberships) so the record survives the author leaving
+    the organization. RESTRICT: a user that appears as author cannot be deleted
+    (disable it instead). Nullable only for rows created before auditing existed;
+    the service always sets it.
+    """
+    return mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("core.users.user_id", name=fk_name, ondelete="RESTRICT"),
+        index=True,
+    )
+
+
 class Team(OrganizationScopedMixin, Base):
-    """A group of users of an organization, used for assignments and permissions."""
+    """A group of users of an organization, used for assignments to tasks or projects within the organization."""
 
     __tablename__ = "teams"
     __table_args__ = (
@@ -29,6 +52,10 @@ class Team(OrganizationScopedMixin, Base):
     # Stored stripped. Unique per organization, case-insensitive (see uq_teams_organization_name)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     description: Mapped[str | None] = mapped_column(String(500))
+    # Audit: created_by is set on creation; updated_by on creation and on every
+    # update that actually changes a value (mirrors created_at / updated_at)
+    created_by: Mapped[uuid.UUID | None] = _audit_user_column("fk_teams_created_by")
+    updated_by: Mapped[uuid.UUID | None] = _audit_user_column("fk_teams_updated_by")
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,
@@ -88,6 +115,8 @@ class TeamMember(OrganizationScopedMixin, Base):
     team_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     # organization_id comes from OrganizationScopedMixin
+    # Audit: who added the user to the team
+    added_by: Mapped[uuid.UUID | None] = _audit_user_column("fk_team_members_added_by")
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

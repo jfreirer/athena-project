@@ -20,6 +20,9 @@ class TeamRead(BaseModel):
     organization_id: uuid.UUID
     name: str
     description: str | None
+    # Audit: user_id of the author. null = unknown (rows created before auditing)
+    created_by: uuid.UUID | None
+    updated_by: uuid.UUID | None
     created_at: datetime.datetime
     updated_at: datetime.datetime
 
@@ -53,6 +56,8 @@ class TeamMemberRead(BaseModel):
     email: str
     full_name: str | None
     added_at: datetime.datetime
+    # Audit: user_id of who added the member. null = unknown (rows created before auditing)
+    added_by: uuid.UUID | None
 
 
 class TeamMemberAdd(BaseModel):

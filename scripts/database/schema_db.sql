@@ -47,6 +47,9 @@ CREATE TABLE core.teams (
     organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
     name VARCHAR(100) NOT NULL, -- stored stripped; unique per organization, case-insensitive
     description VARCHAR(500),
+    -- Audit (NULL = unknown, rows created before auditing). RESTRICT: authors cannot be deleted
+    created_by UUID CONSTRAINT fk_teams_created_by REFERENCES core.users (user_id) ON DELETE RESTRICT,
+    updated_by UUID CONSTRAINT fk_teams_updated_by REFERENCES core.users (user_id) ON DELETE RESTRICT, -- last editor
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     -- Target of the composite FK from team_members (keeps members in the team's organization)
@@ -55,6 +58,8 @@ CREATE TABLE core.teams (
 
 CREATE INDEX ix_core_teams_organization_id ON core.teams (organization_id);
 CREATE UNIQUE INDEX uq_teams_organization_name ON core.teams (organization_id, lower(name));
+CREATE INDEX ix_core_teams_created_by ON core.teams (created_by);
+CREATE INDEX ix_core_teams_updated_by ON core.teams (updated_by);
 
 -- Team member: user <-> team relation (plain membership, no role).
 -- Composite FKs guarantee the team and the user's membership share the organization:
@@ -64,6 +69,8 @@ CREATE TABLE core.team_members (
     team_id UUID NOT NULL,
     user_id UUID NOT NULL,
     organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
+    -- Audit: who added the member (NULL = unknown, rows created before auditing)
+    added_by UUID CONSTRAINT fk_team_members_added_by REFERENCES core.users (user_id) ON DELETE RESTRICT,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_team_members_team_organization FOREIGN KEY (team_id, organization_id)
@@ -75,3 +82,4 @@ CREATE TABLE core.team_members (
 
 CREATE INDEX ix_core_team_members_organization_id ON core.team_members (organization_id);
 CREATE INDEX ix_core_team_members_user_organization ON core.team_members (user_id, organization_id);
+CREATE INDEX ix_core_team_members_added_by ON core.team_members (added_by);
