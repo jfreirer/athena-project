@@ -56,3 +56,30 @@ VALUES
         (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
         'member'
     );
+
+-- Teams of Acme. A team member must be a member of the team's organization.
+INSERT INTO core.teams (organization_id, name, description)
+VALUES
+    (
+        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
+        'Backend',
+        'APIs, database and integrations'
+    ),
+    (
+        (SELECT organization_id FROM core.organizations WHERE domain = 'acmesoftware.io'),
+        'Frontend',
+        'Web application and design system'
+    );
+
+-- Team members: admin@ in both teams, disabled@ only in Backend.
+INSERT INTO core.team_members (team_id, user_id, organization_id)
+SELECT t.team_id, u.user_id, t.organization_id
+FROM (
+    VALUES
+        ('Backend', 'admin@acmesoftware.io'),
+        ('Backend', 'disabled@acmesoftware.io'),
+        ('Frontend', 'admin@acmesoftware.io')
+) AS m (team_name, email)
+JOIN core.organizations o ON o.domain = 'acmesoftware.io'
+JOIN core.teams t ON t.organization_id = o.organization_id AND t.name = m.team_name
+JOIN core.users u ON u.email = m.email;

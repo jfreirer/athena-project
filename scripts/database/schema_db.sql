@@ -40,3 +40,38 @@ CREATE TABLE core.memberships (
 );
 
 CREATE INDEX ix_core_memberships_organization_id ON core.memberships (organization_id);
+
+-- Team: group of users of an organization, used for assignments and permissions.
+CREATE TABLE core.teams (
+    team_id UUID PRIMARY KEY DEFAULT uuidv7(),
+    organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
+    name VARCHAR(100) NOT NULL, -- stored stripped; unique per organization, case-insensitive
+    description VARCHAR(500),
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    -- Target of the composite FK from team_members (keeps members in the team's organization)
+    CONSTRAINT uq_teams_team_organization UNIQUE (team_id, organization_id)
+);
+
+CREATE INDEX ix_core_teams_organization_id ON core.teams (organization_id);
+CREATE UNIQUE INDEX uq_teams_organization_name ON core.teams (organization_id, lower(name));
+
+-- Team member: user <-> team relation (plain membership, no role).
+-- Composite FKs guarantee the team and the user's membership share the organization:
+-- deleting the team or the user's membership in the organization removes the row.
+CREATE TABLE core.team_members (
+    team_member_id UUID PRIMARY KEY DEFAULT uuidv7(),
+    team_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_team_members_team_organization FOREIGN KEY (team_id, organization_id)
+        REFERENCES core.teams (team_id, organization_id) ON DELETE CASCADE,
+    CONSTRAINT fk_team_members_membership FOREIGN KEY (user_id, organization_id)
+        REFERENCES core.memberships (user_id, organization_id) ON DELETE CASCADE,
+    CONSTRAINT uq_team_members_team_user UNIQUE (team_id, user_id)
+);
+
+CREATE INDEX ix_core_team_members_organization_id ON core.team_members (organization_id);
+CREATE INDEX ix_core_team_members_user_organization ON core.team_members (user_id, organization_id);
