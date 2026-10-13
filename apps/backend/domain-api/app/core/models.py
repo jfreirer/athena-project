@@ -1,0 +1,25 @@
+"""Reusable ORM building blocks shared by domain modules."""
+
+import uuid
+
+from sqlalchemy import ForeignKey
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, declared_attr, mapped_column
+
+
+class OrganizationScopedMixin:
+    """Adds the tenant column (``organization_id``) to a model.
+
+    Every table that belongs to a tenant must use this mixin. Deleting an
+    organization is restricted while it still owns rows.
+    The FK is declared by name so ``core`` does not import domain modules.
+    """
+
+    @declared_attr
+    def organization_id(cls) -> Mapped[uuid.UUID]:
+        return mapped_column(
+            UUID(as_uuid=True),
+            ForeignKey("core.organizations.organization_id", ondelete="RESTRICT"),
+            nullable=False,
+            index=True,
+        )

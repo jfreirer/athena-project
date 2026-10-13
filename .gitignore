@@ -5,3 +5,7 @@
 target
 # Macos
 .DS_Store
+node_modules/
+opencode.json
+.vscode/
+data/
