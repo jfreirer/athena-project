@@ -1,3 +1,4 @@
+import datetime
 import uuid
 
 from sqlalchemy.exc import IntegrityError
@@ -5,32 +6,91 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.organizations.schemas import OrganizationRead
 from app.modules.organizations.service import OrganizationService
+from app.modules.users.models import User
+from app.modules.users.schemas import UserCreate
+from app.modules.users.service import UserService
 
-from .exceptions import AlreadyMember, OrganizationNotFound
+from .exceptions import (
+    AlreadyMember,
+    LastAdmin,
+    MembershipNotFound,
+    OrganizationNotFound,
+    UserNotFound,
+)
 from .models import Membership, MembershipRole
 from .repository import MembershipRepository
-from .schemas import MyOrganizationRead
+from .schemas import (
+    MemberAdd,
+    MemberStats,
+    MyOrganizationRead,
+    MemberTeamRead,
+    OrganizationAdminRead,
+    OrganizationMemberDetail,
+    OrganizationMemberRead,
+)
+
+# Window of the "recently joined" KPI
+RECENT_MEMBER_DAYS = 30
+
+
+def _member_read(user: User, membership: Membership) -> OrganizationMemberRead:
+    return OrganizationMemberRead(
+        user_id=user.user_id,
+        email=user.email,
+        full_name=user.full_name,
+        disabled=user.disabled,
+        role=membership.role,
+        joined_at=membership.created_at,
+    )
 
 
 class MembershipService:
-    """Membership use cases. Only flushes: the caller (router/script) commits."""
+    """Membership use cases. Only flushes: the caller (router/script) commits.
+
+    Authorization (who may call each method) is the router's job. The only rule
+    enforced here is the domain invariant "an organization keeps at least one
+    admin", which a superadmin may bypass with ``allow_without_admin``.
+    """
 
     def __init__(self, db: AsyncSession):
         self.db = db
         self.repository = MembershipRepository(db)
         self.organizations = OrganizationService(db)
+        self.users = UserService(db)
 
     async def get_membership(
         self, user_id: uuid.UUID, organization_id: uuid.UUID
     ) -> Membership | None:
         return await self.repository.get(user_id, organization_id)
 
-    async def list_my_organizations(self, user_id: uuid.UUID) -> list[MyOrganizationRead]:
-        rows = await self.repository.list_organizations_for_user(user_id)
+    async def list_my_organizations(self, user: User) -> list[MyOrganizationRead]:
+        """Organizations of the user; every organization for a superadmin."""
+        if user.is_superadmin:
+            rows = await self.repository.list_all_organizations_with_role(user.user_id)
+        else:
+            rows = await self.repository.list_organizations_for_user(user.user_id)
         return [
             MyOrganizationRead(**OrganizationRead.model_validate(organization).model_dump(), role=role)
             for organization, role in rows
         ]
+
+    async def list_all_organizations(
+        self, user: User, *, limit: int, offset: int
+    ) -> tuple[list[OrganizationAdminRead], int]:
+        """One page of every organization, with member counts. Superadmin only (router)."""
+        rows = await self.repository.list_all_organizations_page(
+            user.user_id, limit=limit, offset=offset
+        )
+        total = await self.repository.count_organizations()
+        items = [
+            OrganizationAdminRead(
+                **OrganizationRead.model_validate(organization).model_dump(),
+                role=role,
+                member_count=member_count,
+            )
+            for organization, role, member_count in rows
+        ]
+        return items, total
 
     async def add_member(
         self,
@@ -53,3 +113,123 @@ class MembershipService:
 
         await self.db.refresh(membership)  # load server-side defaults (ids, timestamps)
         return membership
+
+    # Members of an organization
+
+    async def list_members(
+        self,
+        organization_id: uuid.UUID,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+    ) -> tuple[list[OrganizationMemberRead], int]:
+        """One page of members, ordered by name, and the total number of matching members.
+
+        ``search`` filters by email or full name (case-insensitive, contains).
+        """
+        search = search.strip() if search else None
+        rows = await self.repository.list_members(
+            organization_id, limit=limit, offset=offset, search=search
+        )
+        total = await self.repository.count_members(organization_id, search)
+        return [_member_read(user, membership) for user, membership in rows], total
+
+    async def member_stats(self, organization_id: uuid.UUID) -> MemberStats:
+        since = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=RECENT_MEMBER_DAYS)
+        total, admins, members, disabled, recent = await self.repository.member_stats(
+            organization_id, since
+        )
+        return MemberStats(
+            total=total,
+            admins=admins,
+            members=members,
+            active=total - disabled,
+            disabled=disabled,
+            recent=recent,
+            recent_days=RECENT_MEMBER_DAYS,
+        )
+
+    async def get_member(
+        self, organization_id: uuid.UUID, user_id: uuid.UUID
+    ) -> tuple[User, Membership]:
+        membership = await self.repository.get(user_id, organization_id)
+        if membership is None:
+            raise MembershipNotFound(user_id, organization_id)
+        user = await self.users.get_by_id(user_id)
+        assert user is not None  # guaranteed by the FK users <- memberships
+        return user, membership
+
+    async def get_member_detail(
+        self, organization_id: uuid.UUID, user_id: uuid.UUID
+    ) -> OrganizationMemberDetail:
+        """A member and the teams of the organization it belongs to."""
+        user, membership = await self.get_member(organization_id, user_id)
+        rows = await self.repository.list_member_teams(organization_id, user_id)
+        return OrganizationMemberDetail(
+            **_member_read(user, membership).model_dump(),
+            teams=[
+                MemberTeamRead(
+                    team_id=team.team_id,
+                    name=team.name,
+                    description=team.description,
+                    added_at=added_at,
+                )
+                for team, added_at in rows
+            ],
+        )
+
+    async def add_member_by_email(
+        self, organization_id: uuid.UUID, data: MemberAdd
+    ) -> OrganizationMemberRead:
+        """Adds an existing user, or creates it (requires ``password``) and adds it."""
+        user = await self.users.get_by_email(data.email)
+        if user is None:
+            if data.password is None:
+                raise UserNotFound(data.email)
+            user = await self.users.create_user(
+                UserCreate(email=data.email, password=data.password, full_name=data.full_name)
+            )
+
+        membership = await self.add_member(user.user_id, organization_id, data.role)
+        return _member_read(user, membership)
+
+    async def change_role(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        role: MembershipRole,
+        *,
+        allow_without_admin: bool = False,
+    ) -> OrganizationMemberRead:
+        user, membership = await self.get_member(organization_id, user_id)
+        if role != MembershipRole.ADMIN and not allow_without_admin:
+            await self._ensure_not_last_admin(organization_id, user_id)
+
+        if membership.role != role:
+            membership.role = role
+            await self.db.flush()
+            await self.db.refresh(membership)
+        return _member_read(user, membership)
+
+    async def remove_member(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        allow_without_admin: bool = False,
+    ) -> None:
+        _, membership = await self.get_member(organization_id, user_id)
+        if not allow_without_admin:
+            await self._ensure_not_last_admin(organization_id, user_id)
+        await self.repository.delete(membership)
+
+    async def _ensure_not_last_admin(self, organization_id: uuid.UUID, user_id: uuid.UUID) -> None:
+        """Raises LastAdmin if ``user_id`` is the only admin left.
+
+        The admin rows stay locked until the caller's transaction ends, so two
+        concurrent requests cannot each remove "the other" admin.
+        """
+        admins = await self.repository.lock_admin_user_ids(organization_id)
+        if admins == {user_id}:
+            raise LastAdmin(organization_id)

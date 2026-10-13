@@ -11,10 +11,16 @@ from app.core.models import OrganizationScopedMixin
 
 
 class MembershipRole(StrEnum):
-    OWNER = "owner"
+    """Role of a user inside one organization.
+
+    - admin: full control over the organization (settings, members, teams).
+    - member: limited access (read-only on what exists today).
+
+    Platform-wide control is not a membership role: see ``User.is_superadmin``.
+    """
+
     ADMIN = "admin"
     MEMBER = "member"
-    GUEST = "guest"
 
     @property
     def level(self) -> int:
@@ -26,10 +32,8 @@ class MembershipRole(StrEnum):
 
 # Role hierarchy: higher value = more privileges
 _ROLE_LEVELS: dict[MembershipRole, int] = {
-    MembershipRole.GUEST: 10,
-    MembershipRole.MEMBER: 20,
-    MembershipRole.ADMIN: 30,
-    MembershipRole.OWNER: 40,
+    MembershipRole.MEMBER: 10,
+    MembershipRole.ADMIN: 20,
 }
 
 

@@ -1,7 +1,18 @@
 import datetime
 import uuid
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
+
+OrganizationName = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
+]
+# Stored lowercase; a blank domain is stored as NULL
+OrganizationDomain = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, to_lower=True, max_length=255),
+    AfterValidator(lambda value: value or None),
+]
 
 
 class OrganizationRead(BaseModel):
@@ -17,7 +28,22 @@ class OrganizationRead(BaseModel):
 
 
 class OrganizationCreate(BaseModel):
-    """Schema for creating a new organization."""
+    """Schema for creating a new organization (superadmin only)."""
 
-    name: str = Field(min_length=1, max_length=255)
-    domain: str | None = Field(default=None, max_length=255)
+    name: OrganizationName
+    domain: OrganizationDomain | None = None
+
+
+class OrganizationUpdate(BaseModel):
+    """Partial update: only the fields sent are changed. ``domain: null`` clears it."""
+
+    name: OrganizationName | None = None
+    domain: OrganizationDomain | None = None
+
+    @field_validator("name")
+    @classmethod
+    def name_not_null(cls, value: str | None) -> str:
+        # Validators do not run on defaults, so this only rejects an explicit null
+        if value is None:
+            raise ValueError("name cannot be null")
+        return value
