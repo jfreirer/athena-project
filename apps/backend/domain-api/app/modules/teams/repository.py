@@ -4,6 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.memberships.models import Membership
 from app.modules.users.models import User
 
 from .models import Team, TeamMember
@@ -21,13 +22,74 @@ class TeamRepository:
 
     # Teams
 
-    async def list_by_organization(self, organization_id: uuid.UUID) -> Sequence[Team]:
-        result = await self.db.execute(
-            select(Team)
-            .where(Team.organization_id == organization_id)
-            .order_by(func.lower(Team.name))
+    async def list_with_member_count(
+        self, organization_id: uuid.UUID, *, limit: int, offset: int
+    ) -> Sequence[Row[tuple[Team, int]]]:
+        """One page of teams, ordered by name, each with its number of members."""
+        member_count = (
+            select(func.count())
+            .where(
+                TeamMember.team_id == Team.team_id,
+                TeamMember.organization_id == Team.organization_id,
+            )
+            .scalar_subquery()
         )
-        return result.scalars().all()
+        result = await self.db.execute(
+            select(Team, member_count)
+            .where(Team.organization_id == organization_id)
+            # team_id breaks ties so pages are stable
+            .order_by(func.lower(Team.name), Team.team_id)
+            .limit(limit)
+            .offset(offset)
+        )
+        return result.all()
+
+    async def count(self, organization_id: uuid.UUID) -> int:
+        result = await self.db.execute(
+            select(func.count()).where(Team.organization_id == organization_id)
+        )
+        return result.scalar_one()
+
+    async def team_stats(self, organization_id: uuid.UUID) -> Row[tuple[int, int, int, int]]:
+        """Teams, empty teams, size of the largest team and total team memberships."""
+        sizes = (
+            select(func.count(TeamMember.team_member_id).label("size"))
+            .select_from(Team)
+            .outerjoin(
+                TeamMember,
+                (TeamMember.team_id == Team.team_id)
+                & (TeamMember.organization_id == Team.organization_id),
+            )
+            .where(Team.organization_id == organization_id)
+            .group_by(Team.team_id)
+            .subquery()
+        )
+        result = await self.db.execute(
+            select(
+                func.count(),
+                func.count().filter(sizes.c.size == 0),
+                func.coalesce(func.max(sizes.c.size), 0),
+                func.coalesce(func.sum(sizes.c.size), 0),
+            ).select_from(sizes)
+        )
+        return result.one()
+
+    async def membership_coverage(self, organization_id: uuid.UUID) -> Row[tuple[int, int]]:
+        """Members of the organization and how many of them belong to no team."""
+        in_a_team = (
+            select(TeamMember.team_member_id)
+            .where(
+                TeamMember.user_id == Membership.user_id,
+                TeamMember.organization_id == Membership.organization_id,
+            )
+            .exists()
+        )
+        result = await self.db.execute(
+            select(func.count(), func.count().filter(~in_a_team)).where(
+                Membership.organization_id == organization_id
+            )
+        )
+        return result.one()
 
     async def get(self, team_id: uuid.UUID, organization_id: uuid.UUID) -> Team | None:
         result = await self.db.execute(

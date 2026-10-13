@@ -1,5 +1,4 @@
 import uuid
-from collections.abc import Sequence
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +16,14 @@ from .exceptions import (
 )
 from .models import Team, TeamMember
 from .repository import TeamRepository
-from .schemas import TeamCreate, TeamMemberRead, TeamUpdate
+from .schemas import (
+    TeamCreate,
+    TeamMemberRead,
+    TeamRead,
+    TeamStats,
+    TeamSummaryRead,
+    TeamUpdate,
+)
 
 
 def _member_read(user: User, member: TeamMember) -> TeamMemberRead:
@@ -45,8 +51,32 @@ class TeamService:
 
     # Teams
 
-    async def list_teams(self, organization_id: uuid.UUID) -> Sequence[Team]:
-        return await self.repository.list_by_organization(organization_id)
+    async def list_team_summaries(
+        self, organization_id: uuid.UUID, *, limit: int, offset: int
+    ) -> tuple[list[TeamSummaryRead], int]:
+        """One page of teams with their number of members, and the total number of teams."""
+        rows = await self.repository.list_with_member_count(
+            organization_id, limit=limit, offset=offset
+        )
+        total = await self.repository.count(organization_id)
+        items = [
+            TeamSummaryRead(**TeamRead.model_validate(team).model_dump(), member_count=count)
+            for team, count in rows
+        ]
+        return items, total
+
+    async def team_stats(self, organization_id: uuid.UUID) -> TeamStats:
+        teams, empty_teams, largest, memberships = await self.repository.team_stats(organization_id)
+        members_total, without_team = await self.repository.membership_coverage(organization_id)
+        return TeamStats(
+            teams=teams,
+            empty_teams=empty_teams,
+            largest_team=largest,
+            average_team_size=round(memberships / teams, 1) if teams else 0,
+            members_total=members_total,
+            members_with_team=members_total - without_team,
+            members_without_team=without_team,
+        )
 
     async def get_team(self, team_id: uuid.UUID, organization_id: uuid.UUID) -> Team:
         team = await self.repository.get(team_id, organization_id)

@@ -28,6 +28,13 @@ class User(Base):
         nullable=False,
         server_default=text("false"),
     )
+    # Platform role: full control over every organization, without needing a membership.
+    # Only granted from the CLI (app.scripts.set_superadmin / create_user --superadmin).
+    is_superadmin: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        server_default=text("false"),
+    )
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

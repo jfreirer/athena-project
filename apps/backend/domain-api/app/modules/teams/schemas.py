@@ -27,6 +27,28 @@ class TeamRead(BaseModel):
     updated_at: datetime.datetime
 
 
+class TeamSummaryRead(TeamRead):
+    """A team in a listing, with its number of members."""
+
+    member_count: int
+
+
+class TeamStats(BaseModel):
+    """KPIs of the teams of the active organization."""
+
+    teams: int
+    # Teams without members
+    empty_teams: int
+    # Members of the largest team (0 without teams)
+    largest_team: int
+    # Average members per team (0 without teams)
+    average_team_size: float
+    # Members of the organization, split by whether they belong to some team
+    members_total: int
+    members_with_team: int
+    members_without_team: int
+
+
 class TeamCreate(BaseModel):
     """Schema for creating a team in the active organization."""
 

@@ -1,11 +1,10 @@
 import uuid
-from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 
 from app.core.dependencies import DBSession
-from app.modules.memberships.dependencies import CurrentTenant, TenantContext, require_role
-from app.modules.memberships.models import MembershipRole
+from app.core.pagination import Page, Pagination
+from app.modules.memberships.dependencies import AdminTenant, CurrentTenant
 
 from .exceptions import (
     AlreadyTeamMember,
@@ -14,12 +13,18 @@ from .exceptions import (
     TeamNotFound,
     UserNotInOrganization,
 )
-from .schemas import TeamCreate, TeamMemberAdd, TeamMemberRead, TeamRead, TeamUpdate
+from .schemas import (
+    TeamCreate,
+    TeamMemberAdd,
+    TeamMemberRead,
+    TeamRead,
+    TeamStats,
+    TeamSummaryRead,
+    TeamUpdate,
+)
 from .service import TeamService
 
-# Reading teams: any member of the active organization. Writing: admin or owner.
-AdminTenant = Annotated[TenantContext, Depends(require_role(MembershipRole.ADMIN))]
-
+# Reading teams: any member of the active organization. Writing: admin (or superadmin).
 router = APIRouter(
     prefix="/teams",
     tags=["Teams"],
@@ -41,10 +46,20 @@ def _team_name_conflict(exc: TeamNameAlreadyExists) -> HTTPException:
 # Teams
 
 
-@router.get("", response_model=list[TeamRead])
-async def list_teams(tenant: CurrentTenant, db: DBSession):
-    """Teams of the active organization, ordered by name."""
-    return await TeamService(db).list_teams(tenant.organization_id)
+@router.get("", response_model=Page[TeamSummaryRead])
+async def list_teams(tenant: CurrentTenant, pagination: Pagination, db: DBSession):
+    """Teams of the active organization, ordered by name, with their number of members."""
+    items, total = await TeamService(db).list_team_summaries(
+        tenant.organization_id, limit=pagination.limit, offset=pagination.offset
+    )
+    return Page.build(items, total, pagination)
+
+
+# Declared before /{team_id}: otherwise "stats" would be parsed as a team id
+@router.get("/stats", response_model=TeamStats)
+async def get_team_stats(tenant: CurrentTenant, db: DBSession):
+    """KPIs of the teams of the active organization (sizes, members without team...)."""
+    return await TeamService(db).team_stats(tenant.organization_id)
 
 
 @router.post("", response_model=TeamRead, status_code=status.HTTP_201_CREATED)
