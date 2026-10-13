@@ -6,6 +6,7 @@ export function toUser(dto: UserDto): User {
     email: dto.email,
     fullName: dto.full_name,
     disabled: dto.disabled,
+    isSuperadmin: dto.is_superadmin,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
   }
