@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 
 import {
   DropdownMenu,
@@ -16,7 +16,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { OrganizationFormDialog } from "@/components/organization-form-dialog"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
+import { usePermissions } from "@/hooks/use-permissions"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
 import type { OrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
@@ -29,6 +31,8 @@ export function OrganizationSwitcher({
   const { isMobile } = useSidebar()
   const activeOrganizationId = useActiveOrganizationId()
   const switchOrganization = useSwitchOrganization()
+  const { can } = usePermissions()
+  const [creating, setCreating] = useState(false)
 
   // Fall back to the first organization when nothing (or a foreign/stale id) is stored.
   const activeOrganization =
@@ -91,19 +95,28 @@ export function OrganizationSwitcher({
                 </DropdownMenuItem>
               ))}
             </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuItem className="gap-2 p-2">
-                <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                  <PlusIcon className="size-4" />
-                </div>
-                <div className="font-medium text-muted-foreground">
-                  Añadir organización
-                </div>
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
+            {can("organizations:create") && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem className="gap-2 p-2" onClick={() => setCreating(true)}>
+                    <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+                      <PlusIcon className="size-4" />
+                    </div>
+                    <div className="font-medium text-muted-foreground">
+                      Añadir organización
+                    </div>
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
+        <OrganizationFormDialog
+          open={creating}
+          onOpenChange={setCreating}
+          onSaved={(organization) => switchOrganization(organization.id)}
+        />
       </SidebarMenuItem>
     </SidebarMenu>
   )

@@ -16,6 +16,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar"
+import type { Permission } from "@/lib/permissions"
 
 type RoutePath = NonNullable<LinkOptions["to"]>
 
@@ -25,6 +26,8 @@ export interface NavSubItem {
   title: string
   /** Omit it while the page doesn't exist yet: the entry is shown disabled. */
   to?: RoutePath
+  /** Hide the entry unless the user has this permission. */
+  permission?: Permission
 }
 
 export interface NavItem {
@@ -34,6 +37,8 @@ export interface NavItem {
   icon?: React.ReactNode
   /** When present, the item renders as a collapsible group of sub-links. */
   items?: NavSubItem[]
+  /** Hide the entry (and its sub-items) unless the user has this permission. */
+  permission?: Permission
 }
 
 export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
@@ -49,7 +54,9 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
           item.items?.length ? (
             <Collapsible
               key={item.title}
-              defaultOpen={isActive(item.to, true)}
+              defaultOpen={
+                isActive(item.to, true) || item.items.some((subItem) => isActive(subItem.to, true))
+              }
               className="group/collapsible"
               render={<SidebarMenuItem />}
             >
@@ -69,7 +76,7 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
                     >
                       {subItem.to ? (
                         <SidebarMenuSubButton
-                          isActive={isActive(subItem.to)}
+                          isActive={isActive(subItem.to, true)}
                           render={<Link to={subItem.to} />}
                         >
                           <span>{subItem.title}</span>

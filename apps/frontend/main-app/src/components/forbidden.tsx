@@ -1,0 +1,40 @@
+import { Link } from "@tanstack/react-router"
+import { ShieldXIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+
+interface ForbiddenProps {
+  title?: string
+  description?: string
+}
+
+/** "No access" state, for whole pages or sections the user is not allowed to see. */
+export function Forbidden({
+  title = "No tienes acceso a esta sección",
+  description = "Tu rol no tiene permisos para ver este contenido. Si crees que es un error, contacta con un administrador de tu organización.",
+}: ForbiddenProps) {
+  return (
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <ShieldXIcon />
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{description}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <Button variant="outline" render={<Link to="/" />}>
+          Volver al inicio
+        </Button>
+      </EmptyContent>
+    </Empty>
+  )
+}
