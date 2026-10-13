@@ -23,11 +23,14 @@ CREATE TABLE core.users (
     full_name VARCHAR(255),
     hashed_password VARCHAR(255) NOT NULL, -- argon2id (pwdlib)
     disabled BOOLEAN NOT NULL DEFAULT false, -- blocks login in every organization
+    -- Platform role: full control over every organization, without memberships. Granted only from the CLI.
+    is_superadmin BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Membership: user <-> organization relation with the user's role in it.
+-- admin: full control over the organization. member: limited access.
 CREATE TABLE core.memberships (
     membership_id UUID PRIMARY KEY DEFAULT uuidv7(),
     user_id UUID NOT NULL REFERENCES core.users (user_id) ON DELETE CASCADE,
@@ -35,13 +38,13 @@ CREATE TABLE core.memberships (
     role VARCHAR(20) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT ck_memberships_role CHECK (role IN ('owner', 'admin', 'member', 'guest')),
+    CONSTRAINT ck_memberships_role CHECK (role IN ('admin', 'member')),
     CONSTRAINT uq_memberships_user_organization UNIQUE (user_id, organization_id)
 );
 
 CREATE INDEX ix_core_memberships_organization_id ON core.memberships (organization_id);
 
--- Team: group of users of an organization, used for assignments and permissions.
+-- Team: group of users of an organization, used for assignments.
 CREATE TABLE core.teams (
     team_id UUID PRIMARY KEY DEFAULT uuidv7(),
     organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,

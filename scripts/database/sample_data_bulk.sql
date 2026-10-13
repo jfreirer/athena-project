@@ -6,10 +6,12 @@
 -- - Adds 7 organizations; with the 3 of sample_data.sql that makes 10.
 -- - For EVERY organization in core.organizations, creates 20 users
 --   (first.last@<organization domain>) and their memberships.
--- - Roles are random, but each organization gets at least one owner, admin,
---   member and guest among its generated users. The rest follow roughly:
---   owner 5%, admin 15%, member 55%, guest 25%.
--- - Password for every generated user: athena-dev-password
+-- - Roles are random, but each organization gets at least one admin and one
+--   member among its generated users. The rest follow roughly:
+--   admin 20%, member 80%.
+-- - Join dates (memberships.created_at) are spread at random over the last 90
+--   days, so the "recent sign-ups" KPIs show real trends.
+-- - Password for every generated user: dev
 
 BEGIN;
 
@@ -59,38 +61,51 @@ INSERT INTO core.users (email, full_name, hashed_password)
 SELECT
     email,
     full_name,
-    -- athena-dev-password (same hash as sample_data.sql)
-    '$argon2id$v=19$m=65536,t=3,p=4$VhZum5zaXZ2kmawSVyttPA$/rn7Myog2DaUqB4e9l4E6mQI8Amh9LjiduKLvbGGt5M'
+    -- dev (same hash as sample_data.sql)
+    '$argon2id$v=19$m=65536,t=3,p=4$z3tDtjcL97GbFf5no5Y8yA$3UHUK4N431hmKlt6gknsHJnDBZYv2Rmghn8vyVMRIIE'
 FROM seed_people
 ON CONFLICT (email) DO NOTHING;
 
--- Random roles. The first 4 people of each organization (in random order) get
+-- Random roles. The first 2 people of each organization (in random order) get
 -- one role each, so every role is present; the rest get a weighted random role.
-INSERT INTO core.memberships (user_id, organization_id, role)
+INSERT INTO core.memberships (user_id, organization_id, role, created_at, updated_at)
 SELECT
     user_id,
     organization_id,
     CASE position
-        WHEN 1 THEN 'owner'
-        WHEN 2 THEN 'admin'
-        WHEN 3 THEN 'member'
-        WHEN 4 THEN 'guest'
+        WHEN 1 THEN 'admin'
+        WHEN 2 THEN 'member'
         ELSE CASE
-            WHEN dice < 0.05 THEN 'owner'
             WHEN dice < 0.20 THEN 'admin'
-            WHEN dice < 0.75 THEN 'member'
-            ELSE 'guest'
+            ELSE 'member'
         END
-    END
+    END,
+    joined_at,
+    joined_at
 FROM (
     SELECT
         u.user_id,
         p.organization_id,
         row_number() OVER (PARTITION BY p.organization_id ORDER BY random()) AS position,
-        random() AS dice
+        random() AS dice,
+        CURRENT_TIMESTAMP - random() * INTERVAL '90 days' AS joined_at
     FROM seed_people p
     JOIN core.users u ON u.email = p.email
 ) AS shuffled
 ON CONFLICT ON CONSTRAINT uq_memberships_user_organization DO NOTHING;
+
+-- An account cannot be newer than its first membership
+UPDATE core.users u
+SET created_at = first_membership.joined_at,
+    updated_at = first_membership.joined_at
+FROM (
+    SELECT m.user_id, min(m.created_at) AS joined_at
+    FROM core.memberships m
+    JOIN seed_people p ON p.organization_id = m.organization_id
+    JOIN core.users su ON su.user_id = m.user_id AND su.email = p.email
+    GROUP BY m.user_id
+) AS first_membership
+WHERE u.user_id = first_membership.user_id
+  AND u.created_at > first_membership.joined_at;
 
 COMMIT;
