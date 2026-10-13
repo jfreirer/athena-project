@@ -1,4 +1,4 @@
-import { Building2Icon } from "lucide-react"
+import { BuildingsIcon } from "@phosphor-icons/react"
 
 import { RoleBadge } from "@/components/role-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -82,7 +82,7 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
               <li key={organization.id} className="flex items-center justify-between gap-4 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="flex size-8 shrink-0 items-center justify-center rounded-md border">
-                    <Building2Icon className="size-4" />
+                    <BuildingsIcon className="size-4" />
                   </div>
                   <div className="flex min-w-0 flex-col">
                     <span className="flex items-center gap-2 truncate text-sm font-medium">

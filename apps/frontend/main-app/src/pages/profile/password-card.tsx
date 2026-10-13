@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertCircleIcon } from "lucide-react"
+import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -97,7 +97,7 @@ export function PasswordCard() {
           <FieldGroup>
             {changePassword.isError && !wrongPassword && (
               <Alert variant="destructive">
-                <AlertCircleIcon />
+                <WarningCircleIcon />
                 <AlertTitle>No se pudo cambiar la contraseña</AlertTitle>
                 <AlertDescription>
                   {getErrorMessage(changePassword.error, {

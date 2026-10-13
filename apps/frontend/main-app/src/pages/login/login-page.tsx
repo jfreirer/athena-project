@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { GalleryVerticalEndIcon } from "lucide-react"
+import { StackIcon } from "@phosphor-icons/react"
 
 import { LoginForm } from "@/components/login-form"
 import { ModeToggle } from "@/components/mode-toggle"
@@ -30,7 +30,7 @@ export function LoginPage({ redirectTo }: LoginPageProps) {
       <div className="flex w-full max-w-sm flex-col gap-6">
         <div className="flex items-center gap-2 self-center font-medium">
           <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <GalleryVerticalEndIcon className="size-4" />
+            <StackIcon className="size-4" />
           </div>
           Athena Nexus
         </div>

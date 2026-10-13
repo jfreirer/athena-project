@@ -1,10 +1,10 @@
 import {
   MinusIcon,
-  TrendingUpIcon,
-  TriangleAlertIcon,
+  TrendUpIcon,
+  WarningIcon,
   UserCheckIcon,
-  UsersRoundIcon,
-} from "lucide-react"
+  UsersThreeIcon,
+} from "@phosphor-icons/react"
 
 import { KpiCards, type Kpi } from "@/components/kpi-cards"
 import { formatNumber, formatShare, plural } from "@/lib/format"
@@ -20,7 +20,7 @@ function toKpis(stats: MemberStats): Kpi[] {
       value: stats.total,
       badge:
         stats.recent > 0
-          ? { text: `+${formatNumber(stats.recent)} en ${stats.recentDays} días`, icon: TrendingUpIcon }
+          ? { text: `+${formatNumber(stats.recent)} en ${stats.recentDays} días`, icon: TrendUpIcon }
           : { text: "Sin altas", icon: MinusIcon },
       headline: {
         text:
@@ -39,10 +39,10 @@ function toKpis(stats: MemberStats): Kpi[] {
         stats.admins === 0 && stats.total > 0
           ? {
               text: "Nadie puede gestionar la organización",
-              icon: TriangleAlertIcon,
+              icon: WarningIcon,
               tone: "warning",
             }
-          : { text: plural(stats.members, "miembro", "miembros"), icon: UsersRoundIcon },
+          : { text: plural(stats.members, "miembro", "miembros"), icon: UsersThreeIcon },
       detail: "Control total de la organización",
     },
   ]

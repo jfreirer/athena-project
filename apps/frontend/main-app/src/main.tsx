@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 
 import './index.css'
 import { Toaster, toast } from '@/components/ui/toast'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { endSession } from '@/lib/auth/session'
 import { getToken } from '@/lib/auth/token-storage'
 import { ApiError } from '@/lib/http/api-error'
@@ -80,9 +81,11 @@ setUnauthorizedHandler(() => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <Toaster>
-        <RouterProvider router={router} />
-      </Toaster>
+      <TooltipProvider>
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
+      </TooltipProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

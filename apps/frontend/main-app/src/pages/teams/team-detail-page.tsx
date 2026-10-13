@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import {
-  AlertCircleIcon,
+  WarningCircleIcon,
   ArrowLeftIcon,
-  MoreHorizontalIcon,
-  PencilIcon,
-  Trash2Icon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
+  TrashIcon,
   UserMinusIcon,
-  UsersRoundIcon,
-} from "lucide-react"
+  UsersThreeIcon,
+} from "@phosphor-icons/react"
 
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
@@ -131,7 +131,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <UsersRoundIcon />
+                <UsersThreeIcon />
               </EmptyMedia>
               <EmptyTitle>Equipo no encontrado</EmptyTitle>
               <EmptyDescription>
@@ -146,7 +146,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
           </Empty>
         ) : (
           <Alert variant="destructive">
-            <AlertCircleIcon />
+            <WarningCircleIcon />
             <AlertTitle>No se pudo cargar el equipo</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
               {getErrorMessage(team.error)}
@@ -187,19 +187,19 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
               <DropdownMenuTrigger
                 render={<Button variant="outline" size="icon" aria-label="Más acciones" />}
               >
-                <MoreHorizontalIcon />
+                <DotsThreeIcon />
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-fit">
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => setEditing(true)}>
-                    <PencilIcon />
+                    <PencilSimpleIcon />
                     Editar
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
                   <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
-                    <Trash2Icon />
+                    <TrashIcon />
                     Eliminar equipo
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -220,7 +220,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         </div>
       ) : members.isError ? (
         <Alert variant="destructive">
-          <AlertCircleIcon />
+          <WarningCircleIcon />
           <AlertTitle>No se pudieron cargar los miembros</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
             {getErrorMessage(members.error)}
@@ -233,7 +233,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <UsersRoundIcon />
+              <UsersThreeIcon />
             </EmptyMedia>
             <EmptyTitle>Equipo sin miembros</EmptyTitle>
             <EmptyDescription>

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { ShieldXIcon } from "lucide-react"
+import { ShieldWarningIcon } from "@phosphor-icons/react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -25,7 +25,7 @@ export function Forbidden({
     <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
-          <ShieldXIcon />
+          <ShieldWarningIcon />
         </EmptyMedia>
         <EmptyTitle>{title}</EmptyTitle>
         <EmptyDescription>{description}</EmptyDescription>

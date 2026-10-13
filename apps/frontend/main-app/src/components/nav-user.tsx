@@ -23,7 +23,7 @@ import { useLogout } from "@/hooks/queries/auth/use-logout"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 import type { User } from "@/services/auth/auth.types"
 import { Link } from "@tanstack/react-router"
-import { ChevronsUpDownIcon, LogOutIcon, UserIcon } from "lucide-react"
+import { CaretUpDownIcon, SignOutIcon, UserIcon } from "@phosphor-icons/react"
 
 interface NavUserProps {
   user: User
@@ -65,7 +65,7 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onClick={() => void logout()}>
-        <LogOutIcon />
+        <SignOutIcon />
         Cerrar sesión
       </DropdownMenuItem>
     </>
@@ -112,7 +112,7 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
               <span className="truncate font-medium">{name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
+            <CaretUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-fit"

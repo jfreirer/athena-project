@@ -1,4 +1,4 @@
-import { RulerIcon, TriangleAlertIcon, UserCheckIcon, UsersRoundIcon } from "lucide-react"
+import { RulerIcon, WarningIcon, UserCheckIcon, UsersThreeIcon } from "@phosphor-icons/react"
 
 import { KpiCards, type Kpi } from "@/components/kpi-cards"
 import { formatNumber, formatShare, plural } from "@/lib/format"
@@ -18,7 +18,7 @@ function toKpis(stats: TeamStats): Kpi[] {
         stats.emptyTeams > 0
           ? {
               text: `${plural(stats.emptyTeams, "equipo", "equipos")} sin miembros`,
-              icon: TriangleAlertIcon,
+              icon: WarningIcon,
             }
           : { text: "Todos tienen miembros", icon: UserCheckIcon },
       detail: "Grupos de trabajo de la organización",
@@ -52,7 +52,7 @@ function toKpis(stats: TeamStats): Kpi[] {
           ? { text: "Todos tienen equipo", icon: UserCheckIcon }
           : {
               text: `${plural(stats.membersWithoutTeam, "pendiente", "pendientes")} de asignar`,
-              icon: UsersRoundIcon,
+              icon: UsersThreeIcon,
             },
       detail: "No pertenecen a ningún equipo",
     },

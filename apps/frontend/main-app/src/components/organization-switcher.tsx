@@ -21,7 +21,7 @@ import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
 import type { OrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
-import { ChevronsUpDownIcon, PlusIcon } from "lucide-react"
+import { CaretUpDownIcon, PlusIcon } from "@phosphor-icons/react"
 
 export function OrganizationSwitcher({
   organizations,
@@ -69,7 +69,7 @@ export function OrganizationSwitcher({
               <span className="truncate font-medium">{activeOrganization.name}</span>
               <span className="truncate text-xs">{activeOrganization.description}</span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto" />
+            <CaretUpDownIcon className="ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-fit"

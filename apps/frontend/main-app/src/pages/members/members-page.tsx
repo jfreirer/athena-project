@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { AlertCircleIcon, UsersIcon } from "lucide-react"
+import { WarningCircleIcon, UsersIcon } from "@phosphor-icons/react"
 
 import { Can } from "@/components/can"
 import { Forbidden } from "@/components/forbidden"
@@ -85,7 +85,7 @@ export function MembersPage() {
           <Forbidden description="No perteneces a esta organización. Elige otra en el selector de organizaciones." />
         ) : (
           <Alert variant="destructive">
-            <AlertCircleIcon />
+            <WarningCircleIcon />
             <AlertTitle>No se pudieron cargar los usuarios</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
               {getErrorMessage(members.error)}

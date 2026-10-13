@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertCircleIcon } from "lucide-react"
+import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -58,7 +58,7 @@ export function ProfileDetailsCard({ user }: { user: User }) {
           <FieldGroup>
             {updateProfile.isError && (
               <Alert variant="destructive">
-                <AlertCircleIcon />
+                <WarningCircleIcon />
                 <AlertTitle>No se pudieron guardar los cambios</AlertTitle>
                 <AlertDescription>{getErrorMessage(updateProfile.error)}</AlertDescription>
               </Alert>

@@ -1,12 +1,12 @@
 import { useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import {
-  MoreHorizontalIcon,
+  DotsThreeIcon,
   ShieldIcon,
-  ShieldOffIcon,
+  ShieldSlashIcon,
   UserIcon,
   UserMinusIcon,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import {
   AlertDialog,
@@ -105,7 +105,7 @@ export function MemberActions({
             />
           }
         >
-          {changeRole.isPending ? <Spinner /> : <MoreHorizontalIcon />}
+          {changeRole.isPending ? <Spinner /> : <DotsThreeIcon />}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-fit">
           {showDetailLink && (
@@ -123,7 +123,7 @@ export function MemberActions({
           )}
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={onChangeRole}>
-              {nextRole === "admin" ? <ShieldIcon /> : <ShieldOffIcon />}
+              {nextRole === "admin" ? <ShieldIcon /> : <ShieldSlashIcon />}
               {nextRole === "admin" ? "Hacer administrador" : "Quitar permisos de administrador"}
             </DropdownMenuItem>
           </DropdownMenuGroup>

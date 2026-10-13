@@ -1,5 +1,5 @@
 import * as React from "react"
-import { BookOpenIcon, Building2Icon, LayoutDashboardIcon, Settings2Icon, UsersIcon } from "lucide-react"
+import { BookOpenIcon, BuildingsIcon, SquaresFourIcon, GearSixIcon, UsersIcon } from "@phosphor-icons/react"
 
 import { NavMain, type NavItem } from "@/components/nav-main"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
@@ -23,7 +23,7 @@ const navItems: NavItem[] = [
   {
     title: "Inicio",
     to: "/",
-    icon: <LayoutDashboardIcon />,
+    icon: <SquaresFourIcon />,
   },
   // Pending pages: shown disabled until they get a `to`.
   {
@@ -40,7 +40,7 @@ const navItems: NavItem[] = [
   },
   {
     title: "Configuración",
-    icon: <Settings2Icon />,
+    icon: <GearSixIcon />,
     permission: "organization:update",
   },
 ]
@@ -50,7 +50,7 @@ const adminNavItems: NavItem[] = [
   {
     title: "Organizaciones",
     to: "/admin/organizations",
-    icon: <Building2Icon />,
+    icon: <BuildingsIcon />,
     permission: "organizations:list-all",
   },
 ]

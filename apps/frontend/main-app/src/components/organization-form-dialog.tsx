@@ -1,6 +1,6 @@
 import { useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertCircleIcon } from "lucide-react"
+import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -113,7 +113,7 @@ export function OrganizationFormDialog({
           <FieldGroup>
             {mutation.isError && (
               <Alert variant="destructive">
-                <AlertCircleIcon />
+                <WarningCircleIcon />
                 <AlertTitle>No se pudo guardar</AlertTitle>
                 <AlertDescription>
                   {getErrorMessage(mutation.error, {

@@ -1,4 +1,4 @@
-import { MoonIcon, SunIcon } from "lucide-react"
+import { MoonIcon, SunIcon } from "@phosphor-icons/react"
 import { useTheme } from "@/hooks/use-theme"
 import { Button } from "@/components/ui/button"
 import {

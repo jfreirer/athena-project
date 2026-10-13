@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { AlertCircleIcon, ArrowLeftIcon, UserXIcon, UsersRoundIcon } from "lucide-react"
+import { WarningCircleIcon, ArrowLeftIcon, UserCircleMinusIcon, UsersThreeIcon } from "@phosphor-icons/react"
 
 import { Forbidden } from "@/components/forbidden"
 import { RoleBadge } from "@/components/role-badge"
@@ -80,7 +80,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
           <Empty>
             <EmptyHeader>
               <EmptyMedia variant="icon">
-                <UserXIcon />
+                <UserCircleMinusIcon />
               </EmptyMedia>
               <EmptyTitle>Usuario no encontrado</EmptyTitle>
               <EmptyDescription>
@@ -95,7 +95,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
           </Empty>
         ) : (
           <Alert variant="destructive">
-            <AlertCircleIcon />
+            <WarningCircleIcon />
             <AlertTitle>No se pudo cargar el usuario</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
               {getErrorMessage(member.error)}
@@ -193,7 +193,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
               <Empty className="border p-6">
                 <EmptyHeader>
                   <EmptyMedia variant="icon">
-                    <UsersRoundIcon />
+                    <UsersThreeIcon />
                   </EmptyMedia>
                   <EmptyTitle>Sin equipo</EmptyTitle>
                   <EmptyDescription>
@@ -216,7 +216,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
                   <li key={team.id} className="flex items-center justify-between gap-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-3">
                       <div className="flex size-8 shrink-0 items-center justify-center rounded-md border">
-                        <UsersRoundIcon className="size-4" />
+                        <UsersThreeIcon className="size-4" />
                       </div>
                       <div className="flex min-w-0 flex-col">
                         <Link

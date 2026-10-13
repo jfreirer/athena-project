@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { AlertCircleIcon, InfoIcon, UserPlusIcon } from "lucide-react"
+import { WarningCircleIcon, InfoIcon, UserPlusIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -149,7 +149,7 @@ export function AddMemberDialog() {
           <FieldGroup>
             {showError && (
               <Alert variant="destructive">
-                <AlertCircleIcon />
+                <WarningCircleIcon />
                 <AlertTitle>No se pudo añadir</AlertTitle>
                 <AlertDescription>
                   {getErrorMessage(addMember.error, {

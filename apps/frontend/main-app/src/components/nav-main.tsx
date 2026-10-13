@@ -1,5 +1,5 @@
 import { Link, useMatchRoute, type LinkOptions } from "@tanstack/react-router"
-import { ChevronRightIcon } from "lucide-react"
+import { CaretRightIcon } from "@phosphor-icons/react"
 
 import {
   Collapsible,
@@ -65,7 +65,7 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
               >
                 {item.icon}
                 <span>{item.title}</span>
-                <ChevronRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
+                <CaretRightIcon className="ml-auto transition-transform duration-200 group-data-open/collapsible:rotate-90" />
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <SidebarMenuSub>

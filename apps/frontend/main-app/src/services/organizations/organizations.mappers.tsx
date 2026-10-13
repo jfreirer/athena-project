@@ -1,4 +1,4 @@
-import { Building2Icon } from "lucide-react"
+import { BuildingsIcon } from "@phosphor-icons/react"
 
 import type {
   Organization,
@@ -35,7 +35,7 @@ export function toOrganizationSwitcherItem(organization: Organization) {
   return {
     id: organization.id,
     name: organization.name,
-    logo: <Building2Icon />,
+    logo: <BuildingsIcon />,
     description:
       organization.domain ??
       (organization.role ? ORGANIZATION_ROLE_LABELS[organization.role] : SUPERADMIN_LABEL),

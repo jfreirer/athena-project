@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckIcon, PlusIcon, SearchIcon, UserPlusIcon } from "lucide-react"
+import { CheckIcon, PlusIcon, MagnifyingGlassIcon, UserPlusIcon } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -63,7 +63,7 @@ export function AddTeamMembersDialog({ teamId, teamName, memberIds }: AddTeamMem
         </DialogHeader>
 
         <div className="relative">
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}

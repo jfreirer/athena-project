@@ -1,14 +1,14 @@
 import { useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import {
-  AlertCircleIcon,
-  Building2Icon,
-  MoreHorizontalIcon,
-  PencilIcon,
+  WarningCircleIcon,
+  BuildingsIcon,
+  DotsThreeIcon,
+  PencilSimpleIcon,
   PlusIcon,
-  Trash2Icon,
+  TrashIcon,
   UsersIcon,
-} from "lucide-react"
+} from "@phosphor-icons/react"
 
 import { ListPagination } from "@/components/list-pagination"
 import { OrganizationFormDialog } from "@/components/organization-form-dialog"
@@ -109,7 +109,7 @@ export function OrganizationsPage() {
         </div>
       ) : organizations.isError ? (
         <Alert variant="destructive">
-          <AlertCircleIcon />
+          <WarningCircleIcon />
           <AlertTitle>No se pudieron cargar las organizaciones</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
             {getErrorMessage(organizations.error)}
@@ -122,7 +122,7 @@ export function OrganizationsPage() {
         <Empty className="border">
           <EmptyHeader>
             <EmptyMedia variant="icon">
-              <Building2Icon />
+              <BuildingsIcon />
             </EmptyMedia>
             <EmptyTitle>Sin organizaciones</EmptyTitle>
             <EmptyDescription>Crea la primera organización de la plataforma.</EmptyDescription>
@@ -189,7 +189,7 @@ export function OrganizationsPage() {
                             />
                           }
                         >
-                          <MoreHorizontalIcon />
+                          <DotsThreeIcon />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-fit">
                           <DropdownMenuGroup>
@@ -198,7 +198,7 @@ export function OrganizationsPage() {
                               Gestionar usuarios
                             </DropdownMenuItem>
                             <DropdownMenuItem onClick={() => setEditing({ organization, open: true })}>
-                              <PencilIcon />
+                              <PencilSimpleIcon />
                               Editar
                             </DropdownMenuItem>
                           </DropdownMenuGroup>
@@ -208,7 +208,7 @@ export function OrganizationsPage() {
                               variant="destructive"
                               onClick={() => setDeleting({ organization, open: true })}
                             >
-                              <Trash2Icon />
+                              <TrashIcon />
                               Eliminar
                             </DropdownMenuItem>
                           </DropdownMenuGroup>

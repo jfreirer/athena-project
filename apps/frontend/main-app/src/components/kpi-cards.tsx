@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react"
+import type { Icon } from "@phosphor-icons/react"
 
 import { Badge } from "@/components/ui/badge"
 import {
@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils"
 export interface Kpi {
   label: string
   value: number
-  badge: { text: string; icon?: LucideIcon }
-  headline: { text: string; icon: LucideIcon; tone?: "warning" }
+  badge: { text: string; icon?: Icon }
+  headline: { text: string; icon: Icon; tone?: "warning" }
   detail: string
 }
 
