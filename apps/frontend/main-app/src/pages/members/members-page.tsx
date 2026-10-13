@@ -1,0 +1,208 @@
+import { Link } from "@tanstack/react-router"
+import { AlertCircleIcon, UsersIcon } from "lucide-react"
+
+import { Can } from "@/components/can"
+import { Forbidden } from "@/components/forbidden"
+import { ListPagination } from "@/components/list-pagination"
+import { RoleBadge } from "@/components/role-badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/components/ui/empty"
+import { Skeleton } from "@/components/ui/skeleton"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
+import { useMembers } from "@/hooks/queries/members/use-members"
+import { useCurrentOrganization } from "@/hooks/queries/organizations/use-current-organization"
+import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
+import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { usePermissions } from "@/hooks/use-permissions"
+import { formatDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
+import { AddMemberDialog } from "./add-member-dialog"
+import { MemberActions } from "./member-actions"
+import { MemberStatsCards } from "./member-stats-cards"
+
+/** Members of the active organization. Everyone reads; admins and superadmins manage. */
+export function MembersPage() {
+  const { data: user } = useCurrentUser()
+  const { data: organization } = useCurrentOrganization()
+  const { can } = usePermissions()
+  const activeOrganizationId = useActiveOrganizationId()
+  const { page, pageSize, setPage, setPageSize } = useListSearch()
+  const members = useMembers({ page, pageSize })
+  useClampPage(page, members.data?.pages, members.isPlaceholderData, setPage)
+
+  const canManage = can("members:manage")
+  const organizationName = organization?.name ?? "la organización"
+
+  return (
+    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-xl font-semibold">Usuarios</h1>
+          <p className="text-sm text-muted-foreground">
+            Personas con acceso a {organizationName}.
+          </p>
+        </div>
+        <Can permission="members:manage">
+          <AddMemberDialog />
+        </Can>
+      </div>
+
+      {activeOrganizationId && <MemberStatsCards />}
+
+      {!activeOrganizationId ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UsersIcon />
+            </EmptyMedia>
+            <EmptyTitle>Ninguna organización seleccionada</EmptyTitle>
+            <EmptyDescription>
+              No perteneces a ninguna organización. Pide a un administrador que te añada.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : members.isPending ? (
+        <MembersTableSkeleton />
+      ) : members.isError ? (
+        isForbidden(members.error) ? (
+          <Forbidden description="No perteneces a esta organización. Elige otra en el selector de organizaciones." />
+        ) : (
+          <Alert variant="destructive">
+            <AlertCircleIcon />
+            <AlertTitle>No se pudieron cargar los usuarios</AlertTitle>
+            <AlertDescription className="flex flex-col items-start gap-2">
+              {getErrorMessage(members.error)}
+              <Button variant="outline" size="sm" onClick={() => void members.refetch()}>
+                Reintentar
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )
+      ) : members.data.total === 0 ? (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <UsersIcon />
+            </EmptyMedia>
+            <EmptyTitle>Sin usuarios</EmptyTitle>
+            <EmptyDescription>
+              {canManage
+                ? "Añade a la primera persona de la organización. Hazla administradora para que pueda gestionarla."
+                : "Esta organización todavía no tiene usuarios."}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <div
+            className={cn(
+              "rounded-xl border transition-opacity",
+              members.isPlaceholderData && "opacity-60",
+            )}
+            aria-busy={members.isPlaceholderData}
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuario</TableHead>
+                  <TableHead>Rol</TableHead>
+                  <TableHead className="hidden md:table-cell">Alta</TableHead>
+                  {canManage && (
+                    <TableHead className="w-12">
+                      <span className="sr-only">Acciones</span>
+                    </TableHead>
+                  )}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {members.data.items.map((member) => {
+                  const isSelf = member.id === user.id
+                  return (
+                    <TableRow key={member.id}>
+                      <TableCell>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="flex items-center gap-2 truncate font-medium">
+                            <Link
+                              to="/members/$userId"
+                              params={{ userId: member.id }}
+                              className="truncate hover:underline"
+                            >
+                              {member.fullName?.trim() || member.email}
+                            </Link>
+                            {isSelf && <span className="text-muted-foreground">(tú)</span>}
+                            {member.disabled && <Badge variant="outline">Desactivado</Badge>}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground">
+                            {member.email}
+                          </span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <RoleBadge role={member.role} />
+                      </TableCell>
+                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                        {formatDate(member.joinedAt)}
+                      </TableCell>
+                      {canManage && (
+                        <TableCell className="text-right">
+                          <MemberActions
+                            member={member}
+                            isSelf={isSelf}
+                            organizationName={organizationName}
+                            showDetailLink
+                          />
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  )
+                })}
+              </TableBody>
+            </Table>
+          </div>
+          <ListPagination
+            label="Paginación de usuarios"
+            page={members.data.page}
+            pages={members.data.pages}
+            pageSize={members.data.pageSize}
+            total={members.data.total}
+            count={members.data.items.length}
+            onPageSizeChange={(nextPageSize) => void setPageSize(nextPageSize)}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+function MembersTableSkeleton() {
+  return (
+    <div className="flex flex-col gap-3 rounded-xl border p-4">
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} className="flex items-center justify-between gap-4">
+          <div className="flex flex-1 flex-col gap-1.5">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-56" />
+          </div>
+          <Skeleton className="h-5 w-24" />
+        </div>
+      ))}
+    </div>
+  )
+}
