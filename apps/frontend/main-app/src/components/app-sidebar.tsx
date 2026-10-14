@@ -1,5 +1,12 @@
 import * as React from "react"
-import { BookOpenIcon, BuildingsIcon, SquaresFourIcon, GearSixIcon, UsersIcon } from "@phosphor-icons/react"
+import {
+  BookOpenIcon,
+  BuildingsIcon,
+  GearSixIcon,
+  KanbanIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from "@phosphor-icons/react"
 
 import { NavMain, type NavItem } from "@/components/nav-main"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
@@ -24,6 +31,12 @@ const navItems: NavItem[] = [
     title: "Inicio",
     to: "/",
     icon: <SquaresFourIcon />,
+  },
+  {
+    title: "Proyectos",
+    to: "/projects",
+    icon: <KanbanIcon />,
+    permission: "projects:read",
   },
   // Pending pages: shown disabled until they get a `to`.
   {

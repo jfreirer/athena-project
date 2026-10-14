@@ -95,7 +95,8 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
                 tooltip={item.title}
-                isActive={isActive(item.to)}
+                // Nested pages (e.g. a project detail) keep their section highlighted
+                isActive={isActive(item.to, item.to !== "/")}
                 render={<Link to={item.to} />}
               >
                 {item.icon}

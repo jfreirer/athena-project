@@ -2,7 +2,13 @@ import { useCallback } from 'react'
 
 import { useCurrentUser } from '@/hooks/queries/auth/use-current-user'
 import { useCurrentOrganization } from '@/hooks/queries/organizations/use-current-organization'
-import { can as canDo, type Permission } from '@/lib/permissions'
+import {
+  can as canDo,
+  canInProject as canDoInProject,
+  type Permission,
+  type ProjectPermission,
+} from '@/lib/permissions'
+import type { ProjectRole } from '@/services/projects/projects.types'
 
 /**
  * Permissions of the current user in the active organization. Only under `_authenticated`.
@@ -22,8 +28,16 @@ export function usePermissions() {
     [isSuperadmin, role],
   )
 
+  /** `projectRole`: the user's role in the project (`Project.role`). */
+  const canInProject = useCallback(
+    (projectRole: ProjectRole | null, permission: ProjectPermission) =>
+      canDoInProject({ isSuperadmin, role }, projectRole, permission),
+    [isSuperadmin, role],
+  )
+
   return {
     can,
+    canInProject,
     isSuperadmin,
     /** Role in the active organization (null: not a member, e.g. a superadmin). */
     role,

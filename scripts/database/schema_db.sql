@@ -86,3 +86,57 @@ CREATE TABLE core.team_members (
 CREATE INDEX ix_core_team_members_organization_id ON core.team_members (organization_id);
 CREATE INDEX ix_core_team_members_user_organization ON core.team_members (user_id, organization_id);
 CREATE INDEX ix_core_team_members_added_by ON core.team_members (added_by);
+
+-- ==========================================
+-- 2. PROJECTS
+-- ==========================================
+
+-- Project: work container of an organization. Its key prefixes the identifiers of its tasks (ATH-1, ATH-2...).
+CREATE TABLE core.projects (
+    project_id UUID PRIMARY KEY DEFAULT uuidv7(),
+    organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
+    key VARCHAR(10) NOT NULL, -- uppercase letter + 1-9 uppercase letters/digits; unique per organization; immutable
+    name VARCHAR(100) NOT NULL, -- stored stripped; unique per organization, case-insensitive
+    description VARCHAR(2000),
+    -- Audit (NULL = unknown). RESTRICT: authors cannot be deleted
+    created_by UUID CONSTRAINT fk_projects_created_by REFERENCES core.users (user_id) ON DELETE RESTRICT,
+    updated_by UUID CONSTRAINT fk_projects_updated_by REFERENCES core.users (user_id) ON DELETE RESTRICT, -- last editor
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_projects_key_format CHECK (key ~ '^[A-Z][A-Z0-9]{1,9}$'),
+    CONSTRAINT uq_projects_organization_key UNIQUE (organization_id, key),
+    -- Target of the composite FKs from project-scoped tables (keeps them in the project's organization)
+    CONSTRAINT uq_projects_project_organization UNIQUE (project_id, organization_id)
+);
+
+CREATE INDEX ix_core_projects_organization_id ON core.projects (organization_id);
+CREATE UNIQUE INDEX uq_projects_organization_name ON core.projects (organization_id, lower(name));
+CREATE INDEX ix_core_projects_created_by ON core.projects (created_by);
+CREATE INDEX ix_core_projects_updated_by ON core.projects (updated_by);
+
+-- Project member: user <-> project relation with the user's role in it.
+-- admin: manages the project and its members. member: works on the project. viewer: read-only.
+-- Organization admins manage every project without needing a row here.
+-- Composite FKs guarantee the project and the user's membership share the organization:
+-- deleting the project or the user's membership in the organization removes the row.
+CREATE TABLE core.project_members (
+    project_member_id UUID PRIMARY KEY DEFAULT uuidv7(),
+    project_id UUID NOT NULL,
+    user_id UUID NOT NULL,
+    organization_id UUID NOT NULL REFERENCES core.organizations (organization_id) ON DELETE RESTRICT,
+    role VARCHAR(20) NOT NULL,
+    -- Audit: who added the member (NULL = unknown)
+    added_by UUID CONSTRAINT fk_project_members_added_by REFERENCES core.users (user_id) ON DELETE RESTRICT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_project_members_role CHECK (role IN ('admin', 'member', 'viewer')),
+    CONSTRAINT fk_project_members_project_organization FOREIGN KEY (project_id, organization_id)
+        REFERENCES core.projects (project_id, organization_id) ON DELETE CASCADE,
+    CONSTRAINT fk_project_members_membership FOREIGN KEY (user_id, organization_id)
+        REFERENCES core.memberships (user_id, organization_id) ON DELETE CASCADE,
+    CONSTRAINT uq_project_members_project_user UNIQUE (project_id, user_id)
+);
+
+CREATE INDEX ix_core_project_members_organization_id ON core.project_members (organization_id);
+CREATE INDEX ix_core_project_members_user_organization ON core.project_members (user_id, organization_id);
+CREATE INDEX ix_core_project_members_added_by ON core.project_members (added_by);

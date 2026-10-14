@@ -20,7 +20,7 @@ export function ModeToggle({ variant = "sidebar" }: ModeToggleProps) {
     return (
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         onClick={toggleTheme}
         aria-label={label}
         title={label}

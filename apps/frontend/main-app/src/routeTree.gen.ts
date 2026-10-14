@@ -15,10 +15,13 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedForbiddenRouteImport } from './routes/_authenticated/forbidden'
 import { Route as AuthenticatedMembersRouteRouteImport } from './routes/_authenticated/members/route'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedProjectsRouteRouteImport } from './routes/_authenticated/projects/route'
 import { Route as AuthenticatedTeamsRouteRouteImport } from './routes/_authenticated/teams/route'
 import { Route as AuthenticatedAdminOrganizationsRouteImport } from './routes/_authenticated/admin/organizations'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members/index'
 import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members/$userId'
+import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects/index'
+import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated/projects/$projectId'
 import { Route as AuthenticatedTeamsIndexRouteImport } from './routes/_authenticated/teams/index'
 import { Route as AuthenticatedTeamsTeamIdRouteImport } from './routes/_authenticated/teams/$teamId'
 
@@ -52,6 +55,12 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedProjectsRouteRoute =
+  AuthenticatedProjectsRouteRouteImport.update({
+    id: '/projects',
+    path: '/projects',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedTeamsRouteRoute = AuthenticatedTeamsRouteRouteImport.update({
   id: '/teams',
   path: '/teams',
@@ -75,6 +84,18 @@ const AuthenticatedMembersUserIdRoute =
     path: '/$userId',
     getParentRoute: () => AuthenticatedMembersRouteRoute,
   } as any)
+const AuthenticatedProjectsIndexRoute =
+  AuthenticatedProjectsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedProjectsRouteRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdRoute =
+  AuthenticatedProjectsProjectIdRouteImport.update({
+    id: '/$projectId',
+    path: '/$projectId',
+    getParentRoute: () => AuthenticatedProjectsRouteRoute,
+  } as any)
 const AuthenticatedTeamsIndexRoute = AuthenticatedTeamsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -91,13 +112,16 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/login': typeof LoginRoute
   '/members': typeof AuthenticatedMembersRouteRouteWithChildren
+  '/projects': typeof AuthenticatedProjectsRouteRouteWithChildren
   '/teams': typeof AuthenticatedTeamsRouteRouteWithChildren
   '/forbidden': typeof AuthenticatedForbiddenRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
+  '/projects/': typeof AuthenticatedProjectsIndexRoute
   '/teams/': typeof AuthenticatedTeamsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -107,8 +131,10 @@ export interface FileRoutesByTo {
   '/': typeof AuthenticatedIndexRoute
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/members': typeof AuthenticatedMembersIndexRoute
+  '/projects': typeof AuthenticatedProjectsIndexRoute
   '/teams': typeof AuthenticatedTeamsIndexRoute
 }
 export interface FileRoutesById {
@@ -116,14 +142,17 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteWithChildren
   '/login': typeof LoginRoute
   '/_authenticated/members': typeof AuthenticatedMembersRouteRouteWithChildren
+  '/_authenticated/projects': typeof AuthenticatedProjectsRouteRouteWithChildren
   '/_authenticated/teams': typeof AuthenticatedTeamsRouteRouteWithChildren
   '/_authenticated/forbidden': typeof AuthenticatedForbiddenRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/_authenticated/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
+  '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
   '/_authenticated/teams/': typeof AuthenticatedTeamsIndexRoute
 }
 export interface FileRouteTypes {
@@ -132,13 +161,16 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/members'
+    | '/projects'
     | '/teams'
     | '/forbidden'
     | '/profile'
     | '/admin/organizations'
     | '/members/$userId'
+    | '/projects/$projectId'
     | '/teams/$teamId'
     | '/members/'
+    | '/projects/'
     | '/teams/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -148,22 +180,27 @@ export interface FileRouteTypes {
     | '/'
     | '/admin/organizations'
     | '/members/$userId'
+    | '/projects/$projectId'
     | '/teams/$teamId'
     | '/members'
+    | '/projects'
     | '/teams'
   id:
     | '__root__'
     | '/_authenticated'
     | '/login'
     | '/_authenticated/members'
+    | '/_authenticated/projects'
     | '/_authenticated/teams'
     | '/_authenticated/forbidden'
     | '/_authenticated/profile'
     | '/_authenticated/'
     | '/_authenticated/admin/organizations'
     | '/_authenticated/members/$userId'
+    | '/_authenticated/projects/$projectId'
     | '/_authenticated/teams/$teamId'
     | '/_authenticated/members/'
+    | '/_authenticated/projects/'
     | '/_authenticated/teams/'
   fileRoutesById: FileRoutesById
 }
@@ -216,6 +253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/teams': {
       id: '/_authenticated/teams'
       path: '/teams'
@@ -243,6 +287,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/members/$userId'
       preLoaderRoute: typeof AuthenticatedMembersUserIdRouteImport
       parentRoute: typeof AuthenticatedMembersRouteRoute
+    }
+    '/_authenticated/projects/': {
+      id: '/_authenticated/projects/'
+      path: '/'
+      fullPath: '/projects/'
+      preLoaderRoute: typeof AuthenticatedProjectsIndexRouteImport
+      parentRoute: typeof AuthenticatedProjectsRouteRoute
+    }
+    '/_authenticated/projects/$projectId': {
+      id: '/_authenticated/projects/$projectId'
+      path: '/$projectId'
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
+      parentRoute: typeof AuthenticatedProjectsRouteRoute
     }
     '/_authenticated/teams/': {
       id: '/_authenticated/teams/'
@@ -277,6 +335,22 @@ const AuthenticatedMembersRouteRouteWithChildren =
     AuthenticatedMembersRouteRouteChildren,
   )
 
+interface AuthenticatedProjectsRouteRouteChildren {
+  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
+  AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
+}
+
+const AuthenticatedProjectsRouteRouteChildren: AuthenticatedProjectsRouteRouteChildren =
+  {
+    AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
+    AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
+  }
+
+const AuthenticatedProjectsRouteRouteWithChildren =
+  AuthenticatedProjectsRouteRoute._addFileChildren(
+    AuthenticatedProjectsRouteRouteChildren,
+  )
+
 interface AuthenticatedTeamsRouteRouteChildren {
   AuthenticatedTeamsTeamIdRoute: typeof AuthenticatedTeamsTeamIdRoute
   AuthenticatedTeamsIndexRoute: typeof AuthenticatedTeamsIndexRoute
@@ -295,6 +369,7 @@ const AuthenticatedTeamsRouteRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedMembersRouteRoute: typeof AuthenticatedMembersRouteRouteWithChildren
+  AuthenticatedProjectsRouteRoute: typeof AuthenticatedProjectsRouteRouteWithChildren
   AuthenticatedTeamsRouteRoute: typeof AuthenticatedTeamsRouteRouteWithChildren
   AuthenticatedForbiddenRoute: typeof AuthenticatedForbiddenRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -304,6 +379,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedMembersRouteRoute: AuthenticatedMembersRouteRouteWithChildren,
+  AuthenticatedProjectsRouteRoute: AuthenticatedProjectsRouteRouteWithChildren,
   AuthenticatedTeamsRouteRoute: AuthenticatedTeamsRouteRouteWithChildren,
   AuthenticatedForbiddenRoute: AuthenticatedForbiddenRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { organizationsKeys } from '@/hooks/queries/organizations/organizations.keys'
+import { projectsKeys } from '@/hooks/queries/projects/projects.keys'
 import { teamsKeys } from '@/hooks/queries/teams/teams.keys'
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
 import { membersService } from '@/services/members/members.service'
@@ -32,6 +33,8 @@ export function useRemoveMember() {
         }),
         // Members without team, team sizes and team member lists change too
         queryClient.invalidateQueries({ queryKey: teamsKeys.all }),
+        // Leaving the organization also removes the user from its projects
+        queryClient.invalidateQueries({ queryKey: projectsKeys.all }),
         // The current user may have left the organization
         queryClient.invalidateQueries({ queryKey: organizationsKeys.all }),
       ])

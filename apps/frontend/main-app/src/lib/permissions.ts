@@ -1,4 +1,5 @@
 import type { OrganizationRole } from '@/services/organizations/organizations.types'
+import type { ProjectRole } from '@/services/projects/projects.types'
 
 /**
  * Client-side mirror of the domain API authorization rules.
@@ -26,6 +27,9 @@ const ORGANIZATION_PERMISSIONS = {
   'members:manage': 'admin',
   'teams:read': 'member',
   'teams:manage': 'admin',
+  'projects:read': 'member',
+  /** Create and delete projects, and manage every project without a project role. */
+  'projects:manage': 'admin',
 } as const satisfies Record<string, OrganizationRole>
 
 /** Platform actions: not tied to an organization, superadmin only. */
@@ -57,4 +61,34 @@ export function can(subject: PermissionSubject, permission: Permission): boolean
   if (subject.isSuperadmin) return true
   if (isPlatformPermission(permission)) return false
   return hasRole(subject.role, ORGANIZATION_PERMISSIONS[permission])
+}
+
+/**
+ * Roles inside one project (`ProjectRole` in `app/modules/projects/models.py`).
+ * Organization admins (and superadmins) have every project role in every project:
+ * see `ProjectContext.has_role` in `app/modules/projects/dependencies.py`.
+ */
+const PROJECT_ROLE_LEVELS: Record<ProjectRole, number> = {
+  viewer: 10,
+  member: 20,
+  admin: 30,
+}
+
+/** Actions inside one project and the minimum project role they require. */
+const PROJECT_PERMISSIONS = {
+  'project:read': 'viewer',
+  /** Edit the project (name, description) and manage its members. */
+  'project:manage': 'admin',
+} as const satisfies Record<string, ProjectRole>
+
+export type ProjectPermission = keyof typeof PROJECT_PERMISSIONS
+
+export function canInProject(
+  subject: PermissionSubject,
+  projectRole: ProjectRole | null,
+  permission: ProjectPermission,
+): boolean {
+  if (can(subject, 'projects:manage')) return true
+  const minimum = PROJECT_PERMISSIONS[permission]
+  return projectRole !== null && PROJECT_ROLE_LEVELS[projectRole] >= PROJECT_ROLE_LEVELS[minimum]
 }
