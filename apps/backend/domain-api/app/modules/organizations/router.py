@@ -1,13 +1,19 @@
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.dependencies import DBSession
+from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.auth.dependencies import CurrentUser, get_current_active_user
 from app.modules.memberships.dependencies import AdminTenant, CurrentTenant, SuperAdmin
 from app.modules.memberships.models import MembershipRole
-from app.modules.memberships.schemas import MyOrganizationRead, OrganizationAdminRead
+from app.modules.memberships.schemas import (
+    MyOrganizationRead,
+    OrganizationAdminRead,
+    OrganizationSort,
+)
 from app.modules.memberships.service import MembershipService
 
 from .exceptions import DomainAlreadyInUse, OrganizationNotEmpty, OrganizationNotFound
@@ -51,13 +57,26 @@ async def list_my_organizations(current_user: CurrentUser, db: DBSession):
 
 
 @router.get("/all", response_model=Page[OrganizationAdminRead])
-async def list_all_organizations(superadmin: SuperAdmin, pagination: Pagination, db: DBSession):
-    """Superadmin only. Every organization of the platform, ordered by name, one page at
-    a time, with the superadmin's role in each one and its number of members.
+async def list_all_organizations(
+    superadmin: SuperAdmin,
+    pagination: Pagination,
+    db: DBSession,
+    sorting: Annotated[
+        Sorting[OrganizationSort], Depends(sorting_params(OrganizationSort, OrganizationSort.NAME))
+    ],
+    search: SearchTerm = None,
+):
+    """Superadmin only. Every organization of the platform, one page at a time, with
+    the superadmin's role in each one and its number of members. ``search`` filters
+    by name or domain; by default they are sorted by name.
 
     ``GET /organizations`` keeps returning the full list (organization switcher)."""
     items, total = await MembershipService(db).list_all_organizations(
-        superadmin, limit=pagination.limit, offset=pagination.offset
+        superadmin,
+        limit=pagination.limit,
+        offset=pagination.offset,
+        search=search,
+        sorting=sorting,
     )
     return Page.build(items, total, pagination)
 

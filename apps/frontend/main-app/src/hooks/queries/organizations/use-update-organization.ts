@@ -11,7 +11,7 @@ export function useUpdateOrganization() {
   return useMutation({
     mutationFn: ({ organizationId, input }: { organizationId: string; input: Partial<OrganizationInput> }) =>
       organizationsService.updateOrganization(organizationId, input),
-    // The organization form dialog shows its own errors
+    // The organization form panel shows its own errors
     meta: { inlineErrors: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationsKeys.all }),
   })

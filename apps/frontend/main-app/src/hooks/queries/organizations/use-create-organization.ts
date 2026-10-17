@@ -9,7 +9,7 @@ export function useCreateOrganization() {
 
   return useMutation({
     mutationFn: organizationsService.createOrganization,
-    // The organization form dialog shows its own errors
+    // The organization form panel shows its own errors
     meta: { inlineErrors: true },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: organizationsKeys.all }),
   })
