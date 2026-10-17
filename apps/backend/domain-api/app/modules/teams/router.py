@@ -1,8 +1,10 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.dependencies import DBSession
+from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.memberships.dependencies import AdminTenant, CurrentTenant
 
@@ -18,6 +20,7 @@ from .schemas import (
     TeamMemberAdd,
     TeamMemberRead,
     TeamRead,
+    TeamSort,
     TeamStats,
     TeamSummaryRead,
     TeamUpdate,
@@ -47,10 +50,21 @@ def _team_name_conflict(exc: TeamNameAlreadyExists) -> HTTPException:
 
 
 @router.get("", response_model=Page[TeamSummaryRead])
-async def list_teams(tenant: CurrentTenant, pagination: Pagination, db: DBSession):
-    """Teams of the active organization, ordered by name, with their number of members."""
+async def list_teams(
+    tenant: CurrentTenant,
+    pagination: Pagination,
+    db: DBSession,
+    sorting: Annotated[Sorting[TeamSort], Depends(sorting_params(TeamSort, TeamSort.NAME))],
+    search: SearchTerm = None,
+):
+    """Teams of the active organization with their number of members. ``search``
+    filters by name or description; by default they are sorted by name."""
     items, total = await TeamService(db).list_team_summaries(
-        tenant.organization_id, limit=pagination.limit, offset=pagination.offset
+        tenant.organization_id,
+        limit=pagination.limit,
+        offset=pagination.offset,
+        search=search,
+        sorting=sorting,
     )
     return Page.build(items, total, pagination)
 

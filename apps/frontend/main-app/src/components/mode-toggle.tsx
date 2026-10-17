@@ -1,4 +1,4 @@
-import { MoonIcon, SunIcon } from "lucide-react"
+import { MoonIcon, SunIcon } from "@phosphor-icons/react"
 import { useTheme } from "@/hooks/use-theme"
 import { Button } from "@/components/ui/button"
 import {
@@ -20,7 +20,7 @@ export function ModeToggle({ variant = "sidebar" }: ModeToggleProps) {
     return (
       <Button
         variant="ghost"
-        size="icon"
+        size="icon-lg"
         onClick={toggleTheme}
         aria-label={label}
         title={label}

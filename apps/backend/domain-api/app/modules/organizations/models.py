@@ -2,7 +2,7 @@ import datetime
 import uuid
 
 from app.core.database import Base
-from sqlalchemy import String, text
+from sqlalchemy import String, func, text
 from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,11 +18,14 @@ class Organization(Base):
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
     domain: Mapped[str | None] = mapped_column(String(255), unique=True)
-    created_at: Mapped[datetime.datetime | None] = mapped_column(
+    created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
+        nullable=False,
         server_default=text("CURRENT_TIMESTAMP"),
     )
-    updated_at: Mapped[datetime.datetime | None] = mapped_column(
+    updated_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
+        nullable=False,
         server_default=text("CURRENT_TIMESTAMP"),
+        onupdate=func.now(),
     )

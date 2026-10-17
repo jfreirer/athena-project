@@ -54,6 +54,7 @@ database.AsyncSessionLocal = async_sessionmaker(database.engine, expire_on_commi
 from app.main import app  # noqa: E402
 from app.modules.memberships.models import Membership, MembershipRole  # noqa: E402
 from app.modules.organizations.models import Organization  # noqa: E402
+from app.modules.projects.models import Project, ProjectMember, ProjectRole  # noqa: E402
 from app.modules.teams.models import Team, TeamMember  # noqa: E402
 from app.modules.users.models import User  # noqa: E402
 
@@ -106,8 +107,8 @@ async def db():
     async with database.AsyncSessionLocal() as session:
         await session.execute(
             text(
-                "TRUNCATE core.team_members, core.teams, core.memberships, "
-                "core.users, core.organizations CASCADE"
+                "TRUNCATE core.project_members, core.projects, core.team_members, core.teams, "
+                "core.memberships, core.users, core.organizations CASCADE"
             )
         )
         await session.commit()
@@ -179,6 +180,31 @@ class Factory:
         return await self._save(
             TeamMember(
                 team_id=team.team_id, user_id=user.user_id, organization_id=team.organization_id
+            )
+        )
+
+    async def project(
+        self, organization: Organization, key: str, name: str, author: User
+    ) -> Project:
+        return await self._save(
+            Project(
+                organization_id=organization.organization_id,
+                key=key,
+                name=name,
+                created_by=author.user_id,
+                updated_by=author.user_id,
+            )
+        )
+
+    async def project_member(
+        self, project: Project, user: User, role: ProjectRole = ProjectRole.MEMBER
+    ) -> ProjectMember:
+        return await self._save(
+            ProjectMember(
+                project_id=project.project_id,
+                user_id=user.user_id,
+                organization_id=project.organization_id,
+                role=role,
             )
         )
 

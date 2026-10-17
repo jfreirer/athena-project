@@ -4,6 +4,8 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.listing import Sorting
+from app.modules.activity.recorder import record_unassignment
 from app.modules.organizations.schemas import OrganizationRead
 from app.modules.organizations.service import OrganizationService
 from app.modules.users.models import User
@@ -18,15 +20,21 @@ from .exceptions import (
     UserNotFound,
 )
 from .models import Membership, MembershipRole
-from .repository import MembershipRepository
+from .repository import (
+    DEFAULT_MEMBER_SORTING,
+    DEFAULT_ORGANIZATION_SORTING,
+    MembershipRepository,
+)
 from .schemas import (
     MemberAdd,
+    MemberSort,
     MemberStats,
     MyOrganizationRead,
     MemberTeamRead,
     OrganizationAdminRead,
     OrganizationMemberDetail,
     OrganizationMemberRead,
+    OrganizationSort,
 )
 
 # Window of the "recently joined" KPI
@@ -75,13 +83,21 @@ class MembershipService:
         ]
 
     async def list_all_organizations(
-        self, user: User, *, limit: int, offset: int
+        self,
+        user: User,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        sorting: Sorting[OrganizationSort] = DEFAULT_ORGANIZATION_SORTING,
     ) -> tuple[list[OrganizationAdminRead], int]:
-        """One page of every organization, with member counts. Superadmin only (router)."""
+        """One page of every organization, with member counts. Superadmin only (router).
+
+        ``search`` filters by name or domain (case-insensitive, contains)."""
         rows = await self.repository.list_all_organizations_page(
-            user.user_id, limit=limit, offset=offset
+            user.user_id, limit=limit, offset=offset, search=search, sorting=sorting
         )
-        total = await self.repository.count_organizations()
+        total = await self.repository.count_organizations(search)
         items = [
             OrganizationAdminRead(
                 **OrganizationRead.model_validate(organization).model_dump(),
@@ -123,14 +139,15 @@ class MembershipService:
         limit: int,
         offset: int,
         search: str | None = None,
+        sorting: Sorting[MemberSort] = DEFAULT_MEMBER_SORTING,
     ) -> tuple[list[OrganizationMemberRead], int]:
-        """One page of members, ordered by name, and the total number of matching members.
+        """One page of members (by name unless ``sorting`` says otherwise) and the total
+        number of matching members.
 
         ``search`` filters by email or full name (case-insensitive, contains).
         """
-        search = search.strip() if search else None
         rows = await self.repository.list_members(
-            organization_id, limit=limit, offset=offset, search=search
+            organization_id, limit=limit, offset=offset, search=search, sorting=sorting
         )
         total = await self.repository.count_members(organization_id, search)
         return [_member_read(user, membership) for user, membership in rows], total
@@ -217,11 +234,14 @@ class MembershipService:
         organization_id: uuid.UUID,
         user_id: uuid.UUID,
         *,
+        actor_id: uuid.UUID,
         allow_without_admin: bool = False,
     ) -> None:
         _, membership = await self.get_member(organization_id, user_id)
         if not allow_without_admin:
             await self._ensure_not_last_admin(organization_id, user_id)
+        # The database unassigns its tasks in every project; that goes to their history
+        await record_unassignment(self.db, organization_id, user_id, actor_id)
         await self.repository.delete(membership)
 
     async def _ensure_not_last_admin(self, organization_id: uuid.UUID, user_id: uuid.UUID) -> None:

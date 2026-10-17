@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
@@ -25,6 +26,14 @@ class TeamRead(BaseModel):
     updated_by: uuid.UUID | None
     created_at: datetime.datetime
     updated_at: datetime.datetime
+
+
+class TeamSort(StrEnum):
+    """Fields the team listing can be sorted by."""
+
+    NAME = "name"
+    MEMBER_COUNT = "member_count"
+    CREATED_AT = "created_at"
 
 
 class TeamSummaryRead(TeamRead):

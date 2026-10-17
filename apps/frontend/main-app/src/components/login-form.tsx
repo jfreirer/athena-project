@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useNavigate } from "@tanstack/react-router"
-import { AlertCircleIcon } from "lucide-react"
+import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
@@ -84,7 +84,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
             <FieldGroup>
               {login.isError && (
                 <Alert variant="destructive">
-                  <AlertCircleIcon />
+                  <WarningCircleIcon />
                   <AlertTitle>No se pudo iniciar sesión</AlertTitle>
                   <AlertDescription>{getLoginErrorMessage(login.error)}</AlertDescription>
                 </Alert>

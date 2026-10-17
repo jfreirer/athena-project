@@ -1,3 +1,4 @@
+import { RoleBadge } from "@/components/role-badge"
 import {
   Avatar,
   AvatarFallback,
@@ -21,7 +22,8 @@ import {
 import { useLogout } from "@/hooks/queries/auth/use-logout"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 import type { User } from "@/services/auth/auth.types"
-import { ChevronsUpDownIcon, LogOutIcon } from "lucide-react"
+import { Link } from "@tanstack/react-router"
+import { CaretUpDownIcon, SignOutIcon, UserIcon } from "@phosphor-icons/react"
 
 interface NavUserProps {
   user: User
@@ -50,12 +52,20 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
               <span className="truncate font-medium">{name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
+            {user.isSuperadmin && <RoleBadge role="superadmin" />}
           </div>
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<Link to="/profile" />}>
+          <UserIcon />
+          Mi perfil
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
       <DropdownMenuItem variant="destructive" onClick={() => void logout()}>
-        <LogOutIcon />
+        <SignOutIcon />
         Cerrar sesión
       </DropdownMenuItem>
     </>
@@ -102,7 +112,7 @@ export function NavUser({ user, variant = "sidebar" }: NavUserProps) {
               <span className="truncate font-medium">{name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
-            <ChevronsUpDownIcon className="ml-auto size-4" />
+            <CaretUpDownIcon className="ml-auto size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-fit"

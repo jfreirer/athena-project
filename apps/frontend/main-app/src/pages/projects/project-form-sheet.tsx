@@ -1,0 +1,245 @@
+import { useEffect, useRef } from "react"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { WarningCircleIcon } from "@phosphor-icons/react"
+import { Controller, useForm, useWatch } from "react-hook-form"
+import { z } from "zod"
+
+import {
+  FormSheet,
+  FormSheetBody,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetDescription,
+  FormSheetFooter,
+  FormSheetForm,
+  FormSheetHeader,
+  FormSheetTitle,
+} from "@/components/form-sheet"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
+import { Spinner } from "@/components/ui/spinner"
+import { Textarea } from "@/components/ui/textarea"
+import { toast } from "@/components/ui/toast"
+import { useCreateProject, useUpdateProject } from "@/hooks/queries/projects/use-project-mutations"
+import { getErrorMessage } from "@/lib/http/error-message"
+import {
+  PROJECT_KEY_PATTERN,
+  sanitizeProjectKey,
+  suggestProjectKey,
+} from "@/services/projects/projects.mappers"
+import { getProjectConflict } from "@/services/projects/projects.service"
+import type { Project } from "@/services/projects/projects.types"
+
+// Same limits as ProjectCreate/ProjectUpdate in the domain API
+const projectSchema = z.object({
+  key: z
+    .string()
+    .min(1, "Introduce una clave")
+    .regex(/^[A-Z]/, "Debe empezar por una letra")
+    .min(2, "Mínimo 2 caracteres")
+    .max(10, "Máximo 10 caracteres")
+    .regex(PROJECT_KEY_PATTERN, "Solo letras y números"),
+  name: z.string().trim().min(1, "Introduce un nombre").max(100, "Máximo 100 caracteres"),
+  description: z.string().trim().max(2000, "Máximo 2000 caracteres"),
+})
+
+type ProjectFormValues = z.infer<typeof projectSchema>
+
+interface ProjectFormSheetProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Project to edit. Omit it to create a new one. */
+  project?: Project
+  onSaved?: (project: Project) => void
+}
+
+/**
+ * Create a project (organization admin) or edit its name and description (project
+ * admin). The key is chosen on creation and cannot be changed afterwards.
+ */
+export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: ProjectFormSheetProps) {
+  const isEdit = !!project
+  const createProject = useCreateProject()
+  const updateProject = useUpdateProject()
+  const mutation = isEdit ? updateProject : createProject
+
+  const form = useForm<ProjectFormValues>({
+    resolver: zodResolver(projectSchema),
+    defaultValues: { key: "", name: "", description: "" },
+  })
+  const key = useWatch({ control: form.control, name: "key" })
+  // The key follows the name (suggestProjectKey) until the user types one
+  const keyEdited = useRef(false)
+
+  // Load the project (or blank values) every time the panel opens
+  const { reset } = form
+  const resetCreate = createProject.reset
+  const resetUpdate = updateProject.reset
+  useEffect(() => {
+    if (!open) return
+    reset({
+      key: project?.key ?? "",
+      name: project?.name ?? "",
+      description: project?.description ?? "",
+    })
+    keyEdited.current = false
+    resetCreate()
+    resetUpdate()
+  }, [open, project, reset, resetCreate, resetUpdate])
+
+  // A duplicated key or name is shown on its field, not as a generic error
+  const conflict = getProjectConflict(mutation.error)
+
+  const onSuccess = (saved: Project) => {
+    toast.add({
+      type: "success",
+      title: isEdit ? "Proyecto actualizado" : "Proyecto creado",
+      description: isEdit ? undefined : `Ya puedes añadir miembros a ${saved.name}.`,
+    })
+    onOpenChange(false)
+    onSaved?.(saved)
+  }
+
+  const onError = (error: unknown) => {
+    const field = getProjectConflict(error)
+    if (field === "key") form.setError("key", { message: "Ya hay un proyecto con esa clave" })
+    if (field === "name") form.setError("name", { message: "Ya hay un proyecto con ese nombre" })
+  }
+
+  const onSubmit = form.handleSubmit(({ key, name, description }) => {
+    if (project) {
+      updateProject.mutate(
+        { projectId: project.id, input: { name, description: description || null } },
+        { onSuccess, onError },
+      )
+    } else {
+      createProject.mutate({ key, name, description: description || null }, { onSuccess, onError })
+    }
+  })
+
+  return (
+    <FormSheet open={open} onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+          <FormSheetTitle>{isEdit ? "Editar proyecto" : "Nuevo proyecto"}</FormSheetTitle>
+          <FormSheetDescription>
+            {isEdit
+              ? "Cambia el nombre o la descripción del proyecto."
+              : "Serás su primer administrador y podrás añadir a otras personas de la organización."}
+          </FormSheetDescription>
+        </FormSheetHeader>
+        <FormSheetForm onSubmit={onSubmit}>
+          <FormSheetBody>
+            <FieldGroup>
+              {mutation.isError && !conflict && (
+                <Alert variant="destructive">
+                  <WarningCircleIcon />
+                  <AlertTitle>No se pudo guardar</AlertTitle>
+                  <AlertDescription>
+                    {getErrorMessage(mutation.error, {
+                      404: "El proyecto ya no existe. Recarga la página.",
+                      422: "Los datos introducidos no son válidos.",
+                    })}
+                  </AlertDescription>
+                </Alert>
+              )}
+              <Controller
+                name="name"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="project-name">Nombre</FieldLabel>
+                    <Input
+                      {...field}
+                      onChange={(event) => {
+                        field.onChange(event)
+                        if (!isEdit && !keyEdited.current) {
+                          form.setValue("key", suggestProjectKey(event.target.value), {
+                            shouldValidate: form.formState.isSubmitted,
+                          })
+                        }
+                      }}
+                      id="project-name"
+                      autoComplete="off"
+                      autoFocus
+                      placeholder="Athena"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>Único en la organización.</FieldDescription>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="key"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid} data-disabled={isEdit || undefined}>
+                    <FieldLabel htmlFor="project-key">Clave</FieldLabel>
+                    <Input
+                      {...field}
+                      onChange={(event) => {
+                        const value = sanitizeProjectKey(event.target.value)
+                        // Clearing the key lets the name suggest it again
+                        keyEdited.current = value !== ""
+                        field.onChange(value)
+                      }}
+                      id="project-key"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={10}
+                      disabled={isEdit}
+                      placeholder="ATH"
+                      className="font-mono tracking-wide uppercase"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>
+                      {isEdit
+                        ? "No se puede cambiar: identifica las tareas del proyecto."
+                        : PROJECT_KEY_PATTERN.test(key)
+                          ? `Las tareas se numerarán ${key}-1, ${key}-2… No se podrá cambiar.`
+                          : "De 2 a 10 letras o números, empezando por una letra. No se podrá cambiar."}
+                    </FieldDescription>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="project-description">Descripción</FieldLabel>
+                    <Textarea
+                      {...field}
+                      id="project-description"
+                      placeholder="Plataforma de gestión de proyectos y documentación"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>Opcional.</FieldDescription>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+            </FieldGroup>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending && <Spinner data-icon="inline-start" />}
+              {isEdit ? "Guardar" : "Crear"}
+            </Button>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
+  )
+}

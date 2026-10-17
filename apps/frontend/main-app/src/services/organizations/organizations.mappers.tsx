@@ -1,20 +1,31 @@
-import { Building2Icon } from "lucide-react"
+import { BuildingsIcon } from "@phosphor-icons/react"
 
-import type { Organization, OrganizationDto, OrganizationRole } from "./organizations.types"
+import type {
+  Organization,
+  OrganizationBaseDto,
+  OrganizationDto,
+  OrganizationRole,
+} from "./organizations.types"
 
 export const ORGANIZATION_ROLE_LABELS: Record<OrganizationRole, string> = {
-  owner: "Propietario",
   admin: "Administrador",
   member: "Miembro",
-  guest: "Invitado",
 }
 
-export function toOrganization(dto: OrganizationDto): Organization {
+export const ORGANIZATION_ROLE_DESCRIPTIONS: Record<OrganizationRole, string> = {
+  admin: "Control total de la organización: ajustes, usuarios y equipos.",
+  member: "Puede consultar la organización, sus usuarios y equipos, pero no modificarlos.",
+}
+
+/** Label of the platform role (`User.isSuperadmin`). */
+export const SUPERADMIN_LABEL = "Superadmin"
+
+export function toOrganization(dto: OrganizationDto | OrganizationBaseDto): Organization {
   return {
     id: dto.organization_id,
     name: dto.name,
     domain: dto.domain,
-    role: dto.role,
+    role: "role" in dto ? dto.role : null,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
   }
@@ -24,8 +35,10 @@ export function toOrganizationSwitcherItem(organization: Organization) {
   return {
     id: organization.id,
     name: organization.name,
-    logo: <Building2Icon />,
-    description: organization.domain ?? ORGANIZATION_ROLE_LABELS[organization.role],
+    logo: <BuildingsIcon />,
+    description:
+      organization.domain ??
+      (organization.role ? ORGANIZATION_ROLE_LABELS[organization.role] : SUPERADMIN_LABEL),
   }
 }
 

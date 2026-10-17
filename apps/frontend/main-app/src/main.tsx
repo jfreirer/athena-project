@@ -1,12 +1,15 @@
-import { StrictMode } from 'react'
+import { StrictMode, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 
 import './index.css'
+import { Toaster, toast } from '@/components/ui/toast'
+import { TooltipProvider } from '@/components/ui/tooltip'
 import { endSession } from '@/lib/auth/session'
 import { getToken } from '@/lib/auth/token-storage'
 import { ApiError } from '@/lib/http/api-error'
+import { getErrorMessage, type ErrorMessages } from '@/lib/http/error-message'
 import { setUnauthorizedHandler } from '@/lib/http/unauthorized'
 import { routeTree } from './routeTree.gen'
 
@@ -20,6 +23,19 @@ const queryClient = new QueryClient({
         !(error instanceof ApiError && NON_RETRYABLE_STATUSES.has(error.status)) && failureCount < 3,
     },
   },
+  // Failed mutations are reported with a toast (403 included), unless the caller shows the
+  // error itself (`meta.inlineErrors`, e.g. forms inside a dialog). 401 ends the session instead.
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.inlineErrors) return
+      if (error instanceof ApiError && error.status === 401) return
+      toast.add({
+        type: 'error',
+        title: 'No se pudo completar la acción',
+        description: getErrorMessage(error, mutation.meta?.errorMessages),
+      })
+    },
+  }),
 })
 
 const router = createRouter({
@@ -36,8 +52,22 @@ declare module '@tanstack/react-router' {
     router: typeof router
   }
   interface StaticDataRouteOption {
-    /** Label shown in the header breadcrumb for this route. */
-    breadcrumb?: string
+    /**
+     * Label shown in the header breadcrumb for this route. A component renders a
+     * dynamic label (e.g. the name of the team being viewed).
+     */
+    breadcrumb?: string | ComponentType
+  }
+}
+
+declare module '@tanstack/react-query' {
+  interface Register {
+    mutationMeta: {
+      /** Messages by HTTP status for the global error toast. */
+      errorMessages?: ErrorMessages
+      /** The caller shows the error itself: no global toast. */
+      inlineErrors?: boolean
+    }
   }
 }
 
@@ -51,7 +81,11 @@ setUnauthorizedHandler(() => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
+      <TooltipProvider>
+        <Toaster>
+          <RouterProvider router={router} />
+        </Toaster>
+      </TooltipProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

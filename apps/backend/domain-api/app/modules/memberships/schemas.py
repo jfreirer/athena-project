@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -60,6 +61,24 @@ class OrganizationMemberDetail(OrganizationMemberRead):
     """A member of the active organization with the teams it belongs to (by name)."""
 
     teams: list[MemberTeamRead]
+
+
+class MemberSort(StrEnum):
+    """Fields the member listing can be sorted by."""
+
+    NAME = "name"  # full name, or the email when there is none
+    EMAIL = "email"
+    ROLE = "role"
+    JOINED_AT = "joined_at"
+
+
+class OrganizationSort(StrEnum):
+    """Fields the platform listing of organizations can be sorted by."""
+
+    NAME = "name"
+    DOMAIN = "domain"
+    MEMBER_COUNT = "member_count"
+    CREATED_AT = "created_at"
 
 
 class MemberStats(BaseModel):

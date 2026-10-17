@@ -1,4 +1,4 @@
-import { Fragment } from "react"
+import { Fragment, type ComponentType } from "react"
 import { Link, isMatch, useMatches } from "@tanstack/react-router"
 
 import {
@@ -12,7 +12,7 @@ import {
 
 /**
  * Builds the breadcrumb trail from the active routes that declare
- * `staticData: { breadcrumb: "..." }`.
+ * `staticData: { breadcrumb: "..." }` (or a component, for dynamic labels).
  */
 export function AppBreadcrumb() {
   const crumbs = useMatches({
@@ -38,10 +38,12 @@ export function AppBreadcrumb() {
               {index > 0 && <BreadcrumbSeparator className="hidden md:block" />}
               <BreadcrumbItem className={isLast ? undefined : "hidden md:block"}>
                 {isLast ? (
-                  <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                  <BreadcrumbPage>
+                    <CrumbLabel label={crumb.label} />
+                  </BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink render={<Link to={crumb.href} />}>
-                    {crumb.label}
+                    <CrumbLabel label={crumb.label} />
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>
@@ -51,4 +53,8 @@ export function AppBreadcrumb() {
       </BreadcrumbList>
     </Breadcrumb>
   )
+}
+
+function CrumbLabel({ label: Label }: { label: string | ComponentType }) {
+  return typeof Label === "string" ? Label : <Label />
 }

@@ -1,5 +1,12 @@
 import * as React from "react"
-import { BookOpenIcon, LayoutDashboardIcon, Settings2Icon, UsersIcon } from "lucide-react"
+import {
+  BookOpenIcon,
+  BuildingsIcon,
+  GearSixIcon,
+  KanbanIcon,
+  SquaresFourIcon,
+  UsersIcon,
+} from "@phosphor-icons/react"
 
 import { NavMain, type NavItem } from "@/components/nav-main"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
@@ -14,6 +21,8 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
+import { usePermissions } from "@/hooks/use-permissions"
+import type { Permission } from "@/lib/permissions"
 import { toOrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 
 /** Main navigation: one entry per page of the app. */
@@ -21,7 +30,13 @@ const navItems: NavItem[] = [
   {
     title: "Inicio",
     to: "/",
-    icon: <LayoutDashboardIcon />,
+    icon: <SquaresFourIcon />,
+  },
+  {
+    title: "Proyectos",
+    to: "/projects",
+    icon: <KanbanIcon />,
+    permission: "projects:read",
   },
   // Pending pages: shown disabled until they get a `to`.
   {
@@ -29,20 +44,48 @@ const navItems: NavItem[] = [
     icon: <BookOpenIcon />,
   },
   {
-    title: "Personal",
+    title: "Personas",
     icon: <UsersIcon />,
-    items: [{ title: "Equipos" }, { title: "Usuarios" }],
+    items: [
+      { title: "Usuarios", to: "/members", permission: "members:read" },
+      { title: "Equipos", to: "/teams", permission: "teams:read" },
+    ],
   },
   {
     title: "Configuración",
-    icon: <Settings2Icon />,
+    icon: <GearSixIcon />,
+    permission: "organization:update",
   },
 ]
 
+/** Platform administration: superadmin only. */
+const adminNavItems: NavItem[] = [
+  {
+    title: "Organizaciones",
+    to: "/admin/organizations",
+    icon: <BuildingsIcon />,
+    permission: "organizations:list-all",
+  },
+]
+
+/** Drops the entries the user is not allowed to see (and groups left empty). */
+function filterNavItems(items: NavItem[], can: (permission: Permission) => boolean) {
+  const allowed = (item: { permission?: Permission }) => !item.permission || can(item.permission)
+
+  return items.filter(allowed).flatMap((item) => {
+    if (!item.items) return [item]
+    const subItems = item.items.filter(allowed)
+    return subItems.length ? [{ ...item, items: subItems }] : []
+  })
+}
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { data: organizationsData, isPending, isError } = useOrganizations()
+  const { can } = usePermissions()
 
   const organizations = (organizationsData ?? []).map(toOrganizationSwitcherItem)
+  const visibleNavItems = filterNavItems(navItems, can)
+  const visibleAdminNavItems = filterNavItems(adminNavItems, can)
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -66,7 +109,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         )}
       </SidebarHeader>
       <SidebarContent>
-        <NavMain label="Plataforma" items={navItems} />
+        <NavMain label="Organización" items={visibleNavItems} />
+        {visibleAdminNavItems.length > 0 && (
+          <NavMain label="Plataforma" items={visibleAdminNavItems} />
+        )}
       </SidebarContent>
       <SidebarRail />
     </Sidebar>

@@ -1,9 +1,10 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.dependencies import DBSession
+from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.users.exceptions import EmailAlreadyRegistered
 
@@ -12,6 +13,7 @@ from .exceptions import AlreadyMember, LastAdmin, MembershipNotFound, UserNotFou
 from .schemas import (
     MemberAdd,
     MemberRoleUpdate,
+    MemberSort,
     MemberStats,
     OrganizationMemberDetail,
     OrganizationMemberRead,
@@ -52,16 +54,17 @@ async def list_members(
     tenant: CurrentTenant,
     pagination: Pagination,
     db: DBSession,
-    search: Annotated[
-        str | None, Query(max_length=255, description="Filter by email or full name")
-    ] = None,
+    sorting: Annotated[Sorting[MemberSort], Depends(sorting_params(MemberSort, MemberSort.NAME))],
+    search: SearchTerm = None,
 ):
-    """Members of the active organization, ordered by name, one page at a time."""
+    """Members of the active organization, one page at a time. ``search`` filters by
+    email or full name; by default they are sorted by name."""
     items, total = await MembershipService(db).list_members(
         tenant.organization_id,
         limit=pagination.limit,
         offset=pagination.offset,
         search=search,
+        sorting=sorting,
     )
     return Page.build(items, total, pagination)
 
@@ -136,6 +139,7 @@ async def remove_member(user_id: uuid.UUID, tenant: AdminTenant, db: DBSession) 
         await MembershipService(db).remove_member(
             tenant.organization_id,
             user_id,
+            actor_id=tenant.user.user_id,
             allow_without_admin=tenant.is_superadmin,
         )
     except MembershipNotFound:
