@@ -9,8 +9,8 @@ export interface OrganizationDto {
   organization_id: string
   name: string
   domain: string | null
-  created_at: string | null
-  updated_at: string | null
+  created_at: string
+  updated_at: string
   /** null when a superadmin sees an organization it does not belong to. */
   role: OrganizationRole | null
 }
@@ -24,8 +24,8 @@ export interface Organization {
   domain: string | null
   /** Role of the current user in this organization (null: superadmin without membership). */
   role: OrganizationRole | null
-  createdAt: string | null
-  updatedAt: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 /** `OrganizationAdminRead` in the domain API (`GET /organizations/all`, superadmin). */

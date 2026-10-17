@@ -1,5 +1,5 @@
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
-import { toPage, toPageParams, type PageDto, type PageRequest } from '@/lib/http/pagination'
+import { toListParams, toPage, type ListRequest, type PageDto } from '@/lib/http/pagination'
 import { toOrganization } from './organizations.mappers'
 import type {
   OrganizationAdmin,
@@ -8,6 +8,18 @@ import type {
   OrganizationDto,
   OrganizationInput,
 } from './organizations.types'
+
+/** Fields the platform list of organizations can be sorted by (`OrganizationSort`). */
+export type OrganizationSortField = 'name' | 'domain' | 'member_count' | 'created_at'
+export const ORGANIZATION_SORT_FIELDS: readonly OrganizationSortField[] = [
+  'name',
+  'domain',
+  'member_count',
+  'created_at',
+]
+
+/** A page of organizations, optionally filtered by name or domain. */
+export type OrganizationsRequest = ListRequest<OrganizationSortField>
 
 /** Targets a specific organization instead of the active one. */
 const tenantHeader = (organizationId: string) => ({ 'X-Organization-Id': organizationId })
@@ -18,10 +30,10 @@ export const organizationsService = {
     (await domainApiClient.get<OrganizationDto[]>('/organizations', { signal })).map(toOrganization),
 
   /** Superadmin only. One page of every organization, with its number of members. */
-  getAllOrganizations: async (request: PageRequest, signal?: AbortSignal) =>
+  getAllOrganizations: async (request: OrganizationsRequest, signal?: AbortSignal) =>
     toPage(
       await domainApiClient.get<PageDto<OrganizationAdminDto>>('/organizations/all', {
-        params: toPageParams(request),
+        params: toListParams(request),
         signal,
       }),
       (dto): OrganizationAdmin => ({ ...toOrganization(dto), memberCount: dto.member_count }),
