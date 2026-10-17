@@ -86,3 +86,73 @@ def test_upgrade_maps_old_roles_and_downgrade_restores_constraint(migration_data
     assert columns == []
 
     command.upgrade(config, "head")
+
+
+# bbf40b34fec3: per-project workflows and bugs
+
+WORKFLOW_BEFORE = "40e8714d147a"
+WORKFLOW_REVISION = "bbf40b34fec3"
+
+WORKFLOW_SEED = """
+WITH o AS (INSERT INTO core.organizations (name) VALUES ('Org') RETURNING organization_id),
+p AS (
+    INSERT INTO core.projects (organization_id, key, name, task_counter)
+    SELECT organization_id, k, k, 4 FROM o, (VALUES ('AAA'), ('BBB')) AS v (k)
+    RETURNING project_id, organization_id, key
+)
+INSERT INTO core.tasks (organization_id, project_id, number, type, title, status)
+SELECT p.organization_id, p.project_id, s.n, 'task', p.key || '-' || s.status, s.status
+FROM p, (VALUES (1, 'todo'), (2, 'in_progress'), (3, 'in_review'), (4, 'done')) AS s (n, status)
+"""
+
+
+def test_workflow_migration_maps_statuses_and_downgrade_restores_them(migration_database):
+    dsn = migration_database
+    config = alembic_config()
+
+    command.upgrade(config, WORKFLOW_BEFORE)
+    run(dsn, WORKFLOW_SEED)
+
+    command.upgrade(config, WORKFLOW_REVISION)
+    [statuses, transitions, tasks] = run(
+        dsn,
+        "SELECT p.key, s.name, s.category, s.position, s.is_initial FROM core.workflow_statuses s "
+        "JOIN core.projects p USING (project_id) ORDER BY p.key, s.position",
+        "SELECT count(*) AS n FROM core.workflow_transitions",
+        "SELECT t.title, s.name FROM core.tasks t JOIN core.workflow_statuses s "
+        "ON s.status_id = t.status_id AND s.project_id = t.project_id ORDER BY t.title",
+    )
+    default = [
+        ("Por hacer", "todo", 0, True),
+        ("En curso", "in_progress", 1, False),
+        ("En revisión", "in_progress", 2, False),
+        ("Hecho", "done", 3, False),
+    ]
+    assert [tuple(row) for row in statuses] == [("AAA", *s) for s in default] + [
+        ("BBB", *s) for s in default
+    ]
+    assert transitions[0]["n"] == 2 * 12  # every status to every other one, per project
+    assert [tuple(row) for row in tasks][:4] == [
+        ("AAA-done", "Hecho"),
+        ("AAA-in_progress", "En curso"),
+        ("AAA-in_review", "En revisión"),
+        ("AAA-todo", "Por hacer"),
+    ]
+
+    # A bug and its details, then back
+    run(
+        dsn,
+        "UPDATE core.tasks SET type = 'bug' WHERE title = 'AAA-todo'",
+        "INSERT INTO core.bug_details (task_id, organization_id, severity) "
+        "SELECT task_id, organization_id, 'major' FROM core.tasks WHERE title = 'AAA-todo'",
+    )
+    command.downgrade(config, WORKFLOW_BEFORE)
+    [tasks] = run(dsn, "SELECT title, status, type FROM core.tasks WHERE title LIKE 'AAA-%' ORDER BY title")
+    assert [tuple(row) for row in tasks] == [
+        ("AAA-done", "done", "task"),
+        ("AAA-in_progress", "in_progress", "task"),
+        ("AAA-in_review", "in_review", "task"),
+        ("AAA-todo", "todo", "task"),
+    ]
+
+    command.upgrade(config, "head")
