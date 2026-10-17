@@ -1,22 +1,29 @@
-import { BuildingsIcon } from "@phosphor-icons/react"
+import { BuildingsIcon, IdentificationCardIcon, ShieldCheckIcon } from "@phosphor-icons/react"
 
 import { RoleBadge } from "@/components/role-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
+import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDate } from "@/lib/format"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 import { EmailCard } from "./email-card"
 import { PasswordCard } from "./password-card"
 import { ProfileDetailsCard } from "./profile-details-card"
+import { PROFILE_TABS } from "./profile-tabs"
 
-/** The logged-in user's own account: personal data, email, password and organizations. */
+/**
+ * The logged-in user's own account, in tabs: personal data, access (email and
+ * password) and the organizations it belongs to.
+ */
 export function ProfilePage() {
   const { data: user } = useCurrentUser()
+  const [tab, setTab] = useUrlTab(PROFILE_TABS)
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
@@ -35,16 +42,32 @@ export function ProfilePage() {
         </div>
       </div>
 
-      <div className="grid max-w-5xl gap-4 @4xl/main:grid-cols-2 @4xl/main:items-start">
-        <div className="flex flex-col gap-4">
+      <Tabs value={tab} onValueChange={(value) => setTab(value)} className="gap-4">
+        <TabsList variant="line" className="w-full justify-start border-b">
+          <TabsTrigger value="details" className="flex-none">
+            <IdentificationCardIcon />
+            Datos personales
+          </TabsTrigger>
+          <TabsTrigger value="security" className="flex-none">
+            <ShieldCheckIcon />
+            Acceso y seguridad
+          </TabsTrigger>
+          <TabsTrigger value="organizations" className="flex-none">
+            <BuildingsIcon />
+            Organizaciones
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="details" className="max-w-2xl">
           <ProfileDetailsCard user={user} />
+        </TabsContent>
+        <TabsContent value="security" className="flex max-w-2xl flex-col gap-4">
           <EmailCard user={user} />
-        </div>
-        <div className="flex flex-col gap-4">
           <PasswordCard />
+        </TabsContent>
+        <TabsContent value="organizations" className="max-w-2xl">
           <OrganizationsCard isSuperadmin={user.isSuperadmin} />
-        </div>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

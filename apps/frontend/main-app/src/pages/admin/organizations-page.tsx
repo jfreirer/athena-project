@@ -11,7 +11,10 @@ import {
 } from "@phosphor-icons/react"
 
 import { ListPagination } from "@/components/list-pagination"
-import { OrganizationFormDialog } from "@/components/organization-form-dialog"
+import { ListSearchInput } from "@/components/list-search-input"
+import { NoSearchResults } from "@/components/no-search-results"
+import { SortableTableHead } from "@/components/sortable-table-head"
+import { OrganizationFormSheet } from "@/components/organization-form-sheet"
 import { RoleBadge } from "@/components/role-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
@@ -55,24 +58,32 @@ import { toast } from "@/components/ui/toast"
 import { useDeleteOrganization } from "@/hooks/queries/organizations/use-delete-organization"
 import { useAllOrganizations } from "@/hooks/queries/organizations/use-all-organizations"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
-import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/http/error-message"
+import type { OrganizationSortField } from "@/services/organizations/organizations.service"
 import type { Organization } from "@/services/organizations/organizations.types"
 
 /** Every organization of the platform (superadmin only, guarded by the route). */
 export function OrganizationsPage() {
-  const { page, pageSize, setPage, setPageSize } = useListSearch()
-  const organizations = useAllOrganizations({ page, pageSize })
+  const { page, pageSize, query, setPage, setPageSize } = useListSearch()
+  const sorting = useListSorting<OrganizationSortField>("name")
+  const organizations = useAllOrganizations({
+    page,
+    pageSize,
+    search: query,
+    sort: sorting.field,
+    order: sorting.order,
+  })
   useClampPage(page, organizations.data?.pages, organizations.isPlaceholderData, setPage)
   const activeOrganizationId = useActiveOrganizationId()
   const switchOrganization = useSwitchOrganization()
   const navigate = useNavigate()
 
   const [creating, setCreating] = useState(false)
-  // The selected organization outlives `open` so dialogs keep their content while closing
+  // The selected organization outlives `open` so panels and dialogs keep their content while closing
   const [editing, setEditing] = useState<{ organization?: Organization; open: boolean }>({
     open: false,
   })
@@ -101,6 +112,8 @@ export function OrganizationsPage() {
         </Button>
       </div>
 
+      <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o dominio…" />
+
       {organizations.isPending ? (
         <div className="flex flex-col gap-3 rounded-xl border p-4">
           {Array.from({ length: 4 }, (_, index) => (
@@ -118,6 +131,8 @@ export function OrganizationsPage() {
             </Button>
           </AlertDescription>
         </Alert>
+      ) : organizations.data.total === 0 && query ? (
+        <NoSearchResults nothing="Ninguna organización" />
       ) : organizations.data.total === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -140,10 +155,26 @@ export function OrganizationsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Organización</TableHead>
-                  <TableHead className="text-right">Usuarios</TableHead>
+                  <SortableTableHead field="name" sorting={sorting}>
+                    Organización
+                  </SortableTableHead>
+                  <SortableTableHead
+                    field="member_count"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    align="right"
+                  >
+                    Usuarios
+                  </SortableTableHead>
                   <TableHead>Tu rol</TableHead>
-                  <TableHead className="hidden md:table-cell">Creada</TableHead>
+                  <SortableTableHead
+                    field="created_at"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    className="hidden md:table-cell"
+                  >
+                    Creada
+                  </SortableTableHead>
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
                   </TableHead>
@@ -232,8 +263,8 @@ export function OrganizationsPage() {
         </div>
       )}
 
-      <OrganizationFormDialog open={creating} onOpenChange={setCreating} />
-      <OrganizationFormDialog
+      <OrganizationFormSheet open={creating} onOpenChange={setCreating} />
+      <OrganizationFormSheet
         open={editing.open}
         onOpenChange={(open) => setEditing((current) => ({ ...current, open }))}
         organization={editing.organization}
