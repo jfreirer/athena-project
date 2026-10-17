@@ -14,6 +14,9 @@ import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
+import { ListSearchInput } from "@/components/list-search-input"
+import { NoSearchResults } from "@/components/no-search-results"
+import { SortableTableHead } from "@/components/sortable-table-head"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,14 +49,15 @@ import { useCurrentOrganization } from "@/hooks/queries/organizations/use-curren
 import { useDeleteProject } from "@/hooks/queries/projects/use-project-mutations"
 import { useProjects } from "@/hooks/queries/projects/use-projects"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
-import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
 import { formatDate, plural } from "@/lib/format"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
+import type { ProjectSortField } from "@/services/projects/projects.service"
 import type { ProjectSummary } from "@/services/projects/projects.types"
 import { ProjectKeyBadge, ProjectRoleBadge } from "./project-badges"
-import { ProjectFormDialog } from "./project-form-dialog"
+import { ProjectFormSheet } from "./project-form-sheet"
 
 type Selection = { project?: ProjectSummary; open: boolean }
 
@@ -64,8 +68,15 @@ type Selection = { project?: ProjectSummary; open: boolean }
 export function ProjectsPage() {
   const { data: organization } = useCurrentOrganization()
   const activeOrganizationId = useActiveOrganizationId()
-  const { page, pageSize, setPage, setPageSize } = useListSearch()
-  const projects = useProjects({ page, pageSize })
+  const { page, pageSize, query, setPage, setPageSize } = useListSearch()
+  const sorting = useListSorting<ProjectSortField>("name")
+  const projects = useProjects({
+    page,
+    pageSize,
+    search: query,
+    sort: sorting.field,
+    order: sorting.order,
+  })
   useClampPage(page, projects.data?.pages, projects.isPlaceholderData, setPage)
   const { can, canInProject } = usePermissions()
   const isOrganizationAdmin = can("projects:manage")
@@ -73,7 +84,7 @@ export function ProjectsPage() {
   const deleteProject = useDeleteProject()
 
   const [creating, setCreating] = useState(false)
-  // The selected project outlives `open` so dialogs keep their content while closing
+  // The selected project outlives `open` so panels and dialogs keep their content while closing
   const [editing, setEditing] = useState<Selection>({ open: false })
   const [deleting, setDeleting] = useState<Selection>({ open: false })
 
@@ -114,6 +125,13 @@ export function ProjectsPage() {
           </Can>
         )}
       </div>
+
+      {activeOrganizationId && (
+        <ListSearchInput
+          label="Buscar proyectos"
+          placeholder="Buscar por nombre, clave o descripción…"
+        />
+      )}
 
       {!activeOrganizationId ? (
         <Empty className="border">
@@ -157,6 +175,8 @@ export function ProjectsPage() {
             </AlertDescription>
           </Alert>
         )
+      ) : projects.data.total === 0 && query ? (
+        <NoSearchResults nothing="Ningún proyecto" />
       ) : projects.data.total === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -191,11 +211,29 @@ export function ProjectsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-20">Clave</TableHead>
-                  <TableHead>Proyecto</TableHead>
+                  <SortableTableHead field="key" sorting={sorting} className="w-24">
+                    Clave
+                  </SortableTableHead>
+                  <SortableTableHead field="name" sorting={sorting}>
+                    Proyecto
+                  </SortableTableHead>
                   <TableHead>Tu rol</TableHead>
-                  <TableHead className="text-right">Miembros</TableHead>
-                  <TableHead className="hidden md:table-cell">Creado</TableHead>
+                  <SortableTableHead
+                    field="member_count"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    align="right"
+                  >
+                    Miembros
+                  </SortableTableHead>
+                  <SortableTableHead
+                    field="created_at"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    className="hidden md:table-cell"
+                  >
+                    Creado
+                  </SortableTableHead>
                   {showActions && (
                     <TableHead className="w-12">
                       <span className="sr-only">Acciones</span>
@@ -296,12 +334,12 @@ export function ProjectsPage() {
         </div>
       )}
 
-      <ProjectFormDialog
+      <ProjectFormSheet
         open={creating}
         onOpenChange={setCreating}
         onSaved={(project) => openProject(project.id)}
       />
-      <ProjectFormDialog
+      <ProjectFormSheet
         open={editing.open}
         onOpenChange={(open) => setEditing((current) => ({ ...current, open }))}
         project={editing.project}

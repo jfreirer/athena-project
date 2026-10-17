@@ -4,9 +4,13 @@ from collections.abc import Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.listing import Sorting, SortOrder, contains, order_by
 from app.modules.users.models import User
 
 from .models import Project, ProjectMember, ProjectRole
+from .schemas import ProjectSort
+
+DEFAULT_PROJECT_SORTING = Sorting(ProjectSort.NAME, SortOrder.ASC)
 
 
 class ProjectRepository:
@@ -21,10 +25,16 @@ class ProjectRepository:
 
     # Projects
 
-    def _visible_projects(self, organization_id: uuid.UUID, only_member: uuid.UUID | None):
+    def _visible_projects(
+        self, organization_id: uuid.UUID, only_member: uuid.UUID | None, search: str | None = None
+    ):
         """Filter of the projects of the organization, optionally only those where
-        ``only_member`` (a user_id) is a project member."""
-        conditions = [Project.organization_id == organization_id]
+        ``only_member`` (a user_id) is a project member, and whose name, key or
+        description contains ``search``."""
+        conditions = [
+            Project.organization_id == organization_id,
+            contains(search, Project.name, Project.key, Project.description),
+        ]
         if only_member is not None:
             conditions.append(
                 select(ProjectMember.project_member_id)
@@ -45,9 +55,11 @@ class ProjectRepository:
         only_member: bool,
         limit: int,
         offset: int,
+        search: str | None = None,
+        sorting: Sorting[ProjectSort] = DEFAULT_PROJECT_SORTING,
     ) -> Sequence[Row[tuple[Project, int, ProjectRole | None]]]:
-        """One page of projects, ordered by name, each with its number of members
-        and the role of ``user_id`` in it (None if not a member).
+        """One page of projects, each with its number of members and the role of
+        ``user_id`` in it (None if not a member).
 
         ``only_member``: only the projects where ``user_id`` is a member.
         """
@@ -68,22 +80,40 @@ class ProjectRepository:
             )
             .scalar_subquery()
         )
+        name = func.lower(Project.name)
+        columns = {
+            ProjectSort.NAME: name,
+            ProjectSort.KEY: Project.key,
+            ProjectSort.MEMBER_COUNT: (member_count, name),
+            ProjectSort.CREATED_AT: Project.created_at,
+        }
         result = await self.db.execute(
             select(Project, member_count, user_role)
-            .where(*self._visible_projects(organization_id, user_id if only_member else None))
+            .where(
+                *self._visible_projects(
+                    organization_id, user_id if only_member else None, search
+                )
+            )
             # project_id breaks ties so pages are stable
-            .order_by(func.lower(Project.name), Project.project_id)
+            .order_by(*order_by(columns[sorting.sort], sorting.order, Project.project_id))
             .limit(limit)
             .offset(offset)
         )
         return result.all()
 
     async def count_for_user(
-        self, organization_id: uuid.UUID, user_id: uuid.UUID, *, only_member: bool
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        *,
+        only_member: bool,
+        search: str | None = None,
     ) -> int:
         result = await self.db.execute(
             select(func.count()).where(
-                *self._visible_projects(organization_id, user_id if only_member else None)
+                *self._visible_projects(
+                    organization_id, user_id if only_member else None, search
+                )
             )
         )
         return result.scalar_one()

@@ -12,6 +12,7 @@ Access model, on top of the organization one (see memberships.dependencies):
 Use these aliases in routers instead of checking roles by hand (both read the
 ``project_id`` path parameter):
 - ``ProjectViewer``: any role in the project (or organization admin).
+- ``ProjectContributor``: project member or admin (or organization admin).
 - ``ProjectAdmin``: project admin (or organization admin).
 """
 
@@ -94,4 +95,7 @@ def require_project_role(minimum: ProjectRole) -> Callable[..., Awaitable[Projec
 
 
 ProjectViewer = Annotated[ProjectContext, Depends(get_project_context)]
+ProjectContributor = Annotated[
+    ProjectContext, Depends(require_project_role(ProjectRole.MEMBER))
+]
 ProjectAdmin = Annotated[ProjectContext, Depends(require_project_role(ProjectRole.ADMIN))]

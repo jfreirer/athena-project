@@ -18,7 +18,7 @@ export function useCreateProject() {
 
   return useMutation({
     mutationFn: projectsService.createProject,
-    // The project form dialog shows its own errors
+    // The project form panel shows its own errors
     meta: { inlineErrors: true },
     onSuccess: invalidateLists,
   })

@@ -3,9 +3,13 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.listing import Sorting
+from app.modules.activity.recorder import record_unassignment
 from app.modules.memberships.service import MembershipService
 from app.modules.users.models import User
 from app.modules.users.service import UserService
+from app.modules.workflows.service import WorkflowService
+
 
 from .exceptions import (
     AlreadyProjectMember,
@@ -16,12 +20,13 @@ from .exceptions import (
     UserNotInOrganization,
 )
 from .models import Project, ProjectMember, ProjectRole
-from .repository import ProjectRepository
+from .repository import DEFAULT_PROJECT_SORTING, ProjectRepository
 from .schemas import (
     MyProjectRead,
     ProjectCreate,
     ProjectMemberRead,
     ProjectRead,
+    ProjectSort,
     ProjectSummaryRead,
     ProjectUpdate,
 )
@@ -66,17 +71,26 @@ class ProjectService:
         only_member: bool,
         limit: int,
         offset: int,
+        search: str | None = None,
+        sorting: Sorting[ProjectSort] = DEFAULT_PROJECT_SORTING,
     ) -> tuple[list[ProjectSummaryRead], int]:
         """One page of projects with their number of members and the role of
-        ``user_id`` in each, and the total number of projects.
+        ``user_id`` in each, and the total number of matching projects.
 
         ``only_member``: only the projects ``user_id`` is a member of.
+        ``search``: name, key or description contains it.
         """
         rows = await self.repository.list_for_user(
-            organization_id, user_id, only_member=only_member, limit=limit, offset=offset
+            organization_id,
+            user_id,
+            only_member=only_member,
+            limit=limit,
+            offset=offset,
+            search=search,
+            sorting=sorting,
         )
         total = await self.repository.count_for_user(
-            organization_id, user_id, only_member=only_member
+            organization_id, user_id, only_member=only_member, search=search
         )
         items = [
             ProjectSummaryRead(
@@ -108,8 +122,9 @@ class ProjectService:
         *,
         add_creator_as_admin: bool,
     ) -> Project:
-        """Creates the project. With ``add_creator_as_admin`` the creator becomes its
-        first project admin (requires the creator to be a member of the organization)."""
+        """Creates the project with the default workflow. With ``add_creator_as_admin``
+        the creator becomes its first project admin (requires the creator to be a
+        member of the organization)."""
         if await self.repository.get_by_key(organization_id, data.key) is not None:
             raise ProjectKeyAlreadyExists(data.key)
         if await self.repository.get_by_name(organization_id, data.name) is not None:
@@ -128,6 +143,7 @@ class ProjectService:
             # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
             async with self.db.begin_nested():
                 await self.repository.add(project)
+                await WorkflowService(self.db).create_default_workflow(project)
                 if add_creator_as_admin:
                     await self.repository.add_member(
                         ProjectMember(
@@ -258,10 +274,16 @@ class ProjectService:
         return _member_read(user, member)
 
     async def remove_member(
-        self, project_id: uuid.UUID, organization_id: uuid.UUID, user_id: uuid.UUID
+        self,
+        project_id: uuid.UUID,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        actor_id: uuid.UUID,
     ) -> None:
+        """The database unassigns its tasks; that goes to their history first."""
         await self.get_project(project_id, organization_id)
         member = await self.repository.get_member(project_id, user_id, organization_id)
         if member is None:
             raise ProjectMemberNotFound(user_id, project_id)
+        await record_unassignment(self.db, organization_id, user_id, actor_id, project_id)
         await self.repository.delete_member(member)

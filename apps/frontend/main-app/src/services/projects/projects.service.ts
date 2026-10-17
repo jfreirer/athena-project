@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/http/api-error'
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
-import { toPage, toPageParams, type PageDto, type PageRequest } from '@/lib/http/pagination'
+import { toListParams, toPage, type ListRequest, type PageDto } from '@/lib/http/pagination'
 import type {
   Project,
   ProjectCreateInput,
@@ -39,6 +39,18 @@ function toProjectMember(dto: ProjectMemberDto): ProjectMember {
   }
 }
 
+/** Fields the project list can be sorted by (`ProjectSort` in the API). Default: name. */
+export type ProjectSortField = 'name' | 'key' | 'member_count' | 'created_at'
+export const PROJECT_SORT_FIELDS: readonly ProjectSortField[] = [
+  'name',
+  'key',
+  'member_count',
+  'created_at',
+]
+
+/** A page of projects, optionally filtered by name, key or description. */
+export type ProjectsRequest = ListRequest<ProjectSortField>
+
 /**
  * Projects of the active organization (`X-Organization-Id`).
  *
@@ -47,11 +59,11 @@ function toProjectMember(dto: ProjectMemberDto): ProjectMember {
  * project admins. Creating and deleting projects: organization admin.
  */
 export const projectsService = {
-  /** One page of visible projects, ordered by name, with members and the user's role. */
-  getProjects: async (request: PageRequest, signal?: AbortSignal) =>
+  /** One page of visible projects with members and the user's role (by name by default). */
+  getProjects: async (request: ProjectsRequest, signal?: AbortSignal) =>
     toPage(
       await domainApiClient.get<PageDto<ProjectSummaryDto>>('/projects', {
-        params: toPageParams(request),
+        params: toListParams(request),
         signal,
       }),
       toProjectSummary,

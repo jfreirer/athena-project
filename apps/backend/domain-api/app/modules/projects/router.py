@@ -1,8 +1,10 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
 from app.core.dependencies import DBSession
+from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.memberships.dependencies import AdminTenant, CurrentTenant
 from app.modules.memberships.models import MembershipRole
@@ -23,6 +25,7 @@ from .schemas import (
     ProjectMemberAdd,
     ProjectMemberRead,
     ProjectMemberRoleUpdate,
+    ProjectSort,
     ProjectSummaryRead,
     ProjectUpdate,
 )
@@ -63,9 +66,18 @@ def _member_not_found() -> HTTPException:
 
 
 @router.get("", response_model=Page[ProjectSummaryRead])
-async def list_projects(tenant: CurrentTenant, pagination: Pagination, db: DBSession):
-    """Projects visible to the current user, ordered by name, with their number of
-    members and the user's role in each.
+async def list_projects(
+    tenant: CurrentTenant,
+    pagination: Pagination,
+    db: DBSession,
+    sorting: Annotated[
+        Sorting[ProjectSort], Depends(sorting_params(ProjectSort, ProjectSort.NAME))
+    ],
+    search: SearchTerm = None,
+):
+    """Projects visible to the current user, with their number of members and the
+    user's role in each. ``search`` filters by name, key or description; by default
+    they are sorted by name.
 
     Organization admins see every project of the organization; other members only
     the projects they belong to."""
@@ -75,6 +87,8 @@ async def list_projects(tenant: CurrentTenant, pagination: Pagination, db: DBSes
         only_member=not tenant.has_role(MembershipRole.ADMIN),
         limit=pagination.limit,
         offset=pagination.offset,
+        search=search,
+        sorting=sorting,
     )
     return Page.build(items, total, pagination)
 
@@ -205,7 +219,9 @@ async def remove_project_member(
     project_id: uuid.UUID, user_id: uuid.UUID, context: ProjectAdmin, db: DBSession
 ) -> None:
     try:
-        await ProjectService(db).remove_member(project_id, context.tenant.organization_id, user_id)
+        await ProjectService(db).remove_member(
+            project_id, context.tenant.organization_id, user_id, context.tenant.user.user_id
+        )
     except ProjectNotFound:
         raise project_not_found()
     except ProjectMemberNotFound:

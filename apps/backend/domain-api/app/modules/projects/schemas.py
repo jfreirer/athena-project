@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
@@ -48,6 +49,15 @@ class MyProjectRead(ProjectRead):
     """
 
     role: ProjectRole | None
+
+
+class ProjectSort(StrEnum):
+    """Fields the project listing can be sorted by."""
+
+    NAME = "name"
+    KEY = "key"
+    MEMBER_COUNT = "member_count"
+    CREATED_AT = "created_at"
 
 
 class ProjectSummaryRead(MyProjectRead):
