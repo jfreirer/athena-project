@@ -1,5 +1,5 @@
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
-import { toPage, toPageParams, type PageDto, type PageRequest } from '@/lib/http/pagination'
+import { toListParams, toPage, type ListRequest, type PageDto } from '@/lib/http/pagination'
 import type {
   Team,
   TeamDto,
@@ -35,6 +35,13 @@ function toTeamMember(dto: TeamMemberDto): TeamMember {
   }
 }
 
+/** Fields the team list can be sorted by (`TeamSort` in the API). Default: name. */
+export type TeamSortField = 'name' | 'member_count' | 'created_at'
+export const TEAM_SORT_FIELDS: readonly TeamSortField[] = ['name', 'member_count', 'created_at']
+
+/** A page of teams, optionally filtered by name or description. */
+export type TeamsRequest = ListRequest<TeamSortField>
+
 /**
  * Teams of the active organization (`X-Organization-Id`). Reads: any member.
  * Writes: admin or superadmin. A team of another organization answers 404.
@@ -67,11 +74,11 @@ export const teamsService = {
   removeTeamMember: (teamId: string, userId: string) =>
     domainApiClient.delete<void>(`/teams/${teamId}/members/${userId}`),
 
-  /** One page of teams, ordered by name, with their number of members. */
-  getTeams: async (request: PageRequest, signal?: AbortSignal) =>
+  /** One page of teams with their number of members (by name unless `request.sort`). */
+  getTeams: async (request: TeamsRequest, signal?: AbortSignal) =>
     toPage(
       await domainApiClient.get<PageDto<TeamSummaryDto>>('/teams', {
-        params: toPageParams(request),
+        params: toListParams(request),
         signal,
       }),
       toTeamSummary,

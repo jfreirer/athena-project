@@ -1,12 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
-import type { PageRequest } from '@/lib/http/pagination'
-import { teamsService } from '@/services/teams/teams.service'
+import { teamsService, type TeamsRequest } from '@/services/teams/teams.service'
 import { teamsKeys } from './teams.keys'
 
 /** One page of teams of the active organization. */
-export function useTeams(request: PageRequest) {
+export function useTeams(request: TeamsRequest) {
   const organizationId = useActiveOrganizationId()
 
   return useQuery({

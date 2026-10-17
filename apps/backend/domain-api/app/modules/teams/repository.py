@@ -4,10 +4,18 @@ from collections.abc import Sequence
 from sqlalchemy import Row, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.listing import Sorting, SortOrder, contains, order_by
 from app.modules.memberships.models import Membership
 from app.modules.users.models import User
 
 from .models import Team, TeamMember
+from .schemas import TeamSort
+
+DEFAULT_TEAM_SORTING = Sorting(TeamSort.NAME, SortOrder.ASC)
+
+
+def _team_search(search: str | None):
+    return contains(search, Team.name, Team.description)
 
 
 class TeamRepository:
@@ -23,9 +31,16 @@ class TeamRepository:
     # Teams
 
     async def list_with_member_count(
-        self, organization_id: uuid.UUID, *, limit: int, offset: int
+        self,
+        organization_id: uuid.UUID,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        sorting: Sorting[TeamSort] = DEFAULT_TEAM_SORTING,
     ) -> Sequence[Row[tuple[Team, int]]]:
-        """One page of teams, ordered by name, each with its number of members."""
+        """One page of teams, each with its number of members. ``search``: name or
+        description contains it."""
         member_count = (
             select(func.count())
             .where(
@@ -34,19 +49,27 @@ class TeamRepository:
             )
             .scalar_subquery()
         )
+        name = func.lower(Team.name)
+        columns = {
+            TeamSort.NAME: name,
+            TeamSort.MEMBER_COUNT: (member_count, name),
+            TeamSort.CREATED_AT: Team.created_at,
+        }
         result = await self.db.execute(
             select(Team, member_count)
-            .where(Team.organization_id == organization_id)
+            .where(Team.organization_id == organization_id, _team_search(search))
             # team_id breaks ties so pages are stable
-            .order_by(func.lower(Team.name), Team.team_id)
+            .order_by(*order_by(columns[sorting.sort], sorting.order, Team.team_id))
             .limit(limit)
             .offset(offset)
         )
         return result.all()
 
-    async def count(self, organization_id: uuid.UUID) -> int:
+    async def count(self, organization_id: uuid.UUID, search: str | None = None) -> int:
         result = await self.db.execute(
-            select(func.count()).where(Team.organization_id == organization_id)
+            select(func.count()).where(
+                Team.organization_id == organization_id, _team_search(search)
+            )
         )
         return result.scalar_one()
 

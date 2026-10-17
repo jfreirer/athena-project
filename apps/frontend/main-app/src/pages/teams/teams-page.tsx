@@ -14,6 +14,9 @@ import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
+import { ListSearchInput } from "@/components/list-search-input"
+import { NoSearchResults } from "@/components/no-search-results"
+import { SortableTableHead } from "@/components/sortable-table-head"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -46,13 +49,14 @@ import { useCurrentOrganization } from "@/hooks/queries/organizations/use-curren
 import { useDeleteTeam } from "@/hooks/queries/teams/use-team-mutations"
 import { useTeams } from "@/hooks/queries/teams/use-teams"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
-import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
 import { formatDate, plural } from "@/lib/format"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
+import type { TeamSortField } from "@/services/teams/teams.service"
 import type { TeamSummary } from "@/services/teams/teams.types"
-import { TeamFormDialog } from "./team-form-dialog"
+import { TeamFormSheet } from "./team-form-sheet"
 import { TeamStatsCards } from "./team-stats-cards"
 
 type Selection = { team?: TeamSummary; open: boolean }
@@ -61,8 +65,15 @@ type Selection = { team?: TeamSummary; open: boolean }
 export function TeamsPage() {
   const { data: organization } = useCurrentOrganization()
   const activeOrganizationId = useActiveOrganizationId()
-  const { page, pageSize, setPage, setPageSize } = useListSearch()
-  const teams = useTeams({ page, pageSize })
+  const { page, pageSize, query, setPage, setPageSize } = useListSearch()
+  const sorting = useListSorting<TeamSortField>("name")
+  const teams = useTeams({
+    page,
+    pageSize,
+    search: query,
+    sort: sorting.field,
+    order: sorting.order,
+  })
   useClampPage(page, teams.data?.pages, teams.isPlaceholderData, setPage)
   const { can } = usePermissions()
   const canManage = can("teams:manage")
@@ -70,7 +81,7 @@ export function TeamsPage() {
   const deleteTeam = useDeleteTeam()
 
   const [creating, setCreating] = useState(false)
-  // The selected team outlives `open` so dialogs keep their content while closing
+  // The selected team outlives `open` so panels and dialogs keep their content while closing
   const [editing, setEditing] = useState<Selection>({ open: false })
   const [deleting, setDeleting] = useState<Selection>({ open: false })
 
@@ -107,6 +118,10 @@ export function TeamsPage() {
       </div>
 
       {activeOrganizationId && <TeamStatsCards />}
+
+      {activeOrganizationId && (
+        <ListSearchInput label="Buscar equipos" placeholder="Buscar por nombre o descripción…" />
+      )}
 
       {!activeOrganizationId ? (
         <Empty className="border">
@@ -147,6 +162,8 @@ export function TeamsPage() {
             </AlertDescription>
           </Alert>
         )
+      ) : teams.data.total === 0 && query ? (
+        <NoSearchResults nothing="Ningún equipo" />
       ) : teams.data.total === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -181,9 +198,25 @@ export function TeamsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Equipo</TableHead>
-                  <TableHead className="text-right">Miembros</TableHead>
-                  <TableHead className="hidden md:table-cell">Creado</TableHead>
+                  <SortableTableHead field="name" sorting={sorting}>
+                    Equipo
+                  </SortableTableHead>
+                  <SortableTableHead
+                    field="member_count"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    align="right"
+                  >
+                    Miembros
+                  </SortableTableHead>
+                  <SortableTableHead
+                    field="created_at"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    className="hidden md:table-cell"
+                  >
+                    Creado
+                  </SortableTableHead>
                   {canManage && (
                     <TableHead className="w-12">
                       <span className="sr-only">Acciones</span>
@@ -268,12 +301,12 @@ export function TeamsPage() {
         </div>
       )}
 
-      <TeamFormDialog
+      <TeamFormSheet
         open={creating}
         onOpenChange={setCreating}
         onSaved={(team) => openTeam(team.id)}
       />
-      <TeamFormDialog
+      <TeamFormSheet
         open={editing.open}
         onOpenChange={(open) => setEditing((current) => ({ ...current, open }))}
         team={editing.team}

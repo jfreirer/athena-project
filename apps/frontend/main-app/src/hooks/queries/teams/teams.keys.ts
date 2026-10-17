@@ -1,11 +1,11 @@
-import type { PageRequest } from '@/lib/http/pagination'
+import type { TeamsRequest } from '@/services/teams/teams.service'
 
 /** Every key includes the organization id, so switching never shows another tenant's data. */
 export const teamsKeys = {
   all: ['teams'] as const,
   lists: () => [...teamsKeys.all, 'list'] as const,
-  list: (organizationId: string | null, { page, pageSize }: PageRequest) =>
-    [...teamsKeys.lists(), organizationId, page, pageSize] as const,
+  list: (organizationId: string | null, { page, pageSize, search = '', sort, order }: TeamsRequest) =>
+    [...teamsKeys.lists(), organizationId, page, pageSize, search, sort, order] as const,
   stats: (organizationId: string | null) => [...teamsKeys.all, 'stats', organizationId] as const,
   details: () => [...teamsKeys.all, 'detail'] as const,
   /** A team and everything below it (its members). */

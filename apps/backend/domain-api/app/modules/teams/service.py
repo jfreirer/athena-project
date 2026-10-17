@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.listing import Sorting
 from app.modules.memberships.service import MembershipService
 from app.modules.users.models import User
 from app.modules.users.service import UserService
@@ -15,11 +16,12 @@ from .exceptions import (
     UserNotInOrganization,
 )
 from .models import Team, TeamMember
-from .repository import TeamRepository
+from .repository import DEFAULT_TEAM_SORTING, TeamRepository
 from .schemas import (
     TeamCreate,
     TeamMemberRead,
     TeamRead,
+    TeamSort,
     TeamStats,
     TeamSummaryRead,
     TeamUpdate,
@@ -52,13 +54,20 @@ class TeamService:
     # Teams
 
     async def list_team_summaries(
-        self, organization_id: uuid.UUID, *, limit: int, offset: int
+        self,
+        organization_id: uuid.UUID,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        sorting: Sorting[TeamSort] = DEFAULT_TEAM_SORTING,
     ) -> tuple[list[TeamSummaryRead], int]:
-        """One page of teams with their number of members, and the total number of teams."""
+        """One page of teams with their number of members, and the total number of
+        matching teams. ``search`` filters by name or description."""
         rows = await self.repository.list_with_member_count(
-            organization_id, limit=limit, offset=offset
+            organization_id, limit=limit, offset=offset, search=search, sorting=sorting
         )
-        total = await self.repository.count(organization_id)
+        total = await self.repository.count(organization_id, search)
         items = [
             TeamSummaryRead(**TeamRead.model_validate(team).model_dump(), member_count=count)
             for team, count in rows

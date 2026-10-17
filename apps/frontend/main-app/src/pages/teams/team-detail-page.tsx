@@ -51,8 +51,8 @@ import { ApiError } from "@/lib/http/api-error"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import { formatDate, plural } from "@/lib/format"
 import type { TeamMember } from "@/services/teams/teams.types"
-import { AddTeamMembersDialog } from "./add-team-members-dialog"
-import { TeamFormDialog } from "./team-form-dialog"
+import { AddTeamMembersSheet } from "./add-team-members-sheet"
+import { TeamFormSheet } from "./team-form-sheet"
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
 
@@ -139,7 +139,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
               </EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button variant="outline" render={<Link to="/teams" />}>
+              <Button variant="outline" nativeButton={false} render={<Link to="/teams" />}>
                 Volver a equipos
               </Button>
             </EmptyContent>
@@ -163,7 +163,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
       <div>
-        <Button variant="ghost" size="sm" className="-ml-2" render={<Link to="/teams" />}>
+        <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link to="/teams" />}>
           <ArrowLeftIcon data-icon="inline-start" />
           Equipos
         </Button>
@@ -182,7 +182,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         </div>
         <Can permission="teams:manage">
           <div className="flex items-center gap-2">
-            <AddTeamMembersDialog teamId={teamId} teamName={team.data.name} memberIds={memberIds} />
+            <AddTeamMembersSheet teamId={teamId} teamName={team.data.name} memberIds={memberIds} />
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={<Button variant="outline" size="icon" aria-label="Más acciones" />}
@@ -301,7 +301,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         </div>
       )}
 
-      <TeamFormDialog open={editing} onOpenChange={setEditing} team={team.data} />
+      <TeamFormSheet open={editing} onOpenChange={setEditing} team={team.data} />
       <ConfirmDialog
         open={confirmDelete}
         onOpenChange={setConfirmDelete}

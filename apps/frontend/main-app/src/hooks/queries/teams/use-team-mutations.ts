@@ -26,7 +26,7 @@ export function useCreateTeam() {
 
   return useMutation({
     mutationFn: teamsService.createTeam,
-    // The team form dialog shows its own errors
+    // The team form panel shows its own errors
     meta: { inlineErrors: true },
     onSuccess: invalidateLists,
   })

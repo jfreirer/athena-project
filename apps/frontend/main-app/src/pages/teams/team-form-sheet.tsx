@@ -4,17 +4,19 @@ import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
+import {
+  FormSheet,
+  FormSheetBody,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetDescription,
+  FormSheetFooter,
+  FormSheetForm,
+  FormSheetHeader,
+  FormSheetTitle,
+} from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import {
   Field,
   FieldDescription,
@@ -38,7 +40,7 @@ const teamSchema = z.object({
 
 type TeamFormValues = z.infer<typeof teamSchema>
 
-interface TeamFormDialogProps {
+interface TeamFormSheetProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   /** Team to edit. Omit it to create a new one. */
@@ -47,7 +49,7 @@ interface TeamFormDialogProps {
 }
 
 /** Create or edit a team of the active organization (admin/superadmin). */
-export function TeamFormDialog({ open, onOpenChange, team, onSaved }: TeamFormDialogProps) {
+export function TeamFormSheet({ open, onOpenChange, team, onSaved }: TeamFormSheetProps) {
   const isEdit = !!team
   const createTeam = useCreateTeam()
   const updateTeam = useUpdateTeam()
@@ -58,7 +60,7 @@ export function TeamFormDialog({ open, onOpenChange, team, onSaved }: TeamFormDi
     defaultValues: { name: "", description: "" },
   })
 
-  // Load the team (or blank values) every time the dialog opens
+  // Load the team (or blank values) every time the panel opens
   const { reset } = form
   const resetCreate = createTeam.reset
   const resetUpdate = updateTeam.reset
@@ -89,77 +91,79 @@ export function TeamFormDialog({ open, onOpenChange, team, onSaved }: TeamFormDi
   })
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{isEdit ? "Editar equipo" : "Nuevo equipo"}</DialogTitle>
-          <DialogDescription>
+    <FormSheet open={open} onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+          <FormSheetTitle>{isEdit ? "Editar equipo" : "Nuevo equipo"}</FormSheetTitle>
+          <FormSheetDescription>
             {isEdit
               ? "Cambia el nombre o la descripción del equipo."
               : "Crea un grupo de trabajo dentro de la organización."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="contents">
-          <FieldGroup>
-            {mutation.isError && (
-              <Alert variant="destructive">
-                <WarningCircleIcon />
-                <AlertTitle>No se pudo guardar</AlertTitle>
-                <AlertDescription>
-                  {getErrorMessage(mutation.error, {
-                    404: "El equipo ya no existe. Recarga la página.",
-                    409: "Ya existe un equipo con ese nombre en la organización.",
-                    422: "Los datos introducidos no son válidos.",
-                  })}
-                </AlertDescription>
-              </Alert>
-            )}
-            <Controller
-              name="name"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="team-name">Nombre</FieldLabel>
-                  <Input
-                    {...field}
-                    id="team-name"
-                    autoComplete="off"
-                    autoFocus
-                    placeholder="Backend"
-                    aria-invalid={fieldState.invalid}
-                  />
-                  <FieldDescription>Único en la organización.</FieldDescription>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                </Field>
+          </FormSheetDescription>
+        </FormSheetHeader>
+        <FormSheetForm onSubmit={onSubmit}>
+          <FormSheetBody>
+            <FieldGroup>
+              {mutation.isError && (
+                <Alert variant="destructive">
+                  <WarningCircleIcon />
+                  <AlertTitle>No se pudo guardar</AlertTitle>
+                  <AlertDescription>
+                    {getErrorMessage(mutation.error, {
+                      404: "El equipo ya no existe. Recarga la página.",
+                      409: "Ya existe un equipo con ese nombre en la organización.",
+                      422: "Los datos introducidos no son válidos.",
+                    })}
+                  </AlertDescription>
+                </Alert>
               )}
-            />
-            <Controller
-              name="description"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="team-description">Descripción</FieldLabel>
-                  <Textarea
-                    {...field}
-                    id="team-description"
-                    placeholder="APIs, base de datos e integraciones"
-                    aria-invalid={fieldState.invalid}
-                  />
-                  <FieldDescription>Opcional.</FieldDescription>
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                </Field>
-              )}
-            />
-          </FieldGroup>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancelar</DialogClose>
+              <Controller
+                name="name"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="team-name">Nombre</FieldLabel>
+                    <Input
+                      {...field}
+                      id="team-name"
+                      autoComplete="off"
+                      autoFocus
+                      placeholder="Backend"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>Único en la organización.</FieldDescription>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="description"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="team-description">Descripción</FieldLabel>
+                    <Textarea
+                      {...field}
+                      id="team-description"
+                      placeholder="APIs, base de datos e integraciones"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    <FieldDescription>Opcional.</FieldDescription>
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+            </FieldGroup>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
   )
 }
