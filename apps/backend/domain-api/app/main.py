@@ -2,12 +2,17 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
+from app.modules.activity.router import router as activity_router
 from app.modules.auth.router import router as auth_router
+from app.modules.comments.router import router as comments_router
 from app.modules.memberships.router import router as members_router
 from app.modules.organizations.router import router as organizations_router
 from app.modules.projects.router import router as projects_router
+from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
+from app.modules.time_entries.router import router as time_router
 from app.modules.users.router import router as users_router
+from app.modules.workflows.router import router as workflow_router
 
 app = FastAPI(
     title=settings.domain_api_name,
@@ -47,3 +52,8 @@ app.include_router(organizations_router)
 app.include_router(members_router)
 app.include_router(teams_router)
 app.include_router(projects_router)
+app.include_router(tasks_router)
+app.include_router(workflow_router)
+app.include_router(time_router)
+app.include_router(comments_router)
+app.include_router(activity_router)
