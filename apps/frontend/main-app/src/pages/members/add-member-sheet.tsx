@@ -4,18 +4,20 @@ import { WarningCircleIcon, InfoIcon, UserPlusIcon } from "@phosphor-icons/react
 import { Controller, useForm } from "react-hook-form"
 import { z } from "zod"
 
+import {
+  FormSheet,
+  FormSheetBody,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetDescription,
+  FormSheetFooter,
+  FormSheetForm,
+  FormSheetHeader,
+  FormSheetTitle,
+  FormSheetTrigger,
+} from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog"
 import {
   Field,
   FieldDescription,
@@ -83,7 +85,7 @@ const DEFAULT_VALUES: AddMemberFormValues = {
 }
 
 /** Adds a user to the active organization, creating the account if it doesn't exist. */
-export function AddMemberDialog() {
+export function AddMemberSheet() {
   const [open, setOpen] = useState(false)
   const addMember = useAddMember()
 
@@ -133,135 +135,137 @@ export function AddMemberDialog() {
   const showError = addMember.isError && !isUnknownUserError(addMember.error)
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
+    <FormSheet open={open} onOpenChange={onOpenChange}>
+      <FormSheetTrigger render={<Button />}>
         <UserPlusIcon data-icon="inline-start" />
         Añadir usuario
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Añadir usuario</DialogTitle>
-          <DialogDescription>
+      </FormSheetTrigger>
+      <FormSheetContent>
+        <FormSheetHeader>
+          <FormSheetTitle>Añadir usuario</FormSheetTitle>
+          <FormSheetDescription>
             Da acceso a esta organización a una persona con su correo electrónico.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} noValidate className="contents">
-          <FieldGroup>
-            {showError && (
-              <Alert variant="destructive">
-                <WarningCircleIcon />
-                <AlertTitle>No se pudo añadir</AlertTitle>
-                <AlertDescription>
-                  {getErrorMessage(addMember.error, {
-                    409: "Esa persona ya pertenece a la organización.",
-                    422: "Los datos introducidos no son válidos.",
-                  })}
-                </AlertDescription>
-              </Alert>
-            )}
-            <Controller
-              name="email"
-              control={form.control}
-              render={({ field, fieldState }) => (
-                <Field data-invalid={fieldState.invalid}>
-                  <FieldLabel htmlFor="member-email">Correo electrónico</FieldLabel>
-                  <Input
-                    {...field}
-                    id="member-email"
-                    type="email"
-                    inputMode="email"
-                    autoComplete="off"
-                    autoFocus
-                    placeholder="nombre@empresa.com"
-                    aria-invalid={fieldState.invalid}
-                  />
-                  {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                </Field>
-              )}
-            />
-            <Controller
-              name="role"
-              control={form.control}
-              render={({ field }) => (
-                <Field>
-                  <FieldLabel htmlFor="member-role">Rol</FieldLabel>
-                  <Select
-                    items={ROLE_ITEMS}
-                    value={field.value}
-                    onValueChange={(value) => value && field.onChange(value)}
-                  >
-                    <SelectTrigger id="member-role" className="w-full">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {ROLE_ITEMS.map((item) => (
-                          <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                  <FieldDescription>{ORGANIZATION_ROLE_DESCRIPTIONS[role]}</FieldDescription>
-                </Field>
-              )}
-            />
-            {createAccount && (
-              <>
-                <Alert>
-                  <InfoIcon />
-                  <AlertTitle>No existe ninguna cuenta con ese correo</AlertTitle>
+          </FormSheetDescription>
+        </FormSheetHeader>
+        <FormSheetForm onSubmit={onSubmit}>
+          <FormSheetBody>
+            <FieldGroup>
+              {showError && (
+                <Alert variant="destructive">
+                  <WarningCircleIcon />
+                  <AlertTitle>No se pudo añadir</AlertTitle>
                   <AlertDescription>
-                    Indica su nombre y una contraseña inicial para crearla. Compártela con esa
-                    persona por un canal seguro.
+                    {getErrorMessage(addMember.error, {
+                      409: "Esa persona ya pertenece a la organización.",
+                      422: "Los datos introducidos no son válidos.",
+                    })}
                   </AlertDescription>
                 </Alert>
-                <Controller
-                  name="fullName"
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="member-full-name">Nombre completo</FieldLabel>
-                      <Input
-                        {...field}
-                        id="member-full-name"
-                        autoComplete="off"
-                        aria-invalid={fieldState.invalid}
-                      />
-                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    </Field>
-                  )}
-                />
-                <Controller
-                  name="password"
-                  control={form.control}
-                  render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                      <FieldLabel htmlFor="member-password">Contraseña inicial</FieldLabel>
-                      <Input
-                        {...field}
-                        id="member-password"
-                        type="password"
-                        autoComplete="new-password"
-                        aria-invalid={fieldState.invalid}
-                      />
-                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                    </Field>
-                  )}
-                />
-              </>
-            )}
-          </FieldGroup>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Cancelar</DialogClose>
+              )}
+              <Controller
+                name="email"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="member-email">Correo electrónico</FieldLabel>
+                    <Input
+                      {...field}
+                      id="member-email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="off"
+                      autoFocus
+                      placeholder="nombre@empresa.com"
+                      aria-invalid={fieldState.invalid}
+                    />
+                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                  </Field>
+                )}
+              />
+              <Controller
+                name="role"
+                control={form.control}
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor="member-role">Rol</FieldLabel>
+                    <Select
+                      items={ROLE_ITEMS}
+                      value={field.value}
+                      onValueChange={(value) => value && field.onChange(value)}
+                    >
+                      <SelectTrigger id="member-role" className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectGroup>
+                          {ROLE_ITEMS.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      </SelectContent>
+                    </Select>
+                    <FieldDescription>{ORGANIZATION_ROLE_DESCRIPTIONS[role]}</FieldDescription>
+                  </Field>
+                )}
+              />
+              {createAccount && (
+                <>
+                  <Alert>
+                    <InfoIcon />
+                    <AlertTitle>No existe ninguna cuenta con ese correo</AlertTitle>
+                    <AlertDescription>
+                      Indica su nombre y una contraseña inicial para crearla. Compártela con esa
+                      persona por un canal seguro.
+                    </AlertDescription>
+                  </Alert>
+                  <Controller
+                    name="fullName"
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="member-full-name">Nombre completo</FieldLabel>
+                        <Input
+                          {...field}
+                          id="member-full-name"
+                          autoComplete="off"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="password"
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="member-password">Contraseña inicial</FieldLabel>
+                        <Input
+                          {...field}
+                          id="member-password"
+                          type="password"
+                          autoComplete="new-password"
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                      </Field>
+                    )}
+                  />
+                </>
+              )}
+            </FieldGroup>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
             <Button type="submit" disabled={addMember.isPending}>
               {addMember.isPending && <Spinner data-icon="inline-start" />}
               {createAccount ? "Crear cuenta y añadir" : "Añadir"}
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
   )
 }

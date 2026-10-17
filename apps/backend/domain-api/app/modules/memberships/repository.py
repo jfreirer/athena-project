@@ -2,14 +2,38 @@ import datetime
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import ColumnElement, Row, and_, func, or_, select, true
+from sqlalchemy import Row, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.listing import Sorting, SortOrder, contains, order_by
 
 from app.modules.organizations.models import Organization
 from app.modules.teams.models import Team, TeamMember
 from app.modules.users.models import User
 
 from .models import Membership, MembershipRole
+from .schemas import MemberSort, OrganizationSort
+
+_member_name = func.lower(func.coalesce(User.full_name, User.email))
+
+MEMBER_SORT_COLUMNS = {
+    MemberSort.NAME: (_member_name, func.lower(User.email)),
+    MemberSort.EMAIL: func.lower(User.email),
+    # Ties: by name inside each role
+    MemberSort.ROLE: (Membership.role, _member_name),
+    MemberSort.JOINED_AT: Membership.created_at,
+}
+
+DEFAULT_MEMBER_SORTING = Sorting(MemberSort.NAME, SortOrder.ASC)
+DEFAULT_ORGANIZATION_SORTING = Sorting(OrganizationSort.NAME, SortOrder.ASC)
+
+
+def _member_search(search: str | None):
+    return contains(search, User.email, User.full_name)
+
+
+def _organization_search(search: str | None):
+    return contains(search, Organization.name, Organization.domain)
 
 
 class MembershipRepository:
@@ -57,11 +81,17 @@ class MembershipRepository:
         return result.all()
 
     async def list_all_organizations_page(
-        self, user_id: uuid.UUID, *, limit: int, offset: int
+        self,
+        user_id: uuid.UUID,
+        *,
+        limit: int,
+        offset: int,
+        search: str | None = None,
+        sorting: Sorting[OrganizationSort] = DEFAULT_ORGANIZATION_SORTING,
     ) -> Sequence[Row[tuple[Organization, MembershipRole | None, int]]]:
-        """One page of every organization (cross-tenant), ordered by name, with the
-        user's role in it (None where it is not a member) and its number of members.
-        Only for superadmins."""
+        """One page of every organization (cross-tenant) with the user's role in it
+        (None where it is not a member) and its number of members. ``search``: name
+        or domain contains it. Only for superadmins."""
         member_count = (
             select(func.count())
             .where(Membership.organization_id == Organization.organization_id)
@@ -75,31 +105,30 @@ class MembershipRepository:
             )
             .scalar_subquery()
         )
+        name = func.lower(Organization.name)
+        columns = {
+            OrganizationSort.NAME: name,
+            OrganizationSort.DOMAIN: (func.lower(Organization.domain), name),
+            OrganizationSort.MEMBER_COUNT: (member_count, name),
+            OrganizationSort.CREATED_AT: Organization.created_at,
+        }
         result = await self.db.execute(
             select(Organization, own_role, member_count)
+            .where(_organization_search(search))
             # organization_id breaks ties so pages are stable
-            .order_by(func.lower(Organization.name), Organization.organization_id)
+            .order_by(
+                *order_by(columns[sorting.sort], sorting.order, Organization.organization_id)
+            )
             .limit(limit)
             .offset(offset)
         )
         return result.all()
 
-    async def count_organizations(self) -> int:
-        result = await self.db.execute(select(func.count()).select_from(Organization))
-        return result.scalar_one()
-
-    @staticmethod
-    def _search_filter(search: str | None) -> ColumnElement[bool]:
-        """Case-insensitive "contains" on the email and the full name."""
-        if not search:
-            return true()
-        # Escape LIKE wildcards: the term is matched literally
-        escaped = search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        return or_(
-            User.email.ilike(pattern, escape="\\"),
-            User.full_name.ilike(pattern, escape="\\"),
+    async def count_organizations(self, search: str | None = None) -> int:
+        result = await self.db.execute(
+            select(func.count()).select_from(Organization).where(_organization_search(search))
         )
+        return result.scalar_one()
 
     async def list_members(
         self,
@@ -108,15 +137,14 @@ class MembershipRepository:
         limit: int,
         offset: int,
         search: str | None = None,
+        sorting: Sorting[MemberSort] = DEFAULT_MEMBER_SORTING,
     ) -> Sequence[Row[tuple[User, Membership]]]:
         result = await self.db.execute(
             select(User, Membership)
             .join(Membership, Membership.user_id == User.user_id)
-            .where(Membership.organization_id == organization_id, self._search_filter(search))
+            .where(Membership.organization_id == organization_id, _member_search(search))
             # user_id breaks ties so pages are stable (no row shown twice or skipped)
-            .order_by(
-                func.lower(func.coalesce(User.full_name, User.email)), User.email, User.user_id
-            )
+            .order_by(*order_by(MEMBER_SORT_COLUMNS[sorting.sort], sorting.order, User.user_id))
             .limit(limit)
             .offset(offset)
         )
@@ -127,7 +155,7 @@ class MembershipRepository:
             select(func.count())
             .select_from(Membership)
             .join(User, User.user_id == Membership.user_id)
-            .where(Membership.organization_id == organization_id, self._search_filter(search))
+            .where(Membership.organization_id == organization_id, _member_search(search))
         )
         return result.scalar_one()
 

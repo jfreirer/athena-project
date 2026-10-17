@@ -4,7 +4,10 @@ import { WarningCircleIcon, UsersIcon } from "@phosphor-icons/react"
 import { Can } from "@/components/can"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
+import { ListSearchInput } from "@/components/list-search-input"
+import { NoSearchResults } from "@/components/no-search-results"
 import { RoleBadge } from "@/components/role-badge"
+import { SortableTableHead } from "@/components/sortable-table-head"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -28,12 +31,13 @@ import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useMembers } from "@/hooks/queries/members/use-members"
 import { useCurrentOrganization } from "@/hooks/queries/organizations/use-current-organization"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
-import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
-import { AddMemberDialog } from "./add-member-dialog"
+import type { MemberSortField } from "@/services/members/members.service"
+import { AddMemberSheet } from "./add-member-sheet"
 import { MemberActions } from "./member-actions"
 import { MemberStatsCards } from "./member-stats-cards"
 
@@ -43,8 +47,15 @@ export function MembersPage() {
   const { data: organization } = useCurrentOrganization()
   const { can } = usePermissions()
   const activeOrganizationId = useActiveOrganizationId()
-  const { page, pageSize, setPage, setPageSize } = useListSearch()
-  const members = useMembers({ page, pageSize })
+  const { page, pageSize, query, setPage, setPageSize } = useListSearch()
+  const sorting = useListSorting<MemberSortField>("name")
+  const members = useMembers({
+    page,
+    pageSize,
+    search: query,
+    sort: sorting.field,
+    order: sorting.order,
+  })
   useClampPage(page, members.data?.pages, members.isPlaceholderData, setPage)
 
   const canManage = can("members:manage")
@@ -60,11 +71,15 @@ export function MembersPage() {
           </p>
         </div>
         <Can permission="members:manage">
-          <AddMemberDialog />
+          <AddMemberSheet />
         </Can>
       </div>
 
       {activeOrganizationId && <MemberStatsCards />}
+
+      {activeOrganizationId && (
+        <ListSearchInput label="Buscar usuarios" placeholder="Buscar por nombre o correo…" />
+      )}
 
       {!activeOrganizationId ? (
         <Empty className="border">
@@ -95,6 +110,8 @@ export function MembersPage() {
             </AlertDescription>
           </Alert>
         )
+      ) : members.data.total === 0 && query ? (
+        <NoSearchResults nothing="Ningún usuario" />
       ) : members.data.total === 0 ? (
         <Empty className="border">
           <EmptyHeader>
@@ -121,9 +138,20 @@ export function MembersPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Usuario</TableHead>
-                  <TableHead>Rol</TableHead>
-                  <TableHead className="hidden md:table-cell">Alta</TableHead>
+                  <SortableTableHead field="name" sorting={sorting}>
+                    Usuario
+                  </SortableTableHead>
+                  <SortableTableHead field="role" sorting={sorting}>
+                    Rol
+                  </SortableTableHead>
+                  <SortableTableHead
+                    field="joined_at"
+                    sorting={sorting}
+                    firstOrder="desc"
+                    className="hidden md:table-cell"
+                  >
+                    Alta
+                  </SortableTableHead>
                   {canManage && (
                     <TableHead className="w-12">
                       <span className="sr-only">Acciones</span>

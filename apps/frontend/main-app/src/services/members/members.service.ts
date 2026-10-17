@@ -1,6 +1,6 @@
 import { ApiError } from '@/lib/http/api-error'
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
-import { toPage, toPageParams, type PageDto, type PageRequest } from '@/lib/http/pagination'
+import { toListParams, toPage, type ListRequest, type PageDto } from '@/lib/http/pagination'
 import type { OrganizationRole } from '@/services/organizations/organizations.types'
 import type {
   AddMemberInput,
@@ -23,18 +23,20 @@ function toMember(dto: MemberDto): Member {
   }
 }
 
+/** Fields the member list can be sorted by (`MemberSort` in the API). Default: name. */
+export type MemberSortField = 'name' | 'email' | 'role' | 'joined_at'
+export const MEMBER_SORT_FIELDS: readonly MemberSortField[] = ['name', 'email', 'role', 'joined_at']
+
 /** A page of members, optionally filtered by email or name. */
-export interface MembersRequest extends PageRequest {
-  search?: string
-}
+export type MembersRequest = ListRequest<MemberSortField>
 
 /** Members of the active organization (`X-Organization-Id`). Writes require admin or superadmin. */
 export const membersService = {
-  /** One page of members, ordered by name. */
+  /** One page of members (by name unless `request.sort` says otherwise). */
   getMembers: async (request: MembersRequest, signal?: AbortSignal) =>
     toPage(
       await domainApiClient.get<PageDto<MemberDto>>('/members', {
-        params: { ...toPageParams(request), search: request.search || undefined },
+        params: toListParams(request),
         signal,
       }),
       toMember,

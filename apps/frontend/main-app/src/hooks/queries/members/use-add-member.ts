@@ -9,7 +9,7 @@ export function useAddMember() {
 
   return useMutation({
     mutationFn: membersService.addMember,
-    // The add member dialog shows its own errors
+    // The add member panel shows its own errors
     meta: { inlineErrors: true },
     onSuccess: () =>
       Promise.all([
