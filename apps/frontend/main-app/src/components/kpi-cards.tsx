@@ -16,6 +16,8 @@ import { cn } from "@/lib/utils"
 export interface Kpi {
   label: string
   value: number
+  /** Shown instead of the formatted `value` (e.g. a duration, "12h 30m"). */
+  display?: string
   badge: { text: string; icon?: Icon }
   headline: { text: string; icon: Icon; tone?: "warning" }
   detail: string
@@ -56,7 +58,7 @@ export function KpiCards({
   )
 }
 
-function KpiCard({ label, value, badge, headline, detail }: Kpi) {
+function KpiCard({ label, value, display, badge, headline, detail }: Kpi) {
   const BadgeIcon = badge.icon
   const HeadlineIcon = headline.icon
   return (
@@ -64,7 +66,7 @@ function KpiCard({ label, value, badge, headline, detail }: Kpi) {
       <CardHeader>
         <CardDescription>{label}</CardDescription>
         <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
-          {formatNumber(value)}
+          {display ?? formatNumber(value)}
         </CardTitle>
         <CardAction>
           <Badge variant="outline">

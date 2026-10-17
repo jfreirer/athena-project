@@ -16,7 +16,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar"
-import { OrganizationFormDialog } from "@/components/organization-form-dialog"
+import { OrganizationFormSheet } from "@/components/organization-form-sheet"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
@@ -112,7 +112,7 @@ export function OrganizationSwitcher({
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        <OrganizationFormDialog
+        <OrganizationFormSheet
           open={creating}
           onOpenChange={setCreating}
           onSaved={(organization) => switchOrganization(organization.id)}

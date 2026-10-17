@@ -31,7 +31,7 @@ export function Forbidden({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
-        <Button variant="outline" render={<Link to="/" />}>
+        <Button variant="outline" nativeButton={false} render={<Link to="/" />}>
           Volver al inicio
         </Button>
       </EmptyContent>
