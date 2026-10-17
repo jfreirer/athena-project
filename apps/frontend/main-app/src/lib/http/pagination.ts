@@ -33,3 +33,22 @@ export function toPage<TDto, T>(dto: PageDto<TDto>, mapItem: (item: TDto) => T):
 
 /** Query string of a paginated request. */
 export const toPageParams = ({ page, pageSize }: PageRequest) => ({ page, page_size: pageSize })
+
+export type SortOrder = 'asc' | 'desc'
+
+/** A page of a listing with search and sorting (`app/core/listing.py` in the API). */
+export interface ListRequest<S extends string = string> extends PageRequest {
+  /** Case-insensitive text contained in the listed fields. */
+  search?: string
+  /** Field to sort by; the API's default when omitted. */
+  sort?: S
+  order?: SortOrder
+}
+
+/** Query string of a listing request. */
+export const toListParams = ({ search, sort, order, ...page }: ListRequest) => ({
+  ...toPageParams(page),
+  search: search?.trim() || undefined,
+  sort,
+  order,
+})

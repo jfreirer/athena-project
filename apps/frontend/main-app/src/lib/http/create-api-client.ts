@@ -1,6 +1,8 @@
 import { ApiError } from './api-error'
 
-type QueryParams = Record<string, string | number | boolean | undefined>
+type QueryValue = string | number | boolean
+/** Arrays are sent as repeated params (`?status=a&status=b`). */
+type QueryParams = Record<string, QueryValue | QueryValue[] | undefined>
 
 export type RequestOptions = Omit<RequestInit, 'body'> & {
   params?: object
@@ -27,7 +29,11 @@ function buildUrl(baseUrl: string, path: string, params?: object) {
   const url = new URL(path.replace(/^\//, ''), baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`)
   if (params) {
     for (const [key, value] of Object.entries(params as QueryParams)) {
-      if (value !== undefined) url.searchParams.set(key, String(value))
+      if (Array.isArray(value)) {
+        for (const item of value) url.searchParams.append(key, String(item))
+      } else if (value !== undefined) {
+        url.searchParams.set(key, String(value))
+      }
     }
   }
   return url.toString()

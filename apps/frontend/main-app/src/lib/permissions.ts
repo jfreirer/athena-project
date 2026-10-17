@@ -79,6 +79,11 @@ const PROJECT_PERMISSIONS = {
   'project:read': 'viewer',
   /** Edit the project (name, description) and manage its members. */
   'project:manage': 'admin',
+  /** Create and edit epics, tasks and subtasks. */
+  'tasks:write': 'member',
+  'tasks:delete': 'admin',
+  /** Change the statuses and transitions of the project's workflow. */
+  'workflow:manage': 'admin',
 } as const satisfies Record<string, ProjectRole>
 
 export type ProjectPermission = keyof typeof PROJECT_PERMISSIONS
