@@ -21,9 +21,17 @@ import { Route as AuthenticatedAdminOrganizationsRouteImport } from './routes/_a
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members/index'
 import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members/$userId'
 import { Route as AuthenticatedProjectsIndexRouteImport } from './routes/_authenticated/projects/index'
-import { Route as AuthenticatedProjectsProjectIdRouteImport } from './routes/_authenticated/projects/$projectId'
+import { Route as AuthenticatedProjectsProjectIdRouteRouteImport } from './routes/_authenticated/projects/$projectId/route'
 import { Route as AuthenticatedTeamsIndexRouteImport } from './routes/_authenticated/teams/index'
 import { Route as AuthenticatedTeamsTeamIdRouteImport } from './routes/_authenticated/teams/$teamId'
+import { Route as AuthenticatedProjectsProjectIdOverviewRouteImport } from './routes/_authenticated/projects/$projectId/_overview'
+import { Route as AuthenticatedProjectsProjectIdOverviewIndexRouteImport } from './routes/_authenticated/projects/$projectId/_overview/index'
+import { Route as AuthenticatedProjectsProjectIdOverviewBoardRouteImport } from './routes/_authenticated/projects/$projectId/_overview/board'
+import { Route as AuthenticatedProjectsProjectIdOverviewCommentsRouteImport } from './routes/_authenticated/projects/$projectId/_overview/comments'
+import { Route as AuthenticatedProjectsProjectIdOverviewMembersRouteImport } from './routes/_authenticated/projects/$projectId/_overview/members'
+import { Route as AuthenticatedProjectsProjectIdOverviewTimeRouteImport } from './routes/_authenticated/projects/$projectId/_overview/time'
+import { Route as AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport } from './routes/_authenticated/projects/$projectId/_overview/workflow'
+import { Route as AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport } from './routes/_authenticated/projects/$projectId/tasks/$taskNumber'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -90,8 +98,8 @@ const AuthenticatedProjectsIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedProjectsRouteRoute,
   } as any)
-const AuthenticatedProjectsProjectIdRoute =
-  AuthenticatedProjectsProjectIdRouteImport.update({
+const AuthenticatedProjectsProjectIdRouteRoute =
+  AuthenticatedProjectsProjectIdRouteRouteImport.update({
     id: '/$projectId',
     path: '/$projectId',
     getParentRoute: () => AuthenticatedProjectsRouteRoute,
@@ -107,6 +115,53 @@ const AuthenticatedTeamsTeamIdRoute =
     path: '/$teamId',
     getParentRoute: () => AuthenticatedTeamsRouteRoute,
   } as any)
+const AuthenticatedProjectsProjectIdOverviewRoute =
+  AuthenticatedProjectsProjectIdOverviewRouteImport.update({
+    id: '/_overview',
+    getParentRoute: () => AuthenticatedProjectsProjectIdRouteRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewIndexRoute =
+  AuthenticatedProjectsProjectIdOverviewIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewBoardRoute =
+  AuthenticatedProjectsProjectIdOverviewBoardRouteImport.update({
+    id: '/board',
+    path: '/board',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewCommentsRoute =
+  AuthenticatedProjectsProjectIdOverviewCommentsRouteImport.update({
+    id: '/comments',
+    path: '/comments',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewMembersRoute =
+  AuthenticatedProjectsProjectIdOverviewMembersRouteImport.update({
+    id: '/members',
+    path: '/members',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewTimeRoute =
+  AuthenticatedProjectsProjectIdOverviewTimeRouteImport.update({
+    id: '/time',
+    path: '/time',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdOverviewWorkflowRoute =
+  AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport.update({
+    id: '/workflow',
+    path: '/workflow',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
+const AuthenticatedProjectsProjectIdTasksTaskNumberRoute =
+  AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport.update({
+    id: '/tasks/$taskNumber',
+    path: '/tasks/$taskNumber',
+    getParentRoute: () => AuthenticatedProjectsProjectIdRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -116,26 +171,39 @@ export interface FileRoutesByFullPath {
   '/teams': typeof AuthenticatedTeamsRouteRouteWithChildren
   '/forbidden': typeof AuthenticatedForbiddenRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRouteRouteWithChildren
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
-  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
   '/projects/': typeof AuthenticatedProjectsIndexRoute
   '/teams/': typeof AuthenticatedTeamsIndexRoute
+  '/projects/$projectId/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
+  '/projects/$projectId/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
+  '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
+  '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
+  '/projects/$projectId/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
+  '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
+  '/projects/$projectId/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/forbidden': typeof AuthenticatedForbiddenRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/': typeof AuthenticatedIndexRoute
+  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
   '/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
-  '/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/members': typeof AuthenticatedMembersIndexRoute
   '/projects': typeof AuthenticatedProjectsIndexRoute
   '/teams': typeof AuthenticatedTeamsIndexRoute
+  '/projects/$projectId/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
+  '/projects/$projectId/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
+  '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
+  '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
+  '/projects/$projectId/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
+  '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -147,13 +215,21 @@ export interface FileRoutesById {
   '/_authenticated/forbidden': typeof AuthenticatedForbiddenRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRouteRouteWithChildren
   '/_authenticated/admin/organizations': typeof AuthenticatedAdminOrganizationsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
-  '/_authenticated/projects/$projectId': typeof AuthenticatedProjectsProjectIdRoute
   '/_authenticated/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/_authenticated/projects/': typeof AuthenticatedProjectsIndexRoute
   '/_authenticated/teams/': typeof AuthenticatedTeamsIndexRoute
+  '/_authenticated/projects/$projectId/_overview': typeof AuthenticatedProjectsProjectIdOverviewRouteWithChildren
+  '/_authenticated/projects/$projectId/_overview/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
+  '/_authenticated/projects/$projectId/_overview/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
+  '/_authenticated/projects/$projectId/_overview/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
+  '/_authenticated/projects/$projectId/_overview/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
+  '/_authenticated/projects/$projectId/_overview/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
+  '/_authenticated/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
+  '/_authenticated/projects/$projectId/_overview/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -165,26 +241,39 @@ export interface FileRouteTypes {
     | '/teams'
     | '/forbidden'
     | '/profile'
+    | '/projects/$projectId'
     | '/admin/organizations'
     | '/members/$userId'
-    | '/projects/$projectId'
     | '/teams/$teamId'
     | '/members/'
     | '/projects/'
     | '/teams/'
+    | '/projects/$projectId/board'
+    | '/projects/$projectId/comments'
+    | '/projects/$projectId/members'
+    | '/projects/$projectId/time'
+    | '/projects/$projectId/workflow'
+    | '/projects/$projectId/tasks/$taskNumber'
+    | '/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/forbidden'
     | '/profile'
     | '/'
+    | '/projects/$projectId'
     | '/admin/organizations'
     | '/members/$userId'
-    | '/projects/$projectId'
     | '/teams/$teamId'
     | '/members'
     | '/projects'
     | '/teams'
+    | '/projects/$projectId/board'
+    | '/projects/$projectId/comments'
+    | '/projects/$projectId/members'
+    | '/projects/$projectId/time'
+    | '/projects/$projectId/workflow'
+    | '/projects/$projectId/tasks/$taskNumber'
   id:
     | '__root__'
     | '/_authenticated'
@@ -195,13 +284,21 @@ export interface FileRouteTypes {
     | '/_authenticated/forbidden'
     | '/_authenticated/profile'
     | '/_authenticated/'
+    | '/_authenticated/projects/$projectId'
     | '/_authenticated/admin/organizations'
     | '/_authenticated/members/$userId'
-    | '/_authenticated/projects/$projectId'
     | '/_authenticated/teams/$teamId'
     | '/_authenticated/members/'
     | '/_authenticated/projects/'
     | '/_authenticated/teams/'
+    | '/_authenticated/projects/$projectId/_overview'
+    | '/_authenticated/projects/$projectId/_overview/board'
+    | '/_authenticated/projects/$projectId/_overview/comments'
+    | '/_authenticated/projects/$projectId/_overview/members'
+    | '/_authenticated/projects/$projectId/_overview/time'
+    | '/_authenticated/projects/$projectId/_overview/workflow'
+    | '/_authenticated/projects/$projectId/tasks/$taskNumber'
+    | '/_authenticated/projects/$projectId/_overview/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -299,7 +396,7 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/projects/$projectId'
       path: '/$projectId'
       fullPath: '/projects/$projectId'
-      preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteImport
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdRouteRouteImport
       parentRoute: typeof AuthenticatedProjectsRouteRoute
     }
     '/_authenticated/teams/': {
@@ -315,6 +412,62 @@ declare module '@tanstack/react-router' {
       fullPath: '/teams/$teamId'
       preLoaderRoute: typeof AuthenticatedTeamsTeamIdRouteImport
       parentRoute: typeof AuthenticatedTeamsRouteRoute
+    }
+    '/_authenticated/projects/$projectId/_overview': {
+      id: '/_authenticated/projects/$projectId/_overview'
+      path: ''
+      fullPath: '/projects/$projectId'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdRouteRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/': {
+      id: '/_authenticated/projects/$projectId/_overview/'
+      path: '/'
+      fullPath: '/projects/$projectId/'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewIndexRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/board': {
+      id: '/_authenticated/projects/$projectId/_overview/board'
+      path: '/board'
+      fullPath: '/projects/$projectId/board'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewBoardRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/comments': {
+      id: '/_authenticated/projects/$projectId/_overview/comments'
+      path: '/comments'
+      fullPath: '/projects/$projectId/comments'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewCommentsRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/members': {
+      id: '/_authenticated/projects/$projectId/_overview/members'
+      path: '/members'
+      fullPath: '/projects/$projectId/members'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/time': {
+      id: '/_authenticated/projects/$projectId/_overview/time'
+      path: '/time'
+      fullPath: '/projects/$projectId/time'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/_overview/workflow': {
+      id: '/_authenticated/projects/$projectId/_overview/workflow'
+      path: '/workflow'
+      fullPath: '/projects/$projectId/workflow'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
+    '/_authenticated/projects/$projectId/tasks/$taskNumber': {
+      id: '/_authenticated/projects/$projectId/tasks/$taskNumber'
+      path: '/tasks/$taskNumber'
+      fullPath: '/projects/$projectId/tasks/$taskNumber'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdRouteRoute
     }
   }
 }
@@ -335,14 +488,63 @@ const AuthenticatedMembersRouteRouteWithChildren =
     AuthenticatedMembersRouteRouteChildren,
   )
 
+interface AuthenticatedProjectsProjectIdOverviewRouteChildren {
+  AuthenticatedProjectsProjectIdOverviewBoardRoute: typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
+  AuthenticatedProjectsProjectIdOverviewCommentsRoute: typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
+  AuthenticatedProjectsProjectIdOverviewMembersRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
+  AuthenticatedProjectsProjectIdOverviewTimeRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
+  AuthenticatedProjectsProjectIdOverviewWorkflowRoute: typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
+  AuthenticatedProjectsProjectIdOverviewIndexRoute: typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
+}
+
+const AuthenticatedProjectsProjectIdOverviewRouteChildren: AuthenticatedProjectsProjectIdOverviewRouteChildren =
+  {
+    AuthenticatedProjectsProjectIdOverviewBoardRoute:
+      AuthenticatedProjectsProjectIdOverviewBoardRoute,
+    AuthenticatedProjectsProjectIdOverviewCommentsRoute:
+      AuthenticatedProjectsProjectIdOverviewCommentsRoute,
+    AuthenticatedProjectsProjectIdOverviewMembersRoute:
+      AuthenticatedProjectsProjectIdOverviewMembersRoute,
+    AuthenticatedProjectsProjectIdOverviewTimeRoute:
+      AuthenticatedProjectsProjectIdOverviewTimeRoute,
+    AuthenticatedProjectsProjectIdOverviewWorkflowRoute:
+      AuthenticatedProjectsProjectIdOverviewWorkflowRoute,
+    AuthenticatedProjectsProjectIdOverviewIndexRoute:
+      AuthenticatedProjectsProjectIdOverviewIndexRoute,
+  }
+
+const AuthenticatedProjectsProjectIdOverviewRouteWithChildren =
+  AuthenticatedProjectsProjectIdOverviewRoute._addFileChildren(
+    AuthenticatedProjectsProjectIdOverviewRouteChildren,
+  )
+
+interface AuthenticatedProjectsProjectIdRouteRouteChildren {
+  AuthenticatedProjectsProjectIdOverviewRoute: typeof AuthenticatedProjectsProjectIdOverviewRouteWithChildren
+  AuthenticatedProjectsProjectIdTasksTaskNumberRoute: typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
+}
+
+const AuthenticatedProjectsProjectIdRouteRouteChildren: AuthenticatedProjectsProjectIdRouteRouteChildren =
+  {
+    AuthenticatedProjectsProjectIdOverviewRoute:
+      AuthenticatedProjectsProjectIdOverviewRouteWithChildren,
+    AuthenticatedProjectsProjectIdTasksTaskNumberRoute:
+      AuthenticatedProjectsProjectIdTasksTaskNumberRoute,
+  }
+
+const AuthenticatedProjectsProjectIdRouteRouteWithChildren =
+  AuthenticatedProjectsProjectIdRouteRoute._addFileChildren(
+    AuthenticatedProjectsProjectIdRouteRouteChildren,
+  )
+
 interface AuthenticatedProjectsRouteRouteChildren {
-  AuthenticatedProjectsProjectIdRoute: typeof AuthenticatedProjectsProjectIdRoute
+  AuthenticatedProjectsProjectIdRouteRoute: typeof AuthenticatedProjectsProjectIdRouteRouteWithChildren
   AuthenticatedProjectsIndexRoute: typeof AuthenticatedProjectsIndexRoute
 }
 
 const AuthenticatedProjectsRouteRouteChildren: AuthenticatedProjectsRouteRouteChildren =
   {
-    AuthenticatedProjectsProjectIdRoute: AuthenticatedProjectsProjectIdRoute,
+    AuthenticatedProjectsProjectIdRouteRoute:
+      AuthenticatedProjectsProjectIdRouteRouteWithChildren,
     AuthenticatedProjectsIndexRoute: AuthenticatedProjectsIndexRoute,
   }
 
