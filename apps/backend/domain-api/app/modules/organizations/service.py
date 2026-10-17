@@ -1,7 +1,6 @@
 import uuid
 from collections.abc import Sequence
 
-from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -67,8 +66,7 @@ class OrganizationService:
             async with self.db.begin_nested():
                 for field, value in changes.items():
                     setattr(organization, field, value)
-                organization.updated_at = func.now()
-                await self.db.flush()
+                await self.db.flush()  # updated_at: onupdate of the model
         except IntegrityError as exc:
             raise DomainAlreadyInUse(new_domain or "") from exc
 

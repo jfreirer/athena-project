@@ -23,8 +23,8 @@ class OrganizationRead(BaseModel):
     organization_id: uuid.UUID
     name: str
     domain: str | None
-    created_at: datetime.datetime | None
-    updated_at: datetime.datetime | None
+    created_at: datetime.datetime
+    updated_at: datetime.datetime
 
 
 class OrganizationCreate(BaseModel):
