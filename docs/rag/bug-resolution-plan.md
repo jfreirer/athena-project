@@ -1,6 +1,6 @@
 # Plan: propuestas de resolución de un bug a partir de bugs parecidos
 
-> Estado: **aprobado, pendiente de implementar** · Depende de: [entities-plan.md](./entities-plan.md), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md) (servicio `SimilarTaskSearch`) · Afecta a: `rag-api`, `domain-api` (incluye cambios en `core`), `main-app`
+> Estado: **implementado** (ver [Estado de la implementación](#estado-de-la-implementación)) · Depende de: [entities-plan.md](./entities-plan.md), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md) (servicio `SimilarTaskSearch`) · Afecta a: `rag-api`, `domain-api` (incluye cambios en `core`), `main-app`
 
 ## Objetivo
 En el detalle de un bug sin resolver, el usuario pide **propuestas de resolución**. Un agente busca bugs parecidos ya resueltos, lee cómo se resolvieron y redacta de 1 a 3 propuestas (causa probable y pasos a seguir), cada una citando los bugs en los que se basa. Las propuestas se guardan en `rag` y el usuario puede valorarlas.
@@ -162,6 +162,23 @@ Métricas posibles: porcentaje de valoraciones útiles y (más adelante) si la `
 - **Datos sensibles:** los comentarios pueden contener datos de clientes, credenciales o trazas; se envían a Gemini (plan de pago obligatorio, ver [entities-plan.md](./entities-plan.md)). Valorar un filtro básico de secretos antes de enviar.
 - **Coste:** una llamada a Gemini Flash por sugerencia; mitigado con la caché por `input_hash` y el límite por usuario y hora.
 - **Bugs parecidos aún sin indexar:** un bug cerrado recientemente tarda en aparecer lo que tarde la sincronización.
+
+## Estado de la implementación
+- **domain-api:**
+  - Migración `3f2dc72ed65e`: `resolution` (VARCHAR + `ck_bug_details_resolution`), `root_cause`, `resolution_summary`, `fixed_in_version` en `core.bug_details` (también en `scripts/database/schema_db.sql`). Esquemas `BugDetailsRead/Input/Update`, eventos `bug_changed` (causa y solución sin valores). Un mismo `PATCH` puede cambiar el estado y documentar la resolución.
+  - Internos: `POST /internal/bugs/snapshot` (bug y sus últimos comentarios) y `POST /internal/bugs/resolution-context` (solo bugs en `done` con `fixed` o sin resolución, con subtareas, comentarios y `closed_at` sacado del historial; textos largos recortados a 2000 caracteres).
+  - Tests en `tests/test_comments_activity.py` y `tests/test_internal.py`.
+- **rag-api:**
+  - Migración `0cf726ca8b17`: `rag.bug_resolution_suggestions` y `rag.bug_resolution_feedback`.
+  - `app/core/llm.py`: `GeminiLLM` con el SDK `google-genai` (salida estructurada con Pydantic, `thinking_level=low`, timeout configurable). Modelo por defecto **`gemini-3.8-flash`**: `gemini-2.5-flash` ya no está disponible para cuentas nuevas.
+  - `app/modules/bug_resolution/`: `bugs.py` (cliente de domain-api), `queue.py` (cola con lease y reintentos), `generation.py` (buscar → leer → redactar; prompt `bug-resolution-v1` con los datos delimitados), `service.py` y `router.py`. El worker genera hasta 2 por pasada.
+  - La caché devuelve también una sugerencia **en curso** del mismo bug sin cambios (evita duplicados al pulsar dos veces).
+  - Tests en `tests/test_bug_resolution.py` (petición, 409/404/403, caché y `force`, límite por hora, referencias filtradas, sin LLM si no hay referencias, citas inválidas y reintento, errores del proveedor, worker, historial, valoraciones, borrado en cascada).
+- **main-app:**
+  - Resolución en la pestaña "Datos del bug" (ver, documentar, editar) y diálogo **"¿Cómo se resolvió?"** al mover un bug a un estado `done` desde el detalle (guardar y cerrar / cerrar sin documentar / cancelar). Etiquetas de los nuevos eventos en el historial.
+  - Pestaña **"Propuestas"** en los bugs (`bug-resolution-panel.tsx`): pedir o regenerar, progreso por etapas (consulta cada 2 s mientras se genera), propuestas con confianza y referencias enlazadas, bugs parecidos, historial y valoración útil / no útil.
+  - El diálogo aparece también al mover un bug a una columna o estado `done` desde el **tablero** (arrastrar o menú) y el **backlog** (`bug-closing.ts` decide cuándo).
+- **Prueba real** (Gemini): con un bug resuelto y documentado parecido a ATH-8 (similitud 0,81), la propuesta citó ese bug y trasladó su solución (cookie `SameSite`/`Secure` y redirección tras la sesión). 617 tokens de entrada y 187 de salida. La latencia de `gemini-3.8-flash` fue de 50–60 s en las pruebas: por eso la generación es asíncrona.
 
 ## Orden de implementación
 Después de [entities-plan.md](./entities-plan.md) (pasos 1–13), [rag-api-access-plan.md](./rag-api-access-plan.md) y del servicio `SimilarTaskSearch` de [estimate-suggestion-plan.md](./estimate-suggestion-plan.md):

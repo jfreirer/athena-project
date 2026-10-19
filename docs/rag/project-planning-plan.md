@@ -1,6 +1,6 @@
 # Plan: planificación de un proyecto nuevo a partir de su descripción
 
-> Estado: **aprobado, pendiente de implementar** · Depende de: [entities-plan.md](./entities-plan.md), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md) · Afecta a: `rag-api`, `domain-api`, `main-app`
+> Estado: **implementado** (ver [Estado de la implementación](#estado-de-la-implementación)) · Depende de: [entities-plan.md](./entities-plan.md), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md) · Afecta a: `rag-api`, `domain-api`, `main-app`
 
 ## Objetivo
 Al crear un proyecto, el usuario escribe en qué consiste. Un agente busca proyectos anteriores parecidos y propone una **planificación en épicas y tareas**, con estimaciones basadas en horas reales y citando en qué proyectos y tareas se ha basado. El usuario la revisa, la edita y, al confirmar, se crean el proyecto y sus tareas de una vez.
@@ -138,6 +138,24 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 - **Clave o nombre ocupados al aplicar:** como no se comprueban al crear el borrador, el usuario puede descubrirlo al final. Se mitiga mostrando el error en el campo y permitiendo cambiarlo sin regenerar la propuesta.
 - **Borrador sin marcar como aplicado:** si el usuario cierra el navegador justo después de crear el proyecto, el borrador queda `ready`. Solo afecta a las métricas; la retención lo borra.
 - **Tamaño del contexto:** proyectos de referencia muy grandes se recortan; se priorizan épicas y tareas terminadas con horas.
+
+## Estado de la implementación
+- **domain-api** (`app/modules/planning/` y `app/modules/internal/`):
+  - `POST /projects/from-plan` (`AdminTenant`): crea el proyecto con `ProjectService.create_project` y las épicas y tareas con `TaskService.create_task`, en orden, en una sola transacción (si falla una tarea no queda nada). Límites: 20 épicas y 150 tareas (constantes en `planning/schemas.py`, algo más holgados que los de la propuesta para que el usuario pueda añadir). 409 con los mismos mensajes que `POST /projects`.
+  - `POST /internal/projects/structure`: por proyecto, épicas con sus tareas y bugs, tareas fuera de épicas (sin subtareas: cuentan en el tiempo de su padre), estimación, horas reales, categoría del estado y totales; textos recortados; máximo 300 elementos por proyecto.
+  - Tests en `tests/test_planning.py` (orden y jerarquía, permisos, 409, transacción, límites) y `tests/test_internal.py`.
+- **rag-api** (`app/modules/planning/`):
+  - Migración `d5cd1b5fa064`: `rag.project_plan_drafts`.
+  - `generation.py` sin LangGraph (pasos secuenciales, como en la resolución de bugs): buscar (fragmento del proyecto `0,4` + media de sus 5 tareas más parecidas `0,6`, umbral 0,6, máximo 4 proyectos) → leer estructura → planificar (prompt `project-plan-v1`, contexto compacto con presupuesto de ~12 000 tokens, tareas terminadas primero) → estimar con `suggest_estimates` (sin bonus de proyecto). Modelo `gemini-3.8-flash`.
+  - `app/core/table_queue.py`: cola genérica sobre tablas (también la usan las propuestas de bugs). Las actualizaciones del worker solo se aplican mientras la fila sigue en curso: **descartar un borrador mientras se genera** hace que se ignore el resultado.
+  - Endpoints `POST /project-plan-drafts`, `GET /{id}`, `POST /{id}/discard`, `POST /{id}/applied` (`AdminTenant`, solo el autor). Descripción mínima de 50 caracteres. El worker genera 1 borrador por pasada y borra los no aplicados de más de 30 días.
+  - `DomainApiEffort` parte las peticiones de esfuerzo en lotes de 500 ids (una planificación puede pedir más).
+  - Tests en `tests/test_planning.py`.
+- **main-app:**
+  - Botón **"Proponer planificación"** en "Nuevo proyecto" (`project-form-sheet.tsx`), habilitado con 50 caracteres de descripción; si rag-api falla se muestra el error y se puede crear el proyecto igualmente.
+  - Ruta `/projects/plan/$draftId` (`project-plan-page.tsx`, solo admins): progreso por etapas mientras se genera; proyectos de referencia; épicas y tareas editables (título, descripción, estimación, mover de épica, añadir y quitar) con la estimación sugerida, su rango y las tareas en que se basa; total estimado; clave, nombre y descripción editables con el 409 marcado en el campo; "Crear proyecto con esta planificación", "Crear solo el proyecto" y "Descartar". Si la generación falla, se puede crear el proyecto sin planificación.
+- **Prueba real** (Gemini, datos de desarrollo): una descripción de un CRM con organizaciones, proyectos, tareas, roles y landing encontró ATH (0,65) y WEB (0,68) y propuso 5 épicas y 10 tareas citando ATH-1, ATH-2, ATH-3, ATH-8 y WEB, en ~13 s. Las tareas quedaron sin estimación porque los datos de desarrollo no tienen suficientes tareas terminadas con horas. Aplicarla creó el proyecto con 15 elementos y marcó el borrador como aplicado; al borrar el proyecto, el borrador conservó su estado con `project_id` a NULL.
+- **Recuperar propuestas pendientes:** `GET /project-plan-drafts` (rag-api) devuelve los borradores abiertos del usuario (en cola, generándose, listos o fallidos; los 10 más recientes). "Nuevo proyecto" los muestra arriba con su estado y un enlace para retomarlos; si rag-api no responde, simplemente no aparecen.
 
 ## Orden de implementación
 Después de [entities-plan.md](./entities-plan.md) (pasos 1–13), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md):

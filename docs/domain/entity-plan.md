@@ -1,6 +1,6 @@
 # Entity Plan: modelo de datos de domain-api
 
-> Estado: **implementado** · Servicio: `apps/backend/domain-api` · Schema: `core` · Migración head: `f0885fb99347` · Actualizado: 2026-10-17
+> Estado: **implementado** · Servicio: `apps/backend/domain-api` · Schema: `core` · Migración head: `3f2dc72ed65e` · Actualizado: 2026-10-18
 
 Documento de consulta con el estado actual de las tablas que gestiona domain-api: entidades, columnas, relaciones, restricciones, reglas de borrado y reglas de negocio que se apoyan en la base de datos. La fuente de verdad son los modelos (`app/modules/*/models.py`) y las migraciones (`alembic/versions/`). Si cambian, este documento debe actualizarse en el mismo cambio.
 
@@ -25,13 +25,15 @@ Documento de consulta con el estado actual de las tablas que gestiona domain-api
 
 Todas las tablas se registran para Alembic en `app/models.py`.
 
+En la misma base de datos, el schema `rag` (10 tablas) pertenece a **rag-api** y tiene FKs reales hacia estas tablas: ver [Dependencias externas](#dependencias-externas) y `docs/rag/entities-plan.md`.
+
 ## Infraestructura
 
 - **Motor:** PostgreSQL 18 (imagen `pgvector/pgvector:pg18`, `infra/docker/docker-compose.yml`, puerto local `54320`). Se necesita PG 18 por la función nativa `uuidv7()`.
 - **Acceso:** SQLAlchemy 2 asíncrono con `asyncpg` (`app/core/database.py`). `Base(DeclarativeBase)` es la base de todos los modelos.
-- **Migraciones:** Alembic asíncrono (`alembic/env.py`) con `include_schemas=True`. La tabla `alembic_version` está en el schema por defecto (`public`).
+- **Migraciones:** Alembic asíncrono (`alembic/env.py`) con `include_schemas=True` e `include_name` limitado a `OWNED_SCHEMAS = {"core"}`: el autogenerate no ve el schema `rag`, que migra rag-api con su propia cadena. La tabla `alembic_version` de domain-api está en el schema por defecto (`public`); la de rag-api, en `rag.alembic_version`.
 - **Script SQL de referencia:** `scripts/database/schema_db.sql` (espejo manual del schema `core`) y datos de ejemplo en `scripts/database/sample_data*.sql`.
-- **Diagramas:** en `docs/design/` (ver `docs/design/diseno-tecnico.md`). `01-relacional-tablas-asociaciones.drawio` muestra las 14 tablas con sus claves y asociaciones; `02-relacional-detalle-tablas.drawio`, además, todas las columnas, tipos y restricciones únicas. Las relaciones llevan su `ON DELETE`. Están al día con `f0885fb99347`. La sección **Modelo relacional** de este documento muestra la misma información de forma resumida.
+- **Diagramas:** en `docs/design/` (ver `docs/design/diseno-tecnico.md`). `01-relacional-tablas-asociaciones.drawio` muestra las 14 tablas con sus claves y asociaciones; `02-relacional-detalle-tablas.drawio`, además, todas las columnas, tipos y restricciones únicas; `03-clases-principales.drawio` es el diagrama de clases. Las relaciones llevan su `ON DELETE`. Están al día con `3f2dc72ed65e`. Las tablas de `rag` y sus FKs hacia `core` están en `07-*`, `08-*` y `09-*`. La sección **Modelo relacional** de este documento muestra la misma información de forma resumida.
 
 ## Convenciones
 
@@ -147,6 +149,7 @@ erDiagram
         uuid task_id PK
         varchar task_type
         varchar severity
+        varchar resolution
     }
     time_entries {
         uuid time_entry_id PK
@@ -390,10 +393,16 @@ Relación 1:1 con `tasks`, solo para bugs. `app/modules/tasks/models.py`
 | `steps_to_reproduce?` | TEXT | |
 | `environment?` | VARCHAR(255) | Navegador, SO, dispositivo, despliegue… |
 | `affected_version?` | VARCHAR(50) | |
+| `resolution?` | VARCHAR(20) | `ck_bug_details_resolution`: `fixed` \| `duplicate` \| `cannot_reproduce` \| `wont_fix` \| `works_as_designed`. NULL: resolución no documentada. Desde `3f2dc72ed65e` |
+| `root_cause?` | TEXT | Causa raíz encontrada (la API limita a 10.000 caracteres) |
+| `resolution_summary?` | TEXT | Qué se hizo para resolverlo (máx. 10.000 en la API) |
+| `fixed_in_version?` | VARCHAR(50) | Versión en la que se corrigió (contrapartida de `affected_version`) |
 | `created_at`, `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 - `fk_bug_details_task (task_id, task_type, organization_id)` → `tasks (task_id, type, organization_id)`, CASCADE. Como `task_type` solo puede ser `bug`, la BD rechaza detalles en tareas de otro tipo.
 - El servicio crea la fila al crear un bug. Editar los detalles actualiza `tasks.updated_at` / `updated_by`.
+- **Resolución:** los cuatro campos son opcionales; ni la BD ni la API obligan a documentarla. El front ofrece rellenarlos al pasar un bug a un estado de categoría `done` (también desde el tablero) y permite «cerrar sin documentar». Se guardan en el mismo `PATCH` que el cambio de estado. Sus cambios van al historial como `bug_changed` (`root_cause` y `resolution_summary` sin valores, por ser textos largos).
+- **Uso en rag-api:** solo los bugs terminados con `resolution = 'fixed'` o sin resolución documentada sirven de referencia para las propuestas de resolución; los documentados pesan más (`/internal/bugs/resolution-context`).
 
 ### 12. `core.time_entries`: TimeEntry
 Tiempo dedicado por un usuario a una tarea en un día. `app/modules/time_entries/models.py`
@@ -431,6 +440,7 @@ Comentario sobre un proyecto (`task_id` NULL) o sobre una de sus tareas. `app/mo
 
 - `fk_comments_project_organization (project_id, organization_id)` → `projects`, CASCADE.
 - `fk_comments_task_project (task_id, project_id)` → `tasks`, CASCADE (no se aplica cuando `task_id` es NULL, por `MATCH SIMPLE`).
+- `uq_comments_comment_organization (comment_id, organization_id)` (desde `f4dfa08be1ff`): redundante con la PK; es el destino de las FKs compuestas `rag.chunks` / `rag.ingestion_jobs` → `comments`, que mantienen los fragmentos indexados de un comentario en su organización.
 - Índices: `ix_core_comments_task_created (task_id, created_at)`, `ix_core_comments_project_created (project_id, created_at)`, `ix_core_comments_author_id`.
 
 ### 14. `core.task_events`: TaskEvent
@@ -460,14 +470,15 @@ Historial de una tarea. Solo inserción: nunca se edita ni se borra, salvo junto
 
 | Se borra… | Efecto |
 |---|---|
-| Organización | **Bloqueado** (RESTRICT) mientras tenga cualquier fila de tenant |
-| Usuario | Borra sus `memberships` (CASCADE) → sus `team_members` y `project_members` → limpia `tasks.assignee_id`. **Bloqueado** si aparece en auditoría, `time_entries.user_id`, `comments.author_id` o `task_events.actor_id`. En la práctica se desactiva (`disabled`) |
+| Organización | **Bloqueado** (RESTRICT) mientras tenga cualquier fila de tenant, también en el schema `rag` |
+| Usuario | Borra sus `memberships` (CASCADE) → sus `team_members` y `project_members` → limpia `tasks.assignee_id`; borra también sus valoraciones `rag.bug_resolution_feedback`. **Bloqueado** si aparece en auditoría, `time_entries.user_id`, `comments.author_id`, `task_events.actor_id` o como autor de documentos, propuestas o borradores de rag. En la práctica se desactiva (`disabled`) |
 | Membresía | Borra sus `team_members` y `project_members` de esa organización → limpia `tasks.assignee_id` |
 | Equipo | Borra sus `team_members` |
-| Proyecto | Borra `project_members`, `workflow_statuses`, `workflow_transitions`, `tasks`, `comments` y, a través de las tareas, `bug_details`, `time_entries` y `task_events` |
+| Proyecto | Borra `project_members`, `workflow_statuses`, `workflow_transitions`, `tasks`, `comments` y, a través de las tareas, `bug_details`, `time_entries` y `task_events`. En `rag`: borra sus carpetas, documentos (y versiones), fragmentos, vectores, trabajos de indexación y propuestas de bugs; en los borradores de planificación aplicados solo limpia `project_id` (SET NULL). Los ficheros del almacenamiento los borra después el recolector de huérfanos |
 | Miembro de proyecto | Limpia `tasks.assignee_id` (SET NULL) |
 | Estado del workflow | Borra sus transiciones. **Bloqueado** (NO ACTION) si alguna tarea lo usa; el servicio mueve antes las tareas a otro estado |
-| Tarea / bug | Borra subtareas, `bug_details`, `time_entries`, `comments` y `task_events` |
+| Tarea / bug | Borra subtareas, `bug_details`, `time_entries`, `comments` y `task_events`. En `rag`: sus documentos, fragmentos indexados y propuestas de resolución |
+| Comentario | En `rag`: sus fragmentos indexados y trabajos de indexación |
 | Epic | El servicio desvincula sus hijos antes; después se borran sus `comments` y `task_events` |
 
 ## Historial de migraciones
@@ -488,19 +499,39 @@ Cadena lineal (`alembic/versions/`), de la más antigua a la más reciente:
 | 10 | `bbf40b34fec3` | Crea `workflow_statuses`, `workflow_transitions` y `bug_details`; crea el workflow por defecto de los proyectos existentes y migra los estados de las tareas |
 | 11 | `3c21a7cb073f` | Crea `time_entries` y añade `tasks.estimate_minutes` |
 | 12 | `fa471edb70f1` | Crea `comments` y `task_events` |
-| 13 | `f0885fb99347` | `organizations.created_at` / `updated_at` pasan a `NOT NULL` (rellena antes los nulos) (**head**) |
+| 13 | `f0885fb99347` | `organizations.created_at` / `updated_at` pasan a `NOT NULL` (rellena antes los nulos) |
+| 14 | `f4dfa08be1ff` | `UNIQUE (comment_id, organization_id)` en `comments`, destino de las FKs de `rag`. Su downgrade falla mientras existan tablas de `rag` que la referencian |
+| 15 | `3f2dc72ed65e` | `bug_details`: `resolution` (+ CHECK), `root_cause`, `resolution_summary`, `fixed_in_version` (**head**) |
 
 Comandos (desde `apps/backend/domain-api`): `uv run alembic upgrade head`, `uv run alembic check`. La migración de datos de `d47e1efb466c` está cubierta por `tests/test_migrations.py`.
 
+**Orden con rag-api:** primero `core` (domain-api) y después `rag` (rag-api). La primera migración de rag (`a134f587e17a`) necesita `f4dfa08be1ff`, y la de propuestas de bugs (`0cf726ca8b17`) necesita `3f2dc72ed65e`. Para bajar `core` por debajo de `f4dfa08be1ff` hay que hacer antes `alembic downgrade base` en rag-api.
+
 ## Dependencias externas
 
-- **rag-api** (`docs/rag/entities-plan.md`, pendiente de implementar) creará el schema `rag` en la misma base de datos, con FKs reales hacia `core.organizations`, `core.projects`, `core.tasks` (`uq_tasks_task_project`) y `core.users`. Necesita `core` migrado al menos hasta `fa471edb70f1`. Por tanto, cambiar o eliminar esas restricciones únicas o columnas en `core` afecta a rag-api.
+**rag-api** (implementado; `docs/rag/entities-plan.md`) es dueño del schema `rag` de la misma base de datos y depende de `core` de tres formas:
+
+1. **FKs reales** desde `rag` (todas declaradas en `apps/backend/rag-api/app/core/external_tables.py`, que no forman parte de sus migraciones):
+
+   | Destino en `core` | Restricción de destino | Desde `rag` | ON DELETE |
+   |---|---|---|---|
+   | `organizations (organization_id)` | PK | todas las tablas salvo `sync_cursors` | RESTRICT |
+   | `users (user_id)` | PK | auditoría, `requested_by` (RESTRICT); `bug_resolution_feedback.user_id` | RESTRICT / CASCADE |
+   | `projects (project_id, organization_id)` | `uq_projects_project_organization` | `folders`, `documents`, `chunks`, `ingestion_jobs`; `project_plan_drafts` | CASCADE; SET NULL (`project_id`) |
+   | `tasks (task_id, project_id)` | `uq_tasks_task_project` | `documents`, `chunks`, `ingestion_jobs`, `bug_resolution_suggestions` | CASCADE |
+   | `comments (comment_id, organization_id)` | `uq_comments_comment_organization` | `chunks`, `ingestion_jobs` | CASCADE |
+
+2. **Lecturas directas** (solo lectura, sin pasar por la API): la autenticación de rag-api lee `users`, `memberships`, `projects` y `project_members` para aplicar las mismas reglas de acceso que domain-api, y el worker sondea `projects`, `tasks` + `bug_details`, `comments` y `task_events` por `updated_at` / `created_at` para mantener el índice. Por eso los `updated_at` deben actualizarse en cada cambio (ver [Convenciones](#convenciones)).
+3. **Endpoints internos** de domain-api (`app/modules/internal`, ocultos en OpenAPI, autenticados con la cabecera `X-Internal-Token` = `INTERNAL_API_TOKEN`): `GET /internal/ping`, `POST /internal/tasks/effort` (estimación, tiempo real con subtareas y categoría de estado), `POST /internal/bugs/snapshot`, `POST /internal/bugs/resolution-context` y `POST /internal/projects/structure`. Solo leen, y siempre filtran por la organización y los proyectos que envía rag-api.
+
+Consecuencias: cambiar o eliminar esas columnas o restricciones únicas, o las reglas de acceso de `memberships/dependencies.py` y `projects/dependencies.py` (que rag-api replica en `app/modules/auth/dependencies.py`), obliga a cambiar también rag-api.
+
+**Desde el front**, la creación de un proyecto a partir de un borrador de planificación de rag-api usa `POST /projects/from-plan` (módulo `planning` de domain-api): crea el proyecto, sus épicas y sus tareas (con estimación) en una sola transacción, con las mismas reglas que `POST /projects` y `POST /projects/{id}/tasks`; máximo 20 épicas y 150 tareas.
 
 ## Pendientes y observaciones
 
-- **`alembic_version`** está en `public`. Cuando exista rag-api, este usará `version_table_schema="rag"` para no chocar.
-- **`scripts/database/schema_db.sql`** y los **diagramas relacionales de `docs/design/`** se mantienen a mano: hay que actualizarlos con cada migración, igual que este documento. Están al día con `f0885fb99347`.
-- **Entidades de rag-api** (`Document`, `DocumentChunk`…) no aparecen en el diagrama: son del schema `rag`, que aún no está implementado (ver `docs/rag/entities-plan.md`).
+- **`alembic_version`** de domain-api está en `public`; la de rag-api, en `rag.alembic_version`.
+- **`scripts/database/schema_db.sql`** y los **diagramas de `docs/design/`** se mantienen a mano: hay que actualizarlos con cada migración, igual que este documento. Están al día con `3f2dc72ed65e` (comprobado comparando columnas, restricciones e índices de una BD creada con el script y otra con las migraciones). `schema_db.sql` solo contiene `core`: el schema `rag` se crea con las migraciones de rag-api.
 - **Tareas que cambian de proyecto:** no está soportado. Las FKs compuestas `(task_id, project_id)` lo impedirían sin `ON UPDATE CASCADE`.
 - **Búsqueda de texto:** no hay índices de texto completo (`tsvector`) sobre tareas ni comentarios. Los listados buscan con `ILIKE '%…%'` (`contains()` en `app/core/listing.py`), que no usa índices B-tree; con volúmenes grandes hará falta `pg_trgm` o `tsvector`.
 
@@ -510,4 +541,4 @@ Al añadir o cambiar un modelo:
 1. Actualiza la fila en **Resumen**, la sección de la entidad, el diagrama **Modelo relacional** y los diagramas `docs/design/01-*` y `02-*` (también el de clases `03-*` si cambia una entidad).
 2. Si cambian FKs u `ondelete`, revisa **Comportamiento al borrar**.
 3. Añade la revisión a **Historial de migraciones** y cambia la migración head y la fecha de la cabecera.
-4. Si afecta a tablas que referencia rag-api, revisa **Dependencias externas**.
+4. Si afecta a tablas, columnas o restricciones que usa rag-api, revisa **Dependencias externas** y el código de rag-api.

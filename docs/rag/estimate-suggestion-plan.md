@@ -1,6 +1,6 @@
 # Plan: sugerencia de estimación de una tarea
 
-> Estado: **aprobado, pendiente de implementar** · Depende de: [entities-plan.md](./entities-plan.md) (entidades, sincronización de tareas y vectores funcionando) y [rag-api-access-plan.md](./rag-api-access-plan.md) · Afecta a: `rag-api`, `domain-api`, `main-app`
+> Estado: **implementado** (ver [Estado de la implementación](#estado-de-la-implementación)) · Depende de: [entities-plan.md](./entities-plan.md) (entidades, sincronización de tareas y vectores funcionando) y [rag-api-access-plan.md](./rag-api-access-plan.md) · Afecta a: `rag-api`, `domain-api`, `main-app`
 
 ## Objetivo
 Cuando una persona rellena el campo "Estimación" de una tarea, un botón **"Sugerir"** le propone un valor basado en tareas parecidas ya terminadas y en las horas que realmente costaron.
@@ -108,6 +108,18 @@ Cuando una persona rellena el campo "Estimación" de una tarea, un botón **"Sug
 - **Calidad del parecido:** si comparar un borrador (`RETRIEVAL_QUERY`) con tareas indexadas como documento (`RETRIEVAL_DOCUMENT`) da malos resultados, se añaden vectores `SEMANTIC_SIMILARITY` para las tareas con otro `embedding_model` (p. ej. `gemini-embedding-001@768:similarity`). El esquema ya lo permite (`uq (chunk_id, embedding_model)`).
 - **Coste:** una llamada de embeddings por clic. Mitigado con la caché por `content_hash`.
 - **Tareas muy distintas en tamaño:** la mediana ponderada amortigua valores extremos, pero tareas con muchas subtareas pueden inflar el rango. Se puede revisar más adelante si hace falta separar por número de subtareas.
+
+## Estado de la implementación
+- **domain-api:** `POST /internal/tasks/effort` (`app/modules/internal/`), que reutiliza `logged_minutes_of` (tarea + subtareas) y devuelve también `project_key`. Tests en `tests/test_internal.py` (horas de subtareas, proyectos no pedidos y otra organización excluidos).
+- **rag-api:**
+  - `app/modules/search/service.py`: `vector_search` (filtro de permisos obligatorio; `hnsw.iterative_scan = relaxed_order` de pgvector 0.8 para que los filtros no recorten resultados) y `similar_tasks` (mejor fragmento por tarea, filtro por `task_type` del `metadata`).
+  - `app/modules/estimates/`: `calculator.py` (mediana y cuartiles ponderados, redondeo a 30 min, confianza: alta con ≥5 referencias y parecido medio ≥0,8, media con ≥3 y ≥0,7), `effort.py` (cliente de `/internal/tasks/effort`, sustituible en tests), `service.py` (`suggest_estimates`, por lotes: ya sirve para la planificación) y `router.py`.
+  - El borrador se escribe con las mismas funciones que las tareas indexadas (`task_header` / `task_body` de `renderers.py`) y se convierte en vector con `RETRIEVAL_QUERY` (`embed_queries`, un lote para varios borradores).
+  - Umbral de parecido por defecto **0,65** (`ESTIMATE_MIN_SIMILARITY`), elegido a partir de las similitudes observadas con Gemini (0,7–0,76 para textos relacionados, 0,55–0,6 para no relacionados).
+  - Errores de Gemini o de domain-api → **503**.
+  - Tests en `tests/test_estimates.py` (cálculo, filtros de referencias, propia tarea excluida, bugs solo con bugs, admin con todos los proyectos pero más peso al mismo proyecto, permisos, 503, validación).
+- **main-app:** `src/services/estimates/`, `src/hooks/queries/estimates/use-estimate-suggestion.ts` y `src/pages/tasks/estimate-suggestion-button.tsx` (popover con sugerencia, rango, confianza y referencias «estimado → real» enlazadas), en `task-form-sheet.tsx` y en el detalle (`task-detail-page.tsx`, solo si la tarea es editable). La petición se corta a los 10 s.
+- **Prueba real:** con domain-api y rag-api arrancados, la sugerencia recorre todo el camino (rag-api → Gemini → índice → `/internal/tasks/effort`). Con los datos de desarrollo responde `not_enough_references` porque aún no hay tareas terminadas con horas registradas.
 
 ## Orden de implementación
 Después de [entities-plan.md](./entities-plan.md) (pasos 1–13) y de [rag-api-access-plan.md](./rag-api-access-plan.md):

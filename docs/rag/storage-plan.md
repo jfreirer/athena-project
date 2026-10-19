@@ -1,6 +1,6 @@
 # Plan: almacenamiento de documentos
 
-> Estado: **aprobado, pendiente de implementar** · Servicio: `rag-api` · Depende de: [entities-plan.md](./entities-plan.md) y [rag-api-access-plan.md](./rag-api-access-plan.md)
+> Estado: **implementado** (Garage, `StorageBackend`, endpoints de documentos y carpetas, recolector programado en el worker) · Servicio: `rag-api` · Depende de: [entities-plan.md](./entities-plan.md) y [rag-api-access-plan.md](./rag-api-access-plan.md)
 
 ## Objetivo
 Guardar físicamente los ficheros de los documentos subidos (por organización, proyecto o tarea) en un almacenamiento de objetos compatible con S3, con la base de datos guardando solo su referencia (`rag.document_versions.storage_key`).
@@ -39,13 +39,7 @@ class StorageBackend(Protocol):
   - volúmenes `../../data/docker-garage/meta` y `../../data/docker-garage/data`, siguiendo el patrón de Postgres;
   - fichero de configuración montado desde `infra/docker/garage/garage.toml`.
 - `garage/garage.toml`: un solo nodo (`replication_factor = 1`), `s3_region = "garage"`, `rpc_secret` y `admin_token` **solo para desarrollo**.
-- `garage/init.sh` (idempotente): Garage no crea nada al arrancar, así que el script:
-  1. asigna la capacidad al nodo y aplica el *layout*;
-  2. crea el bucket `athena-documents`;
-  3. crea la clave `athena-dev` y le da permiso de lectura y escritura sobre el bucket;
-  4. imprime `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY` para copiarlos al `.env` de `rag-api`.
-  
-  Los comandos exactos de la CLI (`garage layout`, `garage bucket`, `garage key`) se comprueban contra la documentación de la versión elegida.
+- ~~`garage/init.sh`~~: **no hace falta**. Desde Garage v2.3 el servidor se arranca con `--single-node --default-bucket`, que configura el nodo y crea la clave y el bucket a partir de `GARAGE_DEFAULT_ACCESS_KEY`, `GARAGE_DEFAULT_SECRET_KEY` y `GARAGE_DEFAULT_BUCKET` (valores de desarrollo fijos en `docker-compose.yml`, copiados en `.env.example` de rag-api). Reiniciar el contenedor no los duplica.
 - `data/docker-garage/` en `.gitignore` (como `data/docker-postgres`).
 - Documentar el arranque en `apps/backend/rag-api/README.md`.
 
@@ -111,8 +105,44 @@ El worker de ingesta lee el fichero con `StorageBackend.open(storage_key)`; nunc
 - **Ficheros maliciosos**: no se ejecutan, solo se parsean, pero los parsers de PDF/DOCX pueden tener vulnerabilidades. Mantenerlos actualizados y valorar antivirus (ClamAV) más adelante.
 - **Coste de almacenamiento**: se conservan todas las versiones. Valorar más adelante una política de retención de versiones antiguas.
 
+## Estado de la implementación
+- **Docker:** servicio `athena-garage` (`dxflrs/garage:v2.4.1`) en `infra/docker/docker-compose.yml`, configuración en `infra/docker/garage/garage.toml` (secretos de desarrollo), datos en `data/docker-garage/` (ya ignorado por `.gitignore`).
+- **`app/core/storage/`:** `base.py` (protocolo `StorageBackend`, `StoredObject`, `ObjectNotFound`, `document_version_key`, `content_disposition`), `local.py` (`LocalStorage` con enlaces firmados HMAC), `s3.py` (`S3Storage` con `aioboto3`), `local_router.py` (`GET /storage/local/{key}`, solo con `STORAGE_BACKEND=local`) y `get_storage()` / dependencia `Storage`.
+- **Cambios respecto al plan:**
+  - `put` recibe un fichero (`BinaryIO`, p. ej. el `SpooledTemporaryFile` de FastAPI) en lugar de un iterador asíncrono; `list_keys` se llama `list_objects`.
+  - `S3Storage` desactiva los checksums nuevos de botocore salvo cuando la operación los exige (`when_required`), por compatibilidad con servicios S3 no AWS.
+  - La clave de firma de `LocalStorage` se deriva del `JWT_SECRET_KEY` (nunca se usa el secreto directamente).
+  - Variables nuevas: `RAG_API_PUBLIC_URL` (enlaces del almacenamiento local) y `STORAGE_ALLOWED_MIME_TYPES` (con XLSX, PPTX y CSV además de los previstos).
+- **Endpoints** (`app/modules/documents/router.py`):
+
+  | Método y ruta | Permiso |
+  |---|---|
+  | `GET /documents` (filtros `scope`, `project_id`, `task_id`, `folder_id`, `root_only`, `search`; orden `title`/`created_at`/`updated_at`; paginado) | Lo visible para el usuario |
+  | `POST /documents` (multipart: `file`, `scope`, `project_id?`, `task_id?`, `folder_id?`, `title?`, `description?`) | Escritura en el alcance |
+  | `GET` / `PATCH` / `DELETE /documents/{id}` | Lectura / escritura |
+  | `GET /documents/{id}/versions`, `POST /documents/{id}/versions` (multipart `file`) | Lectura / escritura |
+  | `GET /documents/{id}/download`, `GET /documents/{id}/versions/{version_id}/download` (`307`, o JSON con `?redirect=false`) | Lectura |
+  | `GET /folders?project_id=`, `POST /folders`, `PATCH` / `DELETE /folders/{id}` | Lectura / escritura del contenedor |
+
+  Permisos (`app/modules/auth/access.py`, **confirmados como en la propuesta**): contenido de organización, lectura cualquier miembro y escritura admins; contenido de proyecto o tarea, lectura cualquier rol del proyecto y escritura miembros y admins del proyecto (y admins de organización). Sin lectura → 404; con lectura pero sin escritura → 403.
+- **Subida:**
+  - `app/modules/documents/files.py`: tamaño, SHA-256, UTF-8 y tipo real (`filetype`) en una sola lectura, en un hilo. Nombre limpiado (sin rutas). La extensión debe corresponder al tipo detectado; TXT/MD/CSV se aceptan si son UTF-8 sin bytes nulos.
+  - `app/core/upload_limit.py`: middleware que responde **413** antes de leer el cuerpo si `Content-Length` supera el límite (FastAPI lee el multipart completo antes del endpoint).
+  - Orden: filas → `flush` → subida al almacenamiento → `commit`; si el `commit` falla se borra el objeto.
+  - Los ids de documento y versión se generan en Python con `uuid.uuid7()` (Python 3.14) para construir la clave antes de insertar.
+  - Una versión nueva **cancela** los trabajos de ingesta pendientes de versiones anteriores del mismo documento. El documento se bloquea (`FOR UPDATE`) mientras se calcula el número de versión.
+  - El título por defecto es el nombre del fichero sin extensión.
+- **Carpetas:** nombre único por carpeta padre (409), no se puede mover una carpeta dentro de sí misma o de una subcarpeta (409), solo se borran vacías (409), y un documento solo puede ir a una carpeta de su mismo proyecto (o de la organización) (422).
+- **Frontend** (`main-app`):
+  - `src/services/documents/` y `src/hooks/queries/documents/`; componente reutilizable `src/pages/documents/documents-browser.tsx` (búsqueda, carpetas con ruta de navegación, subida con título/descripción/carpeta, nueva versión, historial de versiones con descarga, editar y mover, eliminar; estado de procesado con consulta cada 5 s mientras hay documentos en cola).
+  - Página **Documentación** (`/documents`, en el menú lateral) para los documentos de la organización; pestaña **Documentos** en cada proyecto y en el detalle de cada tarea (sin carpetas).
+  - Escritura: admins de organización para los de organización; miembros con permiso de edición del proyecto para los de proyecto y tarea.
+- **Recolector:** `app/modules/documents/maintenance.py` (`collect_orphans`), ejecutable con `uv run python -m app.modules.documents.maintenance`. Pendiente de programarlo en el worker.
+- **Tests:** `tests/test_documents.py` (38): subida y permisos, validación de tipos (ejecutable renombrado, extensión que no corresponde, no UTF-8, vacío, DOCX real), tamaño (en el servicio y en el middleware), versiones, visibilidad por proyecto y organización, filtros, descargas, borrado con sus ficheros, carpetas y recolector. Además se ha probado el flujo completo contra Garage (subir, descargar con URL prefirmada y borrar).
+- **Tests:** `tests/test_storage.py` ejecuta los mismos casos sobre disco local y sobre Garage (se omiten si Garage no está levantado): subir, leer por bloques, borrar (idempotente), listar por prefijo, URL prefirmada con nombre UTF-8, y enlaces locales manipulados o caducados (403).
+
 ## Orden de implementación
-1. `infra/docker`: Garage, `garage.toml`, `init.sh`, `.gitignore`.
-2. `rag-api`: dependencias, configuración y `StorageBackend` (`local` y `s3`), con tests.
-3. `rag-api`: endpoints de documentos (subida, versiones, descarga, borrado) — requieren las entidades de [entities-plan.md](./entities-plan.md) y la autenticación de [rag-api-access-plan.md](./rag-api-access-plan.md).
-4. `rag-api`: recolector de huérfanos en el worker.
+1. ~~`infra/docker`: Garage, `garage.toml`, `.gitignore`.~~ Hecho.
+2. ~~`rag-api`: dependencias, configuración y `StorageBackend` (`local` y `s3`), con tests.~~ Hecho.
+3. ~~`rag-api`: endpoints de documentos (subida, versiones, descarga, borrado) y carpetas.~~ Hecho.
+4. ~~`rag-api`: recolector de huérfanos en el worker.~~ Hecho (`app/worker.py`).

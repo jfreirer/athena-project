@@ -1,6 +1,6 @@
 # Plan: entidades del módulo RAG
 
-> Estado: **aprobado, pendiente de implementar** · Servicio: `apps/backend/rag-api` · Schema: `rag`
+> Estado: **pasos 1–13 implementados** (entidades, autenticación, almacenamiento, documentos, ingesta, sincronización con `core` y worker; ver [Estado de la implementación](#estado-de-la-implementación)); paso 14: diagramas hechos (`docs/design/07`–`12`), `schema_db.sql` pendiente · Servicio: `apps/backend/rag-api` · Schema: `rag`
 
 ## Objetivo
 Dar a un agente de IA, disponible en cualquier pantalla, acceso al conocimiento de cada organización para responder preguntas y ejecutar funciones agénticas. Ese conocimiento viene de dos fuentes:
@@ -52,14 +52,14 @@ No se usará Text-to-SQL sobre `core`: no hay RLS y una consulta generada podrí
 ### 1. `rag.folders`: Folder
 - `folder_id`, `organization_id`, `project_id?`, `parent_id?`, `name` VARCHAR(255), `created_by`, `updated_by`, timestamps
 - FK `(project_id, organization_id)` → `core.projects`, CASCADE
-- FK `(parent_id, organization_id)` → `rag.folders`, RESTRICT
+- FK `(parent_id, organization_id)` → `rag.folders`, **NO ACTION** (no RESTRICT: RESTRICT se comprueba en el acto y haría fallar el borrado en cascada del árbol entero al borrar el proyecto; NO ACTION se comprueba al final de la sentencia)
 - `uq (folder_id, organization_id)` (destino de otras FKs)
 - Índice único `(organization_id, project_id, parent_id, lower(name)) NULLS NOT DISTINCT`
-- `ck_folders_not_own_parent`: `parent_id <> folder_id`
+- `ck_folders_not_own_parent`: `parent_id <> folder_id`; `ck_folders_name`: longitud 1–255
 
 ### 2. `rag.documents`: Document
 - `document_id`, `organization_id`, `scope`, `project_id?`, `task_id?`, `folder_id?`, `title` VARCHAR(255), `description?` Text, `current_version_id?`, `indexed_version_id?`, `created_by`, `updated_by`, timestamps
-- `ck_documents_scope`:
+- `ck_documents_scope_references` (`ck_documents_scope` es el CHECK de valores del enum):
   - `organization`: `project_id` y `task_id` NULL
   - `project`: `project_id` NOT NULL y `task_id` NULL
   - `task`: `project_id` y `task_id` NOT NULL
@@ -67,7 +67,7 @@ No se usará Text-to-SQL sobre `core`: no hay RLS y una consulta generada podrí
 - FKs:
   - `(project_id, organization_id)` → `core.projects`, CASCADE
   - `(task_id, project_id)` → `core.tasks` (`uq_tasks_task_project`), CASCADE
-  - `(folder_id, organization_id)` → `rag.folders`, RESTRICT
+  - `(folder_id, organization_id)` → `rag.folders`, **NO ACTION** (mismo motivo que en las carpetas)
   - `(current_version_id, document_id)` y `(indexed_version_id, document_id)` → `rag.document_versions` (`use_alter`, porque las dos tablas se referencian entre sí)
 - `uq (document_id, organization_id)`
 - Índices: `(organization_id, scope)`, `(project_id)`, `(task_id)`, `(folder_id)`
@@ -86,9 +86,9 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - Referencias al origen (todas opcionales; el CHECK fija cuáles van rellenas):
   - `document_id?`, `document_version_id?`
   - `project_id?`, `task_id?`, `comment_id?`
-- `source_key` UUID: **columna generada** con el id del origen (`COALESCE(document_version_id, comment_id, task_id, project_id)` según `source_type`)
+- `source_key` UUID: **columna generada** (`CASE source_type …`) con el id del origen: `document_version_id`, `project_id`, `task_id` o `comment_id`. Admite NULL en BD para que una fila inválida falle por el CHECK de origen y no por NOT NULL
 - `chunk_index` (≥0), `content` Text, `token_count` (≥0), `content_hash` CHAR(64), `metadata` JSONB (página, encabezados, offsets, clave de tarea `ATH-123`, tipo de tarea…), `created_at`
-- `ck_chunks_source`, columnas obligatorias por origen:
+- `ck_chunks_source_references`, columnas obligatorias por origen:
   - `document`: `document_id` y `document_version_id`; `project_id`/`task_id` copiados del alcance del documento; `comment_id` NULL
   - `project`: `project_id`; sin `task_id`, `comment_id` ni documento
   - `task` y `task_history`: `project_id` y `task_id`; sin `comment_id` ni documento
@@ -115,7 +115,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - `ingestion_job_id`, `organization_id`, `source_type`, `kind` (`ingest|reembed|sync`)
 - Referencias al origen: `document_id?`, `document_version_id?`, `project_id?`, `task_id?`, `comment_id?`, más `source_key` generada (igual que en `rag.chunks`)
 - `status` (`pending|processing|succeeded|failed|cancelled`), `stage?` (`extracting|chunking|embedding`), `attempts` (≥0), `max_attempts` (por defecto 3), `run_after` (reintentos con espera creciente), `locked_at?`, `locked_by?`, `started_at?`, `finished_at?`, `last_error?` Text, `created_by?`, timestamps
-- `ck_ingestion_jobs_source`: mismo criterio que `ck_chunks_source`
+- `ck_ingestion_jobs_source_references`: mismo criterio que `ck_chunks_source_references`
 - FKs CASCADE equivalentes a las de `rag.chunks` (si el origen se borra, sus trabajos desaparecen)
 - `ck_ingestion_jobs_attempts`: `attempts <= max_attempts`
 - Índice parcial único `(source_type, source_key, kind) WHERE status IN ('pending','processing')`: solo un trabajo activo por origen
@@ -168,6 +168,40 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - [Planificación de un proyecto nuevo](./project-planning-plan.md): al crear un proyecto, un agente busca proyectos parecidos a partir de su descripción y propone épicas y tareas con estimaciones y referencias, que el usuario revisa antes de crearlas. Añade la entidad `rag.project_plan_drafts`.
 - [Propuestas de resolución de un bug](./bug-resolution-plan.md): en un bug sin resolver, un agente busca bugs parecidos ya resueltos y redacta propuestas de resolución con citas, que se guardan en `rag` y se pueden valorar. Las propuestas **no se publican como comentarios** del bug, para que nunca entren en el índice ni en el contexto de futuras propuestas. Añade campos de resolución en `core.bug_details` y las entidades `rag.bug_resolution_suggestions` y `rag.bug_resolution_feedback`.
 
+## Estado de la implementación
+**Fase 1 (pasos 1–9) implementada.** Diferencias con lo planificado y detalles añadidos:
+
+- **Código:** `app/core/{config,database,models,external_tables}.py`, `app/modules/documents/models.py`, `app/modules/indexing/models.py`, `app/models.py`, `alembic/` (migración `a134f587e17a_create_rag_schema`).
+- **domain-api:** migración `f4dfa08be1ff` (`uq_comments_comment_organization`). Su `alembic/env.py` ahora solo procesa el schema `core` (`include_name`), para que su autogenerate no intente borrar las tablas de `rag`.
+- **rag-api `alembic/env.py`:** crea el schema `rag` antes de la tabla de versiones (`rag.alembic_version`), solo refleja `rag`, ignora las tablas de `external_tables.py` y registra el tipo `vector` para comparar columnas.
+- **Nombres de CHECK:** `ck_documents_scope_references`, `ck_chunks_source_references` y `ck_ingestion_jobs_source_references` (los nombres `ck_<tabla>_scope` / `_source_type` son los CHECK de valores de los enums).
+- **NO ACTION en lugar de RESTRICT** en `fk_folders_parent_organization` y `fk_documents_folder_organization` (ver entidades 1 y 2).
+- **FK adicional** `(document_id, organization_id)` → `rag.documents` en `chunks` e `ingestion_jobs`, para que la BD garantice la organización también en fragmentos y trabajos de documentos.
+- **Restricciones añadidas:** `uq_document_versions_storage_key`, `ck_document_versions_checksum` (hex en minúsculas), `ck_documents_title`, `ck_folders_name`, `ck_chunks_content_hash`, `ck_chunks_token_count`, CHECK de valores de `source_type` en `chunk_embeddings`.
+- **`rag.sync_cursors`** se crea con una fila vacía por origen (`project`, `task`, `comment`, `task_history`).
+- **`chunks.metadata`** se mapea en Python como `metadata_` (`metadata` está reservado en SQLAlchemy).
+- **Arranque:** `rag-api` falla al arrancar si `EMBEDDING_DIMENSIONS` no coincide con la columna (768). `settings.embedding_model_id` da el valor de `embedding_model` (`gemini-embedding-001@768`).
+- **`langchain-google-genai` 4.4.0** admite `task_type`, `titles` y `output_dimensionality`: no hace falta llamar al SDK `google-genai` directamente.
+- **Tests** (`apps/backend/rag-api/tests/`, 40): migraciones (bajar/subir y `alembic check`), CHECKs de alcance y origen, unicidades, dimensión del vector, cascadas desde `core` (comentario, tarea, proyecto con árbol de carpetas), RESTRICT de la organización, aislamiento entre organizaciones y búsqueda k-NN filtrada con el índice HNSW.
+- **Pasos 10 y 11** (autenticación y almacenamiento): ver el estado en [rag-api-access-plan.md](./rag-api-access-plan.md#estado-de-la-implementación) y [storage-plan.md](./storage-plan.md#estado-de-la-implementación). `GET /organizations` (sin autenticación) ya se ha eliminado.
+
+### Pasos 12–13: ingesta, sincronización y worker
+- **Código** (`app/modules/indexing/`):
+  - `extraction.py`: texto por tipo, en secciones con su origen. PDF con **pypdf** (por página, `{"page": n}`; descifra los PDF protegidos solo contra edición), DOCX con python-docx (secciones por encabezado, con tablas), XLSX con openpyxl (por hoja), PPTX con python-pptx (por diapositiva, con tablas y notas), TXT/MD/CSV. Quita caracteres NUL (Postgres no los admite).
+  - `embeddings.py`: troceado con `langchain-text-splitters` (`RecursiveCharacterTextSplitter`, **~600 tokens con 80 de solapamiento**, tokens aproximados como 4 caracteres; los fragmentos no cruzan secciones) y `GeminiEmbedder` (`gemini-embedding-001`, 768 dimensiones, `RETRIEVAL_DOCUMENT` con título / `RETRIEVAL_QUERY`, **normalización L2**). `processing_config` de cada versión: tamaño y solapamiento, modelo, `task_type` y parser con su versión.
+  - `renderers.py`: plantillas de `core` (proyecto, tarea con datos de bug, comentario con su autor, historial). Cada fragmento repite la cabecera (`ATH-12 · bug · título`). El historial describe los eventos en castellano (máx. 200 más recientes).
+  - `jobs.py`: cola (`claim_jobs` con `SKIP LOCKED`, `fail_job` con espera `30 s × 2^(intento-1)`, `recover_expired_leases` con lease de 15 min, `enqueue_sync_jobs` con `ON CONFLICT DO NOTHING` sobre el índice parcial de trabajos activos).
+  - `store.py`: sustitución de los fragmentos y vectores de una fuente en una transacción; `indexed_hashes` para saber si hay que volver a generar vectores.
+  - `ingest.py`: ingesta de una versión (cancela el trabajo si ya no es la versión actual; bloquea el documento en la transacción final; sin texto extraíble o fichero ilegible → `failed` sin reintentos; error de Gemini → reintento).
+  - `sync.py`: polling con paginación por `(timestamp, id)` y ventana de solapamiento; las tareas usan `GREATEST(tasks.updated_at, bug_details.updated_at)` y el historial los `created_at` de `task_events`. Procesa los trabajos en lotes: un único `batchEmbedContents` por lote y solo para los textos que han cambiado.
+  - `app/worker.py`: `uv run python -m app.worker` (`--once`, `--backfill`). Cada pasada: recupera leases caducados, hace polling cada `SYNC_INTERVAL_SECONDS`, procesa hasta 2 documentos y 50 trabajos de sincronización, y ejecuta el recolector cada `STORAGE_GC_INTERVAL_HOURS`. Se pueden ejecutar varios a la vez.
+- **Diferencias con lo planificado:** no hace falta `tiktoken` (tokens aproximados); el título de los fragmentos de tareas, comentarios e historial es `ATH-12 · título` y el de proyectos su nombre; si un trabajo está en curso cuando llega otro cambio de la misma fuente, el nuevo no se encola y lo recoge la siguiente pasada gracias a la ventana de solapamiento.
+- **Tests:** `tests/test_extraction.py` (formatos y troceado) y `tests/test_indexing.py` (ingesta, nueva versión, versión desfasada, sin texto, reintentos y fallo definitivo, leases, concurrencia de workers, indexado de `core`, cambios que no generan vectores, datos de bug, borrados, cursores y backfill, paginación, duplicados, worker completo). Usan un generador de vectores falso: **los tests nunca llaman a Gemini**.
+- **Prueba real** sobre la BD de desarrollo: 23 fragmentos de `core` indexados con una sola petición a Gemini; las pasadas siguientes no generan vectores. Un PDF en Garage se indexó en 3 fragmentos y las preguntas en castellano encontraron el párrafo correcto del documento en inglés (similitud 0,73–0,76 frente a 0,57–0,61); «login page shows nothing» devolvió el bug ATH-8 y sus comentarios.
+
+### Búsqueda
+- `POST /search` (`app/modules/search/`): `query`, `source_types?`, `project_id?` (404 si no es visible), `task_id?`, `document_id?`, `limit` (1–50, por defecto 10) y `min_similarity?`. Devuelve los fragmentos más parecidos con su similitud, contenido, `metadata`, proyecto (`key`, `name`), clave de la tarea y título del documento. Siempre filtrado por organización, modelo de embeddings actual y proyectos visibles (más el contenido de organización). Gemini caído → 503. Tests en `tests/test_search.py`.
+
 ## Pasos de implementación (`apps/backend/rag-api`, salvo que se indique)
 1. `pyproject.toml`:
    - Añadir `asyncpg` y `pgvector` como dependencias directas, y `pytest`, `pytest-asyncio` y `httpx` como dependencias de desarrollo.
@@ -190,7 +224,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 11. Almacenamiento (Garage en Docker, `StorageBackend`, subida y descarga): ver [storage-plan.md](./storage-plan.md).
 12. Plantillas de texto por tipo de origen: `app/modules/indexing/renderers.py`.
 13. Worker de polling y de ingesta (fase posterior a las entidades).
-14. Opcional: añadir el schema `rag` a `scripts/database/schema_db.sql` y a los diagramas de `docs/design/` (relacional y arquitectura; `docs/er_diagram.drawio` ya no existe).
+14. Opcional: añadir el schema `rag` a `scripts/database/schema_db.sql` (pendiente) y a los diagramas de `docs/design/` (hecho: relacional `07`/`08`, clases `09`, arquitectura `04`/`10`, secuencia `11` y flujo de indexación `12`; explicados en [`docs/design/diseno-tecnico.md`](../design/diseno-tecnico.md)).
 
 ## Verificación
 - `uv run alembic upgrade head`, luego `downgrade base` y otra vez `upgrade head`, contra la BD de Docker (`infra/docker/docker-compose.yml`).
@@ -207,7 +241,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - **`updated_at` solo lo actualiza el ORM** (`onupdate=func.now()`). Un `UPDATE` con SQL directo o un script de datos no lo cambia y ese registro no se reindexaría. Opciones: trigger `set_updated_at` en `core` (desde las migraciones de domain-api) o un reindexado completo periódico.
 - **Tareas que cambian de proyecto:** la FK `(task_id, project_id)` lo bloquearía. Si se permite, habrá que usar `ON UPDATE CASCADE` y sincronizar las columnas copiadas en fragmentos, vectores y trabajos.
 - **Coste de la carga inicial:** estimar cuántas tareas y comentarios hay por organización antes de activarla.
-- **Autenticación en rag-api:** resuelta en [rag-api-access-plan.md](./rag-api-access-plan.md). Mientras no esté implementada, `rag-api` no debe exponer endpoints públicos (hoy expone `GET /organizations` sin autenticación; se elimina).
+- **Autenticación en rag-api:** implementada ([rag-api-access-plan.md](./rag-api-access-plan.md)). Todo endpoint público nuevo debe usar sus dependencias.
 - **Privacidad de Gemini:** el despliegue debe usar la Gemini API con plan de pago; con el gratuito, Google puede usar los datos enviados.
 - **Cuotas de Gemini:** la carga inicial puede chocar con los límites de peticiones por minuto. El tamaño de lote y los reintentos deben poder ajustarse sin desplegar código.
 - **Cambio de modelo o dimensión:** obliga a regenerar todos los vectores (trabajos `reembed`). Si la dimensión cambia, además hace falta una migración de la columna.

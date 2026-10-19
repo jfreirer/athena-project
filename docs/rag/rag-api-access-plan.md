@@ -1,6 +1,6 @@
 # Plan: autenticación de rag-api y comunicación entre servicios
 
-> Estado: **aprobado, pendiente de implementar** · Afecta a: `rag-api`, `domain-api`, `main-app` · Requisito previo de: [storage-plan.md](./storage-plan.md), [estimate-suggestion-plan.md](./estimate-suggestion-plan.md), [project-planning-plan.md](./project-planning-plan.md), [bug-resolution-plan.md](./bug-resolution-plan.md)
+> Estado: **implementado** (ver [Estado de la implementación](#estado-de-la-implementación)) · Afecta a: `rag-api`, `domain-api`, `main-app` · Requisito previo de: [storage-plan.md](./storage-plan.md), [estimate-suggestion-plan.md](./estimate-suggestion-plan.md), [project-planning-plan.md](./project-planning-plan.md), [bug-resolution-plan.md](./bug-resolution-plan.md)
 
 ## Objetivo
 Que el frontend llame **directamente a `rag-api`** para todas las funcionalidades de documentos e IA, con la misma autenticación y las mismas reglas de permisos que `domain-api`, y fijar en qué sentido se comunican los dos servicios.
@@ -44,7 +44,7 @@ La búsqueda de tareas parecidas deja de ser un endpoint HTTP (`/internal/simila
 | Funcionalidad | Permiso |
 |---|---|
 | Ver y buscar documentos | Heredado del alcance: organización → cualquier miembro; proyecto o tarea → `ProjectViewer` |
-| Subir, versionar, mover y borrar documentos; gestionar carpetas | Organización → `AdminTenant`; proyecto o tarea → `ProjectContributor` (**propuesta, a confirmar**) |
+| Subir, versionar, mover y borrar documentos; gestionar carpetas | Organización → `AdminTenant`; proyecto o tarea → `ProjectContributor` (implementado en `app/modules/auth/access.py`) |
 | Sugerencia de estimación | `ProjectContributor` del proyecto de la tarea |
 | Planificación de proyecto | `AdminTenant` (los mismos que pueden crear proyectos) |
 | Propuestas de resolución de bugs | Pedir: `ProjectContributor` del proyecto del bug. Consultar el historial y valorar: `ProjectViewer` |
@@ -86,6 +86,17 @@ Las reglas quedan duplicadas en dos servicios. Para evitar que se separen:
 - **Reglas de permisos duplicadas**: mitigado con tests de paridad. Si en el futuro cambian a menudo, valorar un endpoint interno de `domain-api` que resuelva los permisos (a costa de una llamada más por petición).
 - **Secreto JWT compartido**: cualquiera de los dos servicios puede emitir tokens. Aceptable porque ambos son de confianza; si se separan en el futuro, pasar a firma asimétrica (RS256/EdDSA) con la clave privada solo en `domain-api`.
 - **Acoplamiento al esquema de `core`**: `rag-api` lee tablas de `core`. Un cambio en esas columnas puede romper `rag-api`. Mitigado con `external_tables.py` como único punto de declaración y tests que se ejecutan contra la BD migrada.
+
+## Estado de la implementación
+- **rag-api:**
+  - `app/main.py`: eliminadas `GET /organizations` (sin autenticación) y `GET /config`; solo queda `GET /health`.
+  - `app/core/security.py` (`decode_jwt`), `app/core/dependencies.py` (`DBSession`).
+  - `app/modules/auth/`: `roles.py` (copia de los roles y niveles de domain-api), `repository.py` (lecturas de `core`) y `dependencies.py` (`CurrentUser`, `CurrentTenant`, `AdminTenant`, `ProjectViewer`, `ProjectContributor`, `ProjectAdmin`, `accessible_project_ids` y la dependencia `AccessibleProjectIds`). `ProjectContext` guarda `project_id` (no la fila del proyecto).
+  - `app/core/domain_api_client.py`: `DomainApiClient` (async, `X-Internal-Token`, un reintento ante errores de red; `DomainApiUnavailable` para red/timeout/5xx y `DomainApiError` para 4xx).
+  - Tests: `tests/test_auth.py` (paridad de permisos con domain-api: tokens, usuario deshabilitado, cabecera de organización, superadmin, roles de proyecto, proyectos accesibles) y `tests/test_domain_api_client.py`.
+- **domain-api:** `internal_api_token` opcional (sin él se rechaza toda petición interna); `app/modules/internal/` con `require_internal_service` y el router `/internal` (fuera de OpenAPI) con `GET /internal/ping`; tests en `tests/test_internal.py`; comentario de paridad en las dependencias de permisos.
+- **main-app:** `src/lib/http/clients/rag-api.client.ts` y `VITE_RAG_API_URL` (`.env`, `.env.example`, `vite-env.d.ts`). Aún no lo usa ninguna pantalla.
+- **Configuración:** `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `DOMAIN_API_URL`, `INTERNAL_API_TOKEN` y `DOMAIN_API_TIMEOUT_SECONDS` en `rag-api`; `INTERNAL_API_TOKEN` en domain-api. Los `.env` locales de ambos servicios ya tienen los mismos valores.
 
 ## Orden de implementación
 Después de los pasos 1–4 de [entities-plan.md](./entities-plan.md) y antes de cualquier endpoint público de `rag-api`:
