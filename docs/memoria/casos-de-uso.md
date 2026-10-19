@@ -70,14 +70,14 @@ Se describen aquí porque su flujo es evidente y una ficha no aportaría informa
 
 ### 4.3 Plataforma
 
-- **UC-04 Gestionar organizaciones.** El superadministrador crea organizaciones (con nombre y, opcionalmente, un dominio único) y elimina las que están vacías. No se editan desde esta pantalla: ver I-03 en el [anexo](./anexo-incidencias.md). Pantalla: **PANT-11**.
+- **UC-04 Gestionar organizaciones.** El superadministrador lista, crea, edita y elimina organizaciones de la plataforma. Al crear o editar define nombre y, opcionalmente, un dominio único. La eliminación solo está disponible para organizaciones vacías. Pantallas: **PANT-11** (listado), **PANT-37** (crear), **PANT-38** (editar), **PANT-39** (eliminar).
 
 ## 5. Exclusiones
 
 | Elemento | Motivo |
 |---|---|
 | Dashboard de inicio | Hoy es un marcador de posición sin contenido. Se mencionará como trabajo futuro. |
-| Configuración de la organización como pantalla propia | La entrada del menú aparece deshabilitada con la etiqueta «Próximamente». Se recoge en el [anexo](./anexo-incidencias.md) (I-03). |
+| Configuración de la organización como pantalla propia | No existe aún una pantalla funcional propia para la configuración general de la organización. Se recoge en el [anexo](./anexo-incidencias.md) (I-03). |
 | Creación del superadministrador | Se hace por línea de comandos en el servidor, no desde la interfaz. Es una tarea de administración técnica. |
 | Desactivación y borrado de cuentas de usuario | No existen en la aplicación. Se recoge en el [anexo](./anexo-incidencias.md) (I-08). |
 | Indexación y sincronización de la documentación | Son procesos internos. El usuario solo ve los estados «En cola» y «Procesando». |

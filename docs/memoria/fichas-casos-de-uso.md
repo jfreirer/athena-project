@@ -25,6 +25,9 @@
 | [F-11](#f-11-buscar-en-la-documentacion-propuesto) | Buscar en la documentación (UC-21) · **propuesto** | PANT-35 |
 | [F-12](#f-12-conversar-con-el-asistente-planificado) | Conversar con el asistente sobre la documentación (UC-22) · **planificado** | PANT-36 |
 
+**Referencia adicional (caso breve sin ficha):**
+- **UC-04 Gestionar organizaciones** (descrito como caso breve en `casos-de-uso.md`) se apoya en **PANT-11** (listado), **PANT-37** (crear), **PANT-38** (editar) y **PANT-39** (eliminar).
+
 ---
 
 ## F-01 Gestionar mi perfil

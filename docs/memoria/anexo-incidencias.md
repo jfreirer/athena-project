@@ -1,6 +1,6 @@
 # Anexo: incidencias y limitaciones detectadas
 
-> Capítulo de la memoria del TFG · Actualizado: 2026-10-19
+> Capítulo de la memoria del TFG · Actualizado: 2026-10-20
 > Documentos relacionados: [casos de uso](./casos-de-uso.md) · [fichas](./fichas-casos-de-uso.md) · [alcance y objetivos](./alcance-y-objetivos.md)
 
 ## 1. Propósito
@@ -15,7 +15,7 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 |---|---|---|---|
 | I-01 | El último administrador de una organización puede intentar salir o quitar permisos, y la operación falla con un mensaje genérico | Bajo | F-02 |
 | I-02 | Un usuario con cuenta desactivada ve el mensaje de contraseña incorrecta | Medio | UC-01 |
-| I-03 | La configuración de la organización está deshabilitada («Próximamente») y no se puede editar su nombre ni su dominio | Medio | UC-04 |
+| I-03 | No existe pantalla funcional de configuración de la organización; editar nombre y dominio queda restringido a superadministración | Medio | UC-04 |
 | I-04 | Cerrar un bug desde la lista de subtareas no pide cómo se resolvió | Medio | F-07 |
 | I-05 | Las carpetas de documentos no se pueden mover desde la interfaz | Bajo | F-10 |
 | I-06 | Un miembro de proyecto no puede salir del proyecto por sí mismo | Bajo | F-02 |
@@ -45,8 +45,8 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 
 ### I-03 Configuración de la organización
 
-- **Dónde:** barra lateral (entrada **Configuración**).
-- **Comportamiento actual:** la entrada aparece para los administradores de organización, pero deshabilitada, con la etiqueta «Próximamente». No hay pantalla para editar el nombre ni el dominio de la organización. Solo el superadministrador puede editarlos, desde la pantalla de organizaciones (PANT-11). La interfaz no ofrece ningún otro modo de cambiarlos, aunque el servidor sí lo permite a los administradores de la organización.
+- **Dónde:** barra lateral (entrada **Configuración**) y gestión de **Organizaciones** (PANT-11, PANT-37, PANT-38, PANT-39).
+- **Comportamiento actual:** la navegación muestra la entrada **Configuración**, pero no existe una pantalla funcional propia para editar los datos generales de la organización. El nombre y el dominio se editan desde **Organizaciones** y quedan en manos del superadministrador.
 - **Comportamiento esperable:** que el administrador de la organización pueda editar sus datos, o que la entrada no aparezca.
 - **Impacto:** medio. Un administrador no puede corregir el nombre o el dominio de su propia organización.
 

@@ -41,8 +41,11 @@
 | PANT-34 | Nueva carpeta | `/documents` | UC-20 | F-10 | Implementado | [`PANT-34.drawio`](./PANT-34.drawio) · [`PANT-34.png`](./PANT-34.png) |
 | PANT-35 | Buscar en documentación | `(propuesta sin ruta)` | UC-21 | F-11 | Propuesto | [`PANT-35.drawio`](./PANT-35.drawio) · [`PANT-35.png`](./PANT-35.png) |
 | PANT-36 | Asistente conversacional | `(planificado sin ruta)` | UC-22 | F-12 | Planificado | [`PANT-36.drawio`](./PANT-36.drawio) · [`PANT-36.png`](./PANT-36.png) |
+| PANT-37 | Nueva organización (plataforma) | `/admin/organizations` | UC-04 | Breve | Implementado | [`PANT-37.drawio`](./PANT-37.drawio) · [`PANT-37.png`](./PANT-37.png) |
+| PANT-38 | Editar organización (plataforma) | `/admin/organizations` | UC-04 | Breve | Implementado | [`PANT-38.drawio`](./PANT-38.drawio) · [`PANT-38.png`](./PANT-38.png) |
+| PANT-39 | Eliminar organización (plataforma) | `/admin/organizations` | UC-04 | Breve | Implementado | [`PANT-39.drawio`](./PANT-39.drawio) · [`PANT-39.png`](./PANT-39.png) |
 
 ## Nota de alcance
 
-- El conjunto final incluye **36 pantallas** (PANT-01 a PANT-36).
+- El conjunto final incluye **39 pantallas** (PANT-01 a PANT-39).
 - `PANT-35` y `PANT-36` son propuestas de diseño para funcionalidades no implementadas.
