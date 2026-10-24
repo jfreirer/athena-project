@@ -30,8 +30,8 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 | OE7 | Sugerir estimaciones a partir de tareas parecidas ya terminadas | La sugerencia muestra en qué tareas se basa para que el usuario la pueda valorar |
 | OE8 | Proponer cómo resolver un bug a partir de bugs parecidos resueltos antes | La propuesta cita los bugs en los que se basa y el usuario puede valorarla |
 | OE9 | Planificar un proyecto nuevo a partir de su descripción, usando proyectos anteriores como referencia | El usuario revisa y edita el plan antes de crear el proyecto |
-| OE10 | Permitir la búsqueda por similitud en la documentación de la organización | *Propuesto*: no hay interfaz en la versión actual (ver apartado 5) |
-| OE11 | Ofrecer un asistente conversacional que responda con la documentación de la organización | *Planificado*: no implementado (ver apartado 5) |
+| OE10 | Permitir la búsqueda por similitud en la documentación de la organización | Implementado en la versión descrita (caso de uso UC-21 y ficha F-11) |
+| OE11 | Ofrecer un asistente conversacional que responda con la documentación de la organización | Implementado en la versión descrita (caso de uso UC-22 y ficha F-12) |
 
 ## 4. Alcance
 
@@ -55,16 +55,16 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 - **Mantenimiento técnico del sistema** (copias de seguridad, despliegue, monitorización). Son decisiones de infraestructura y no casos de uso.
 - **Procesos internos de indexación y sincronización** de la documentación. El usuario los percibe solo como un estado («en cola», «procesando»), que sí se describe.
 
-### 4.3 Funcionalidades propuestas y planificadas
+### 4.3 Funcionalidades de búsqueda y asistente
 
-Se incluyen en la memoria para que el alcance quede completo, pero **no están implementadas** en la versión que se describe:
+En la versión descrita, ambas funcionalidades forman parte del alcance implementado:
 
 | Funcionalidad | Estado | Tratamiento en la memoria |
 |---|---|---|
-| Búsqueda por similitud en la documentación de la organización | **Propuesta**. El motor de búsqueda existe en el servidor, pero no hay pantalla que lo use | Caso de uso y pantalla marcados como *propuesta* |
-| Asistente conversacional sobre la documentación | **Planificada**. No hay código de conversación | Caso de uso y pantalla marcados como *planificado* |
+| Búsqueda por similitud en la documentación de la organización | **Implementada** | Caso de uso UC-21, ficha F-11 y pantalla PANT-35 |
+| Asistente conversacional sobre la documentación | **Implementada** | Caso de uso UC-22, ficha F-12 y pantalla PANT-36 |
 
-Las pantallas de estas dos funcionalidades son bocetos de diseño. No describen comportamiento actual.
+Las pantallas de estas dos funcionalidades se incluyen como referencia visual de la interacción descrita en sus fichas.
 
 ## 5. Actores
 
@@ -84,7 +84,7 @@ Las relaciones de herencia entre actores (un administrador puede todo lo que pue
 - **Entorno de uso:** navegador web moderno.
 - **Idioma:** la interfaz está en español.
 - **Dependencia externa:** las funciones de inteligencia artificial requieren un proveedor de modelos en la nube. Si no está disponible, el resto de la aplicación sigue funcionando y las funciones de IA muestran un mensaje.
-- **Ámbito académico:** el alcance se ha acotado para que la aplicación esté completa y probada en el tiempo disponible. Las funcionalidades pendientes se documentan como trabajo futuro (apartado 4.3).
+- **Ámbito académico:** el alcance se ha acotado para que la aplicación esté completa y probada en el tiempo disponible. Las mejoras detectadas se documentan como trabajo futuro en el anexo de incidencias y en las conclusiones.
 
 ## 7. Metodología de la documentación de requisitos
 

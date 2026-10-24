@@ -22,8 +22,8 @@
 | [F-08](#f-08-proponer-resolucion-de-un-bug) | Proponer resolución de un bug (UC-14) | PANT-26, PANT-27 |
 | [F-09](#f-09-registrar-horas) | Registrar y gestionar horas (UC-17) | PANT-29 |
 | [F-10](#f-10-gestionar-documentos) | Gestionar documentos (UC-19) y carpetas (UC-20) | PANT-31 a PANT-34 |
-| [F-11](#f-11-buscar-en-la-documentacion-propuesto) | Buscar en la documentación (UC-21) · **propuesto** | PANT-35 |
-| [F-12](#f-12-conversar-con-el-asistente-planificado) | Conversar con el asistente sobre la documentación (UC-22) · **planificado** | PANT-36 |
+| [F-11](#f-11-buscar-en-la-documentacion) | Buscar en la documentación (UC-21) | PANT-35 |
+| [F-12](#f-12-conversar-con-el-asistente-sobre-la-documentacion) | Conversar con el asistente sobre la documentación (UC-22) | PANT-36 |
 
 **Referencia adicional (caso breve sin ficha):**
 - **UC-04 Gestionar organizaciones** (descrito como caso breve en `casos-de-uso.md`) se apoya en **PANT-11** (listado), **PANT-37** (crear), **PANT-38** (editar) y **PANT-39** (eliminar).
@@ -309,7 +309,7 @@
 ## F-06 Gestionar tareas
 
 **Caso de uso:** UC-11 · **Actor:** miembro de proyecto (y administrador de proyecto).
-**Variante:** UC-15 Sugerir estimación (extiende este caso de uso).
+**Variante:** UC-15 Sugerir estimación.
 
 **Objetivo:** registrar el trabajo del proyecto como épicas, tareas, bugs y subtareas, con sus datos, y mantenerlo actualizado.
 
@@ -508,7 +508,7 @@
 **Postcondiciones**
 - El documento aparece en su carpeta, con su estado de procesamiento.
 - Cada nueva versión sustituye a la anterior en la vista principal y conserva el historial de versiones.
-- Un documento procesado correctamente pasa a estar disponible para la búsqueda (F-11) y el asistente (F-12, planificado).
+- Un documento procesado correctamente pasa a estar disponible para la búsqueda (F-11) y el asistente (F-12).
 
 **Datos que introduce el usuario**
 
@@ -560,10 +560,10 @@
 
 ---
 
-## F-11 Buscar en la documentación (propuesto)
+## F-11 Buscar en la documentación
 
 **Caso de uso:** UC-21 · **Actor:** miembro de organización.
-**Estado:** **propuesto**. El motor de búsqueda existe en el servidor, pero la aplicación no tiene pantalla que lo use. Esta ficha describe el diseño propuesto, no el comportamiento actual.
+**Estado:** **implementado**.
 
 **Objetivo:** encontrar información relevante en la documentación, las tareas, los comentarios y el historial de la organización, aunque la consulta no use las mismas palabras.
 
@@ -575,7 +575,7 @@
 - La búsqueda no modifica ningún dato.
 - Cada resultado enlaza a su origen: documento, tarea o comentario.
 
-**Datos que introduce el usuario (propuesto)**
+**Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
@@ -584,24 +584,24 @@
 | PANT-35 | 3 | Proyecto | No | Limita la búsqueda a un proyecto. Por defecto, toda la organización. |
 | PANT-35 | 4 | Número de resultados | No | De 1 a 50. Por defecto, 10. |
 
-**Flujo principal (propuesto)**
+**Flujo principal**
 1. El usuario escribe una consulta (1) y elige, si quiere, un ámbito (2) y un proyecto (3).
 2. Pulsa **Buscar**. La aplicación muestra los resultados ordenados por parecido, con el fragmento encontrado, el porcentaje de parecido y el origen.
 3. Pulsa un resultado para abrir el documento, la tarea o el comentario.
 
-**Flujos alternativos (propuestos)**
+**Flujos alternativos**
 - **A1. Sin resultados:** se indica que no hay coincidencias y se sugiere ampliar el ámbito.
 - **A2. Consulta vacía:** el botón **Buscar** está desactivado.
 - **A3. Proyecto no visible para el usuario:** no aparece en la lista de proyectos.
 
-**Diferencia con la búsqueda actual:** la búsqueda de la pantalla de documentos (F-10) busca el texto escrito dentro del título y la descripción de los documentos. La búsqueda propuesta compara el significado de la consulta con el contenido, y también cubre tareas, comentarios e historial.
+**Diferencia con la búsqueda de F-10:** la búsqueda de la pantalla de documentos (F-10) busca el texto escrito dentro del título y la descripción de los documentos. La búsqueda de esta ficha compara el significado de la consulta con el contenido, y también cubre tareas, comentarios e historial.
 
 ---
 
-## F-12 Conversar con el asistente (planificado)
+## F-12 Conversar con el asistente sobre la documentación
 
 **Caso de uso:** UC-22 · **Actor:** miembro de organización.
-**Estado:** **planificado**. No está implementado. Esta ficha describe el comportamiento previsto.
+**Estado:** **implementado**.
 
 **Objetivo:** hacer preguntas en lenguaje natural sobre la documentación de la organización y recibir respuestas que citen sus fuentes.
 
@@ -613,20 +613,20 @@
 - La conversación queda en el historial del usuario.
 - Cada respuesta indica los documentos en que se basa.
 
-**Datos que introduce el usuario (planificado)**
+**Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
 | PANT-36 | 1 | Pregunta | Sí | Texto libre. |
 
-**Flujo principal (planificado)**
+**Flujo principal**
 1. El usuario abre el asistente (PANT-36) y escribe una pregunta (1).
 2. La aplicación responde con texto, con referencias a los documentos y fragmentos usados.
 3. El usuario puede hacer preguntas de seguimiento, que se responden en el contexto de la conversación.
 
-**Flujos alternativos (planificados)**
+**Flujos alternativos**
 - **A1. Respuesta sin base en la documentación:** el asistente lo indica en lugar de responder de memoria.
 - **A2. Servicio no disponible:** se muestra un aviso y el resto de la aplicación sigue funcionando.
 - **A3. Documento eliminado durante la conversación:** la referencia se marca como no disponible.
 
-**Nota:** el asistente conversacional no está en la versión descrita. Se incluye en la memoria como funcionalidad planificada y debe distinguirse de los comentarios entre personas, que sí existen.
+**Nota:** el asistente conversacional se distingue de los comentarios entre personas, que forman parte de la actividad habitual del proyecto.

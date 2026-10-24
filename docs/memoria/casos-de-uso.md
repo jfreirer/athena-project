@@ -9,7 +9,7 @@
 - Describe **lo que el usuario hace y ve**, no cómo lo resuelve el sistema. Las decisiones internas están en el [diseño técnico](../design/diseno-tecnico.md).
 - **Mantenimiento de entidades:** alta, baja, modificación y listado se agrupan en un solo caso de uso llamado «Gestionar…».
 - **Fichas:** solo tienen ficha los casos de uso complejos. Los equivalentes se remiten a la ficha de su grupo.
-- **Estado:** cada caso de uso indica si está **implementado**, **propuesto** (diseñado pero sin interfaz) o **planificado** (sin implementar).
+- **Estado:** todos los casos de uso de este capítulo están **implementados** en la versión descrita.
 
 ## 2. Actores
 
@@ -48,8 +48,8 @@ En el diagrama, cada actor hereda los casos de uso de su padre. Los casos de uso
 | UC-18 | Consultar el informe de horas | Visor de proyecto | Implementado | Breve (4.2) |
 | UC-19 | Gestionar documentos | Miembro de organización (lee los de la organización); administrador de organización (escribe los de la organización); visor (lee los del proyecto); miembro de proyecto (escribe los del proyecto) | Implementado | Ficha F-10 |
 | UC-20 | Gestionar carpetas de documentos | Igual que UC-19 | Implementado | Variante en F-10 |
-| UC-21 | Buscar en la documentación de la organización | Miembro de organización | **Propuesto** (sin interfaz) | Ficha F-11 |
-| UC-22 | Conversar con el asistente sobre la documentación | Miembro de organización | **Planificado** | Ficha F-12 |
+| UC-21 | Buscar en la documentación de la organización | Miembro de organización | Implementado | Ficha F-11 |
+| UC-22 | Conversar con el asistente sobre la documentación | Miembro de organización | Implementado | Ficha F-12 |
 
 Total: 22 casos de uso. Fichas completas: 12 (F-01 a F-12).
 
@@ -85,13 +85,10 @@ Se describen aquí porque su flujo es evidente y una ficha no aportaría informa
 
 ## 6. Relaciones entre casos de uso
 
-- **UC-15 Sugerir estimación** extiende a **UC-11 Gestionar tareas**: el usuario puede pedir una sugerencia mientras crea o edita una tarea.
-- **UC-10 Crear proyecto con planificación** extiende a **UC-07 Gestionar proyectos**: la planificación es una forma opcional de crear un proyecto.
-- **Cerrar un bug** extiende a **UC-12 Mover tareas**: al pasar un bug a un estado terminado se ofrece documentar su resolución.
 - **UC-08 Gestionar miembros del proyecto** y **UC-05 Gestionar miembros de la organización** comparten la misma interacción (buscar usuario, asignar rol, quitar), por eso la ficha F-02 cubre ambos.
 
 ## 7. Diagrama
 
 ![Diagrama de casos de uso](./casos-de-uso.png)
 
-*Diagrama de casos de uso. Fuente editable: [casos-de-uso.drawio](./casos-de-uso.drawio). Los casos de uso marcados como propuesto o planificado aparecen con borde discontinuo.*
+*Diagrama de casos de uso. Fuente editable: [casos-de-uso.drawio](./casos-de-uso.drawio).* 

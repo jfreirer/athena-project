@@ -22,7 +22,7 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 | I-07 | El panel de propuestas dice «Revísalas antes de aplicarlas», pero no hay forma de aplicarlas ni rechazarlas | Bajo | F-08 |
 | I-08 | No existen desactivación ni borrado de cuentas de usuario | Medio | Exclusiones, UC-05 |
 | I-09 | Concordancia incorrecta al eliminar un estado con una sola tarea | Cosmético | F-04 |
-| I-10 | La búsqueda de documentos solo compara el texto del título y la descripción | Medio | F-10, F-11 |
+| I-10 | La búsqueda de documentos de F-10 solo compara el texto del título y la descripción | Medio | F-10 |
 
 ---
 
@@ -96,7 +96,7 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 
 - **Dónde:** buscador de la lista de documentos (PANT-31).
 - **Comportamiento actual:** el buscador compara el texto escrito con el título y la descripción de los documentos, en todas las carpetas. No busca dentro del contenido del fichero, ni en tareas o comentarios.
-- **Comportamiento esperable:** que el buscador cubra el contenido de los documentos. Este comportamiento es el que pretende resolver la búsqueda propuesta (F-11).
+- **Comportamiento esperable:** que el buscador cubra el contenido de los documentos.
 - **Impacto:** medio. Un documento cuyo contenido es relevante pero cuyo título no lo menciona no aparece en los resultados.
 
 ---
