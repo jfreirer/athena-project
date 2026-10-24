@@ -1,6 +1,6 @@
 # Diseño técnico de Athena
 
-> Documento de apoyo para la memoria del TFG (parte técnica) · Actualizado: 2026-10-24
+> Documento de apoyo para la memoria del TFG (parte técnica) · Actualizado: 2026-10-25
 > Estado: **implementado** salvo funcionalidades marcadas como *parciales* o *pendientes* · Migraciones head: `core` = `3f2dc72ed65e` (domain-api) · `rag` = `3b7f5f2c9e11` (rag-api)
 
 Este documento reúne los diagramas de diseño de Athena y explica las decisiones que hay detrás, sobre todo las que no se deducen solo mirando los diagramas. Está pensado para trasladarse a la memoria; los apartados siguen el orden habitual de un capítulo de diseño: visión general, tecnologías, datos, clases, arquitectura, funciones de IA, API, pruebas, despliegue, alternativas y limitaciones.
@@ -13,7 +13,7 @@ Este documento reúne los diagramas de diseño de Athena y explica las decisione
 | [`docs/rag/entities-plan.md`](../rag/entities-plan.md) | Diseño y estado del schema `rag` (entidades, cola, sincronización) |
 | [`docs/rag/rag-api-access-plan.md`](../rag/rag-api-access-plan.md) | Autenticación de rag-api y comunicación entre servicios |
 | [`docs/rag/storage-plan.md`](../rag/storage-plan.md) | Almacenamiento de documentos (Garage / S3, disco) |
-| [`docs/rag/estimate-suggestion-plan.md`](../rag/estimate-suggestion-plan.md), [`bug-resolution-plan.md`](../rag/bug-resolution-plan.md), [`project-planning-plan.md`](../rag/project-planning-plan.md) | Diseño de cada función de IA |
+| [`docs/rag/assistant-plan.md`](../rag/assistant-plan.md), [`estimate-suggestion-plan.md`](../rag/estimate-suggestion-plan.md), [`bug-resolution-plan.md`](../rag/bug-resolution-plan.md), [`project-planning-plan.md`](../rag/project-planning-plan.md) | Diseño de cada función de IA |
 
 ---
 
@@ -167,7 +167,7 @@ No se usa Row Level Security de PostgreSQL: habría que fijar la organización e
 
 ![Detalle de las tablas de rag](img/08-relacional-rag-detalle-tablas.png)
 
-*Diagrama 8. Detalle de columnas de las tablas de documentos, indexación y colas de IA de `rag`; las tablas del asistente (`assistant_conversations`, `assistant_messages`) se detallan en el diagrama de clases (9) y en `docs/rag/entities-plan.md`.*
+*Diagrama 8. Detalle de columnas de las tablas de `rag`, incluyendo documentos, indexación, colas de IA y asistente (`assistant_conversations`, `assistant_messages`). Complementa el diagrama de clases (9) y [`docs/rag/assistant-plan.md`](../rag/assistant-plan.md).*
 
 | Tabla | Contenido |
 |---|---|
@@ -477,7 +477,7 @@ RETURNING ingestion_job_id
 |---|---|---|---|---|---|
 | Documentación | `/documents`, `/folders` | lectura / escritura según el alcance | síncrono (+ indexación en cola) | No | `folders`, `documents`, `document_versions` + fichero |
 | Búsqueda semántica | `POST /search` + pantalla `/search` | miembro de la organización | síncrono | No | — |
-| Asistente conversacional | `/assistant/conversations*` | miembro de la organización | síncrono | Sí | `assistant_conversations`, `assistant_messages` |
+| Asistente conversacional | `/assistant/conversations*` | miembro de la organización (solo sus propias conversaciones) | síncrono | Sí | `assistant_conversations`, `assistant_messages` |
 | Sugerencia de estimación | `POST /projects/{id}/estimate-suggestions` | `ProjectContributor` | síncrono | No | — |
 | Propuesta de resolución de bug | `/projects/{id}/tasks/{n}/resolution-suggestions` | `ProjectContributor` (pedir), `ProjectViewer` (ver, valorar) | cola + sondeo | Sí | `bug_resolution_suggestions`, `bug_resolution_feedback` |
 | Planificación de proyecto | `/project-plan-drafts` | admin de la organización (solo su autor) | cola + sondeo | Sí (estructura); las horas, sin LLM | `project_plan_drafts`; el proyecto se crea en domain-api |
@@ -542,23 +542,27 @@ Todos se configuran con variables de entorno (`apps/backend/rag-api/app/core/con
 | Parámetro | Valor por defecto |
 |---|---|
 | Modelo de vectores / dimensiones | `gemini-embedding-001` / 768 |
-| Modelo de generación | `gemini-3.8-flash` (temperatura 0,2, salida JSON) |
+| Modelo de generación | `gemini-3.8-flash` (temperatura 0,2; salida JSON en propuestas/planificación y chat libre en asistente) |
 | Troceado | 600 tokens, solape 80 |
 | Sincronización con `core` | cada 60 s, solape 5 min, lotes de 500 |
 | Cola | lease 15 min, 3 intentos, espera base 30 s |
 | Estimación | 20 candidatas, similitud ≥ 0,65, 3–8 referencias, ×1,25 mismo proyecto |
 | Propuestas de bug | similitud ≥ 0,65, 6 referencias, caché 24 h, 20 por usuario y hora |
 | Planificación | 4 proyectos de referencia (≥ 0,6), 10 épicas / 60 tareas, 10 borradores por hora, retención 30 días |
+| Asistente | modelo `gemini-3.8-flash`, 10 mensajes de historial, 6 referencias, similitud mínima 0,6 |
 | Documentos | 50 MB por fichero, URL de descarga válida 5 min, recolector cada 24 h |
 
 ### 6.8 Asistente conversacional
 
 1. El usuario crea una conversación (`POST /assistant/conversations`) o abre una existente (`GET /assistant/conversations` + `GET /assistant/conversations/{id}`).
 2. Envía una pregunta a `POST /assistant/conversations/{id}/messages`, con `query` y, opcionalmente, `project_id` para limitar el alcance.
-3. rag-api genera el embedding de la pregunta, recupera fragmentos visibles (`vector_search`) y construye el contexto.
-4. Se llama a Gemini (`LLM.chat`) con el historial reciente de la conversación y el contexto recuperado.
-5. Se guardan el mensaje del usuario y la respuesta del asistente, junto con las fuentes recuperadas y metadatos de tokens/modelo.
-6. La UI (`/assistant`) permite renombrar y borrar conversaciones, y regenerar la última respuesta repitiendo la última pregunta del usuario.
+3. Alcance efectivo: si la petición trae `project_id`, se usa para esa petición; si no, se usa `conversation.project_id` si existe. En ambos casos, además del proyecto visible, se incluye también contenido de organización (`project_id IS NULL`).
+4. rag-api genera el embedding de la pregunta, recupera fragmentos visibles (`vector_search`) y construye el contexto.
+5. Se llama a Gemini (`LLM.chat`) con el historial reciente de la conversación y el contexto recuperado.
+6. Se guardan el mensaje del usuario y la respuesta del asistente, junto con las fuentes recuperadas y metadatos de tokens/modelo.
+7. La UI (`/assistant`) permite renombrar y borrar conversaciones, paginarlas y regenerar la última respuesta repitiendo la última pregunta del usuario.
+
+Las conversaciones son privadas por usuario: aunque el permiso base sea miembro de la organización, `rag-api` siempre filtra por `(organization_id, requested_by)` y devuelve 404 para conversaciones ajenas.
 
 Limitaciones actuales: respuesta no streaming (sin SSE), citas no validadas de forma estricta y dependencia de prompt para indicar falta de contexto.
 
@@ -622,9 +626,9 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 | PUT | `/projects/{id}/tasks/{n}/resolution-suggestions/{sid}/feedback` | proyecto ≥ viewer | Valorar |
 | POST, GET | `/project-plan-drafts`, `/project-plan-drafts/{id}` | org admin (autor) | Pedir borrador → 202; borradores abiertos; detalle (sondeo) |
 | POST | `/project-plan-drafts/{id}/discard`, `/project-plan-drafts/{id}/applied` | org admin (autor) | Descartar; marcar como aplicado |
-| POST, GET | `/assistant/conversations`, `/assistant/conversations/{id}` | org | Crear, listar y abrir conversaciones del asistente |
-| PATCH, DELETE | `/assistant/conversations/{id}` | org | Renombrar y borrar conversación |
-| POST | `/assistant/conversations/{id}/messages` | org | Enviar pregunta y guardar respuesta con fuentes |
+| POST, GET | `/assistant/conversations`, `/assistant/conversations/{id}` | org (solo su autor) | Crear, listar y abrir conversaciones del asistente |
+| PATCH, DELETE | `/assistant/conversations/{id}` | org (solo su autor) | Renombrar y borrar conversación |
+| POST | `/assistant/conversations/{id}/messages` | org (solo su autor) | Enviar pregunta y guardar respuesta con fuentes |
 
 Lectura y escritura de documentos: los de organización los lee cualquier miembro y los escribe un admin; los de proyecto o tarea los lee quien tenga cualquier rol en el proyecto y los escribe un `member` o superior (un admin de la organización siempre puede). Sin permiso de lectura se responde 404.
 

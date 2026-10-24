@@ -85,7 +85,7 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 - `proposal` JSONB: planificación generada (épicas, tareas, estimaciones, referencias)
 - `applied_plan` JSONB?: planificación finalmente aplicada (para medir cuánto se edita la propuesta)
 - `project_id?`: proyecto creado al aplicar. FK `(project_id, organization_id)` → `core.projects` con `ON DELETE SET NULL (project_id)`
-- Trazabilidad: `llm_model` (p. ej. `gemini-2.5-flash`), `embedding_model`, `prompt_version`, `input_tokens?`, `output_tokens?`
+- Trazabilidad: `llm_model` (p. ej. `gemini-3.8-flash`), `embedding_model`, `prompt_version`, `input_tokens?`, `output_tokens?`
 - Cola: `attempts`, `max_attempts` (3), `run_after`, `locked_at?`, `locked_by?`, `started_at?`, `finished_at?`, `last_error?` Text
 - `created_at`, `updated_at`
 - CHECKs:
@@ -103,8 +103,8 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 - Flujo secuencial en `app/modules/planning/` con pasos buscar → leer → planificar → estimar → guardar; prompt versionado (`prompt_version`).
 - Reutiliza `SimilarTaskSearch` (por lotes) y `EstimateCalculator` de la sugerencia de estimación.
 - Cliente de `domain-api` para `/internal/projects/structure` y `/internal/tasks/effort`.
-- Cliente de Gemini para chat (`langchain-google-genai`, `with_structured_output`).
-- Configuración: `planning_llm_model`, `plan_max_epics`, `plan_max_tasks`, `plan_max_reference_projects`, `plan_min_project_similarity`, `plan_project_score_weights`, `plan_max_context_tokens`, `plan_max_drafts_per_hour`, `plan_draft_retention_days`.
+- Cliente de Gemini para salida estructurada (`app/core/llm.py`, `GeminiLLM.generate` con esquema Pydantic).
+- Configuración: `planning_llm_model`, `plan_max_epics`, `plan_max_tasks`, `plan_max_reference_projects`, `plan_min_project_similarity`, `plan_project_weight`, `plan_tasks_weight`, `plan_max_context_tokens`, `plan_max_drafts_per_hour`, `plan_draft_retention_days`.
 - Tests: permisos (un no admin recibe 403), un usuario no ve borradores de otro, límite por hora, referencias fuera de `allowed_project_ids` descartadas, `applied` con un proyecto de otra organización rechazado.
 
 ### domain-api
