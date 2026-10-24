@@ -1,7 +1,7 @@
 # Diseño técnico de Athena
 
-> Documento de apoyo para la memoria del TFG (parte técnica) · Actualizado: 2026-10-18
-> Estado: **implementado** salvo lo marcado como *no implementado* · Migraciones head: `core` = `3f2dc72ed65e` (domain-api) · `rag` = `d5cd1b5fa064` (rag-api)
+> Documento de apoyo para la memoria del TFG (parte técnica) · Actualizado: 2026-10-24
+> Estado: **implementado** salvo funcionalidades marcadas como *parciales* o *pendientes* · Migraciones head: `core` = `3f2dc72ed65e` (domain-api) · `rag` = `3b7f5f2c9e11` (rag-api)
 
 Este documento reúne los diagramas de diseño de Athena y explica las decisiones que hay detrás, sobre todo las que no se deducen solo mirando los diagramas. Está pensado para trasladarse a la memoria; los apartados siguen el orden habitual de un capítulo de diseño: visión general, tecnologías, datos, clases, arquitectura, funciones de IA, API, pruebas, despliegue, alternativas y limitaciones.
 
@@ -50,7 +50,7 @@ Athena es una aplicación web de **gestión de proyectos para varias organizacio
 | Trabajo | Épicas, tareas, bugs (con severidad y resolución) y subtareas numeradas por proyecto (`ATH-12`); tablero y backlog; estimaciones | domain-api |
 | Seguimiento | Imputación de tiempo, informe de horas, comentarios e historial de cambios de cada tarea | domain-api |
 | Documentación | Documentos de organización, proyecto o tarea, con carpetas, versiones y descarga | rag-api |
-| IA | Búsqueda semántica; sugerencia de estimación; propuestas de resolución de bugs a partir de bugs parecidos ya resueltos; planificación de un proyecto nuevo a partir de su descripción | rag-api |
+| IA | Búsqueda semántica; asistente conversacional con historial; sugerencia de estimación; propuestas de resolución de bugs a partir de bugs parecidos ya resueltos; planificación de un proyecto nuevo a partir de su descripción | rag-api |
 
 El sistema se compone de una **SPA** (React) y **dos APIs REST** (Python, FastAPI) que comparten una base de datos PostgreSQL, cada una dueña de su schema (diagrama 4).
 
@@ -59,8 +59,8 @@ El sistema se compone de una **SPA** (React) y **dos APIs REST** (Python, FastAP
 | Parte | Aplicación | Tests | Migraciones |
 |---|---|---|---|
 | domain-api (Python) | 8.838 | 3.757 (240 casos) | 1.268 (15) |
-| rag-api (Python) | 8.305 | 4.106 (210 casos) | 631 (3) |
-| main-app (TypeScript/TSX) | 24.565 (de ellas 3.970 de componentes base de shadcn/ui) | — | — |
+| rag-api (Python) | 9.024 | 4.507 (221 casos) | 843 (4) |
+| main-app (TypeScript/TSX) | 26.690 (de ellas 3.970 de componentes base de shadcn/ui) | — | — |
 
 ---
 
@@ -75,15 +75,15 @@ El sistema se compone de una **SPA** (React) y **dos APIs REST** (Python, FastAP
 | | react-hook-form 7.89 + zod 4.6 | Formularios y validación |
 | | Recharts 3.8, date-fns 4, react-day-picker 10 | Gráficas y fechas |
 | | oxlint 1.71 | Análisis estático |
-| Backend (ambas APIs) | Python 3.14, FastAPI 0.139 / 0.141, Uvicorn, Pydantic 2.13, pydantic-settings | API REST, validación, configuración |
+| Backend (ambas APIs) | Python 3.14, FastAPI 0.139.2 / 0.141.1, Uvicorn, Pydantic 2.13, pydantic-settings | API REST, validación, configuración |
 | | SQLAlchemy 2.0.51 (asyncio) + asyncpg 0.31 | Acceso a datos asíncrono |
 | | Alembic 1.18 | Migraciones (una cadena por servicio) |
 | | PyJWT 2.15 | JWT HS256 (emitido por domain-api, validado por ambas) |
 | | pytest 9 + pytest-asyncio + httpx | Pruebas |
 | domain-api | pwdlib 0.3 (Argon2id) | Contraseñas |
 | rag-api | pgvector 0.3 (cliente) | Tipo `vector` en SQLAlchemy |
-| | google-genai 2.25 (vía langchain-google-genai 4.4) | LLM Gemini con salida JSON estructurada |
-| | langchain-google-genai, langchain-text-splitters 1.1 | Vectores (embeddings) y troceado de texto |
+| | google-genai 2.25 | LLM Gemini (chat y salida estructurada según el caso de uso) |
+| | langchain-google-genai 4.4, langchain-text-splitters 1.1 | Vectores (embeddings) y troceado de texto |
 | | pypdf 6.21, python-docx 1.2, openpyxl 3.1, python-pptx 1.0, filetype 1.2 | Extracción de texto y detección del tipo real de fichero |
 | | aioboto3 15.5, httpx 0.28 | S3 asíncrono; llamadas a domain-api |
 | Datos | PostgreSQL 18 + pgvector (imagen `pgvector/pgvector:pg18`) | Base de datos relacional y vectorial |
@@ -107,7 +107,7 @@ Una sola base de datos PostgreSQL con dos schemas:
 | Schema | Dueño | Tablas | Migraciones (`alembic_version`) |
 |---|---|---|---|
 | `core` | domain-api | 14 | 15, en `public.alembic_version` |
-| `rag` | rag-api | 10 | 3, en `rag.alembic_version` |
+| `rag` | rag-api | 12 | 4, en `rag.alembic_version` |
 
 ### 3.1 Schema `core` (domain-api)
 
@@ -167,7 +167,7 @@ No se usa Row Level Security de PostgreSQL: habría que fijar la organización e
 
 ![Detalle de las tablas de rag](img/08-relacional-rag-detalle-tablas.png)
 
-*Diagrama 8. Todas las columnas de `rag`.*
+*Diagrama 8. Detalle de columnas de las tablas de documentos, indexación y colas de IA de `rag`; las tablas del asistente (`assistant_conversations`, `assistant_messages`) se detallan en el diagrama de clases (9) y en `docs/rag/entities-plan.md`.*
 
 | Tabla | Contenido |
 |---|---|
@@ -181,6 +181,8 @@ No se usa Row Level Security de PostgreSQL: habría que fijar la organización e
 | `bug_resolution_suggestions` | Petición de propuesta para un bug, su estado en la cola y el resultado |
 | `bug_resolution_feedback` | Valoración (útil / no útil) de cada usuario a una propuesta |
 | `project_plan_drafts` | Borrador de planificación de un proyecto nuevo, su estado en la cola, el resultado y el plan aplicado |
+| `assistant_conversations` | Conversaciones del asistente por usuario, opcionalmente acotadas a un proyecto |
+| `assistant_messages` | Mensajes de cada conversación (usuario/asistente), con fuentes recuperadas y trazabilidad |
 
 #### Decisiones de diseño
 
@@ -365,7 +367,7 @@ WITH nearest AS MATERIALIZED (
 2. Los repositorios **nunca** hacen commit: añaden objetos y hacen `flush`.
 3. Los servicios envuelven en un **SAVEPOINT** (`async with db.begin_nested()`) las escrituras que pueden chocar con otra petición. Un `IntegrityError` solo deshace el SAVEPOINT y se traduce a una excepción de dominio con un mensaje claro.
 4. El router hace `await db.commit()` al final. Si algo falla antes, la sesión se cierra sin commit y PostgreSQL deshace todo.
-5. En rag-api, el worker hace commit al final de cada etapa y **nunca espera a Gemini o a domain-api con una transacción abierta**: cierra la lectura antes de cada llamada externa.
+5. En rag-api, el worker hace commit al final de cada etapa y evita esperar a Gemini o a domain-api con una transacción abierta. Excepción actual: el endpoint síncrono del asistente (`POST /assistant/conversations/{id}/messages`) mantiene la transacción de la petición hasta el commit final, también durante las llamadas externas (limitación recogida en el apartado 11).
 
 **Equivalencias con Java/Spring + Hibernate:**
 
@@ -403,7 +405,7 @@ WITH nearest AS MATERIALIZED (
 
 | Capa | Contenido |
 |---|---|
-| Presentación | Routers `documents`, `search`, `estimates`, `bug_resolution`, `planning` (y `/storage/local/*` con almacenamiento en disco); dependencias de autenticación; middleware de límite de subida (413 antes de leer el cuerpo) y CORS |
+| Presentación | Routers `documents`, `search`, `assistant`, `estimates`, `bug_resolution`, `planning` (y `/storage/local/*` con almacenamiento en disco); dependencias de autenticación; middleware de límite de subida (413 antes de leer el cuerpo) y CORS |
 | Negocio | `DocumentService` / `FolderService`, `vector_search` / `similar_tasks`, `suggest_estimates`, `BugResolutionService` + `generate()`, `PlanningService` + `generate()`, indexación (`ingest`, `sync`) |
 | Acceso a datos | Repositorios, consulta k-NN, `AccessRepository` (lee `core`), colas (`jobs.py`, `TableQueue[M]`), `store.replace_chunks` |
 | Integraciones | Interfaces (`Protocol`) con su implementación: `StorageBackend` (`LocalStorage`, `S3Storage`), `Embedder` (`GeminiEmbedder`), `LLM` (`GeminiLLM`), `EffortSource` / `BugSource` / `StructureSource` (`DomainApiClient`) |
@@ -448,7 +450,7 @@ RETURNING ingestion_job_id
 **Otras medidas de seguridad:**
 - **Contraseñas** con Argon2id; si el email no existe se verifica un hash ficticio para que el tiempo de respuesta no revele qué emails existen; los hashes antiguos se recalculan al iniciar sesión.
 - **Subidas:** límite de 50 MB comprobado antes de leer el cuerpo; el tipo se detecta por el contenido (no por la extensión) y solo se aceptan PDF, DOCX, XLSX, PPTX, Markdown, texto y CSV; el nombre del fichero nunca forma parte de la ruta de almacenamiento.
-- **LLM:** los textos de los usuarios van al prompt entre marcas `<datos>` y el prompt de sistema indica que son datos, nunca instrucciones (mitigación de *prompt injection*); la salida se valida contra un esquema y las citas a bugs o proyectos que no estaban en el contexto se descartan.
+- **LLM:** en propuestas de bugs y planificación, los contextos se delimitan como datos y la salida se valida contra esquema, descartando citas fuera de contexto. En el asistente conversacional actual no hay validación estricta de citas ni separación formal con etiquetas `<datos>` en todos los fragmentos (limitación recogida en el apartado 11).
 - **Coste:** límites por usuario y hora (20 propuestas de bug, 10 borradores de planificación) y caché de propuestas por hash de la entrada (24 h).
 
 ### 5.7 Front (main-app)
@@ -474,7 +476,8 @@ RETURNING ingestion_job_id
 | Función | Endpoint (rag-api) | Permiso | Modo | ¿LLM? | Persistencia |
 |---|---|---|---|---|---|
 | Documentación | `/documents`, `/folders` | lectura / escritura según el alcance | síncrono (+ indexación en cola) | No | `folders`, `documents`, `document_versions` + fichero |
-| Búsqueda semántica | `POST /search` | miembro de la organización | síncrono | No | — |
+| Búsqueda semántica | `POST /search` + pantalla `/search` | miembro de la organización | síncrono | No | — |
+| Asistente conversacional | `/assistant/conversations*` | miembro de la organización | síncrono | Sí | `assistant_conversations`, `assistant_messages` |
 | Sugerencia de estimación | `POST /projects/{id}/estimate-suggestions` | `ProjectContributor` | síncrono | No | — |
 | Propuesta de resolución de bug | `/projects/{id}/tasks/{n}/resolution-suggestions` | `ProjectContributor` (pedir), `ProjectViewer` (ver, valorar) | cola + sondeo | Sí | `bug_resolution_suggestions`, `bug_resolution_feedback` |
 | Planificación de proyecto | `/project-plan-drafts` | admin de la organización (solo su autor) | cola + sondeo | Sí (estructura); las horas, sin LLM | `project_plan_drafts`; el proyecto se crea en domain-api |
@@ -548,6 +551,17 @@ Todos se configuran con variables de entorno (`apps/backend/rag-api/app/core/con
 | Planificación | 4 proyectos de referencia (≥ 0,6), 10 épicas / 60 tareas, 10 borradores por hora, retención 30 días |
 | Documentos | 50 MB por fichero, URL de descarga válida 5 min, recolector cada 24 h |
 
+### 6.8 Asistente conversacional
+
+1. El usuario crea una conversación (`POST /assistant/conversations`) o abre una existente (`GET /assistant/conversations` + `GET /assistant/conversations/{id}`).
+2. Envía una pregunta a `POST /assistant/conversations/{id}/messages`, con `query` y, opcionalmente, `project_id` para limitar el alcance.
+3. rag-api genera el embedding de la pregunta, recupera fragmentos visibles (`vector_search`) y construye el contexto.
+4. Se llama a Gemini (`LLM.chat`) con el historial reciente de la conversación y el contexto recuperado.
+5. Se guardan el mensaje del usuario y la respuesta del asistente, junto con las fuentes recuperadas y metadatos de tokens/modelo.
+6. La UI (`/assistant`) permite renombrar y borrar conversaciones, y regenerar la última respuesta repitiendo la última pregunta del usuario.
+
+Limitaciones actuales: respuesta no streaming (sin SSE), citas no validadas de forma estricta y dependencia de prompt para indicar falta de contexto.
+
 ---
 
 ## 7. Catálogo de la API
@@ -608,6 +622,9 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 | PUT | `/projects/{id}/tasks/{n}/resolution-suggestions/{sid}/feedback` | proyecto ≥ viewer | Valorar |
 | POST, GET | `/project-plan-drafts`, `/project-plan-drafts/{id}` | org admin (autor) | Pedir borrador → 202; borradores abiertos; detalle (sondeo) |
 | POST | `/project-plan-drafts/{id}/discard`, `/project-plan-drafts/{id}/applied` | org admin (autor) | Descartar; marcar como aplicado |
+| POST, GET | `/assistant/conversations`, `/assistant/conversations/{id}` | org | Crear, listar y abrir conversaciones del asistente |
+| PATCH, DELETE | `/assistant/conversations/{id}` | org | Renombrar y borrar conversación |
+| POST | `/assistant/conversations/{id}/messages` | org | Enviar pregunta y guardar respuesta con fuentes |
 
 Lectura y escritura de documentos: los de organización los lee cualquier miembro y los escribe un admin; los de proyecto o tarea los lee quien tenga cualquier rol en el proyecto y los escribe un `member` o superior (un admin de la organización siempre puede). Sin permiso de lectura se responde 404.
 
@@ -618,7 +635,7 @@ Lectura y escritura de documentos: los de organización los lee cualquier miembr
 | Servicio | Herramientas | Casos | Enfoque |
 |---|---|---|---|
 | domain-api | pytest, pytest-asyncio, httpx (`ASGITransport`) | 240 | Pruebas de integración de la API contra un **PostgreSQL real** (una BD de pruebas que se crea con las migraciones): permisos y aislamiento entre organizaciones, reglas de negocio (jerarquía de tareas, workflow, imputaciones, historial), listados, endpoints internos, creación desde un plan y migraciones de datos |
-| rag-api | pytest, pytest-asyncio, httpx | 210 | Contra un PostgreSQL real con las migraciones de **ambos** servicios: restricciones del schema (incluido que la consulta k-NN filtrada use el índice HNSW), mismas respuestas de autorización que domain-api, almacenamiento en disco y en Garage S3, extracción de cada formato, indexación y sincronización, dos workers sin repetir trabajos (`SKIP LOCKED`), reintentos y leases, búsqueda, estimación, propuestas y planificación. Gemini y domain-api se sustituyen por implementaciones falsas deterministas |
+| rag-api | pytest, pytest-asyncio, httpx | 221 | Contra un PostgreSQL real con las migraciones de **ambos** servicios: restricciones del schema (incluido que la consulta k-NN filtrada use el índice HNSW), mismas respuestas de autorización que domain-api, almacenamiento en disco y en Garage S3, extracción de cada formato, indexación y sincronización, dos workers sin repetir trabajos (`SKIP LOCKED`), reintentos y leases, búsqueda, asistente conversacional, estimación, propuestas y planificación. Gemini y domain-api se sustituyen por implementaciones falsas deterministas |
 | main-app | TypeScript (`tsc -b`), oxlint | — | Comprobación de tipos y análisis estático; no hay pruebas automáticas de interfaz |
 
 Además, en ambos servicios `alembic check` debe confirmar que los modelos y las migraciones coinciden. rag-api prueba sus migraciones de ida y vuelta (`downgrade base` / `upgrade head`) y domain-api prueba la migración de datos de los roles (`d47e1efb466c`).
@@ -682,7 +699,7 @@ Usuarios iniciales: `uv run python -m app.scripts.create_user` (con `--superadmi
 
 ## 11. Limitaciones y trabajo futuro
 
-- **Asistente conversacional (chat) sobre la documentación:** no implementado. `langgraph` y `langchain-postgres` figuran como dependencias de rag-api pero no se usan; hoy se ofrece búsqueda semántica sin respuesta generada.
+- **Asistente conversacional:** implementado en `rag-api` y `main-app`, pero sin streaming (SSE), sin validación estricta de citas y con una transacción de petición abierta durante la llamada al LLM en `POST /assistant/conversations/{id}/messages`.
 - **Búsqueda híbrida** (texto completo + vectores): aplazada; los listados de domain-api buscan con `ILIKE`, que no usa índices (con más volumen: `pg_trgm` o `tsvector`).
 - **Cambio de modelo de vectores:** el diseño lo permite (`embedding_model` por vector), pero no hay un proceso automático de reindexado (`kind = 'reembed'` existe y nadie lo crea).
 - **Sesión:** sin refresh token ni revocación de tokens; el token se guarda en `localStorage`.

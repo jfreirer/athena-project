@@ -1,6 +1,6 @@
 # Alcance y objetivos
 
-> Capítulo de la memoria del TFG · Actualizado: 2026-10-19
+> Capítulo de la memoria del TFG · Actualizado: 2026-10-24
 > Documentos relacionados: [casos de uso](./casos-de-uso.md), [fichas de casos de uso](./fichas-casos-de-uso.md), [pantallas](./pantallas/indice.md), [anexo de incidencias](./anexo-incidencias.md), [diseño técnico](../design/diseno-tecnico.md)
 
 ## 1. Contexto y problema
@@ -30,8 +30,8 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 | OE7 | Sugerir estimaciones a partir de tareas parecidas ya terminadas | La sugerencia muestra en qué tareas se basa para que el usuario la pueda valorar |
 | OE8 | Proponer cómo resolver un bug a partir de bugs parecidos resueltos antes | La propuesta cita los bugs en los que se basa y el usuario puede valorarla |
 | OE9 | Planificar un proyecto nuevo a partir de su descripción, usando proyectos anteriores como referencia | El usuario revisa y edita el plan antes de crear el proyecto |
-| OE10 | Permitir la búsqueda por similitud en la documentación de la organización | Implementado en la versión descrita (caso de uso UC-21 y ficha F-11) |
-| OE11 | Ofrecer un asistente conversacional que responda con la documentación de la organización | Implementado en la versión descrita (caso de uso UC-22 y ficha F-12) |
+| OE10 | Permitir la búsqueda por similitud en el contenido de la organización | Implementado: pantalla `/search` conectada al endpoint `POST /search` (UC-21, F-11, PANT-35) |
+| OE11 | Ofrecer un asistente conversacional que responda con el contenido de la organización | Implementado en la versión descrita (UC-22, F-12) |
 
 ## 4. Alcance
 
@@ -44,6 +44,8 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 - **Trabajo:** épicas, tareas, bugs y subtareas; tablero y backlog; detalle de tarea; datos de bug y su resolución; propuestas de resolución por IA; sugerencia de estimación por IA.
 - **Seguimiento:** registro, edición y borrado de horas; informe de horas; comentarios; historial de cada tarea.
 - **Documentación:** documentos de organización, proyecto y tarea; carpetas (solo organización y proyecto); versiones; descarga.
+- **Asistente:** conversaciones persistidas, respuestas con fuentes recuperadas y opción de limitar por proyecto.
+- **Búsqueda semántica:** pantalla `/search` y endpoint de búsqueda vectorial sobre documentos y datos de trabajo indexados.
 - **Errores y accesos denegados:** pantallas de acceso denegado y de elemento no encontrado.
 
 ### 4.2 Excluido
@@ -57,14 +59,14 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 
 ### 4.3 Funcionalidades de búsqueda y asistente
 
-En la versión descrita, ambas funcionalidades forman parte del alcance implementado:
+En la versión descrita, ambas funcionalidades forman parte del alcance y están implementadas:
 
 | Funcionalidad | Estado | Tratamiento en la memoria |
 |---|---|---|
-| Búsqueda por similitud en la documentación de la organización | **Implementada** | Caso de uso UC-21, ficha F-11 y pantalla PANT-35 |
-| Asistente conversacional sobre la documentación | **Implementada** | Caso de uso UC-22, ficha F-12 y pantalla PANT-36 |
+| Búsqueda por similitud en el contenido de la organización | **Implementada** | Caso de uso UC-21, ficha F-11 y pantalla PANT-35 (`/search`) conectada a `POST /search` |
+| Asistente conversacional sobre el contenido de la organización | **Implementada** | Caso de uso UC-22, ficha F-12 y pantalla PANT-36 (`/assistant`) |
 
-Las pantallas de estas dos funcionalidades se incluyen como referencia visual de la interacción descrita en sus fichas.
+Las pantallas incluidas reflejan el estado real: búsqueda semántica y asistente implementados en interfaz y backend.
 
 ## 5. Actores
 

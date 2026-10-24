@@ -1,6 +1,6 @@
 # Fichas de casos de uso
 
-> Capítulo de la memoria del TFG · Actualizado: 2026-10-19
+> Capítulo de la memoria del TFG · Actualizado: 2026-10-24
 > Documentos relacionados: [casos de uso](./casos-de-uso.md) · [pantallas](./pantallas/indice.md) · [anexo de incidencias](./anexo-incidencias.md)
 
 ## Cómo leer las fichas
@@ -22,8 +22,8 @@
 | [F-08](#f-08-proponer-resolucion-de-un-bug) | Proponer resolución de un bug (UC-14) | PANT-26, PANT-27 |
 | [F-09](#f-09-registrar-horas) | Registrar y gestionar horas (UC-17) | PANT-29 |
 | [F-10](#f-10-gestionar-documentos) | Gestionar documentos (UC-19) y carpetas (UC-20) | PANT-31 a PANT-34 |
-| [F-11](#f-11-buscar-en-la-documentacion) | Buscar en la documentación (UC-21) | PANT-35 |
-| [F-12](#f-12-conversar-con-el-asistente-sobre-la-documentacion) | Conversar con el asistente sobre la documentación (UC-22) | PANT-36 |
+| [F-11](#f-11-buscar-semánticamente-en-el-contenido-de-la-organización) | Buscar semánticamente en el contenido de la organización (UC-21) | PANT-35 |
+| [F-12](#f-12-conversar-con-el-asistente-sobre-el-contenido-de-la-organización) | Conversar con el asistente sobre el contenido de la organización (UC-22) | PANT-36 |
 
 **Referencia adicional (caso breve sin ficha):**
 - **UC-04 Gestionar organizaciones** (descrito como caso breve en `casos-de-uso.md`) se apoya en **PANT-11** (listado), **PANT-37** (crear), **PANT-38** (editar) y **PANT-39** (eliminar).
@@ -428,14 +428,13 @@
 
 **Postcondiciones**
 - Las propuestas quedan guardadas en la pestaña **Propuestas** del bug, con su historial y quién las pidió.
-- El usuario puede aplicar una propuesta al bug cuando la considere válida.
+- El usuario puede valorar cada propuesta como útil o no útil.
 
 **Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
 | PANT-27 | 1 | Valoración | No | Útil o No útil. Opcional por propuesta. |
-| PANT-27 | 2 | Aplicar resolución | No | Acción explícita para aplicar la propuesta seleccionada al bug. |
 
 **Flujo principal**
 1. El usuario abre el bug (PANT-26) y entra en la pestaña **Propuestas** (PANT-27).
@@ -443,7 +442,6 @@
 3. La aplicación muestra el progreso: en cola, buscando bugs parecidos, leyendo cómo se resolvieron y redactando las propuestas.
 4. Cada propuesta muestra su título, su nivel de confianza, la causa probable, los pasos y los bugs en que se basa, con su porcentaje de parecido.
 5. El usuario valora cada propuesta como **Útil** o **No útil** (1).
-6. Cuando una propuesta le encaja, pulsa **Aplicar resolución** (2).
 
 **Flujos alternativos**
 - **A1. Sin bugs parecidos resueltos:** la aplicación lo indica y explica que las propuestas mejorarán cuando se documenten más resoluciones.
@@ -453,6 +451,7 @@
 - **A5. Demasiadas peticiones:** la aplicación indica que se ha alcanzado el límite de la última hora y pide intentarlo más tarde.
 - **A6. Servicio no disponible:** «Las propuestas no están disponibles en este momento».
 - **A7. Regenerar:** con propuestas previas, el botón **Regenerar** pide una nueva ronda. Las anteriores se conservan en el historial.
+- **A8. Sin acción de aplicar:** la propuesta no se aplica automáticamente al bug. Si el usuario decide usarla, debe copiarla manualmente a los campos de resolución o a su flujo de trabajo (ver I-07 en el anexo).
 
 ---
 
@@ -562,12 +561,12 @@
 
 ---
 
-## F-11 Buscar en la documentación
+## F-11 Buscar semánticamente en el contenido de la organización
 
 **Caso de uso:** UC-21 · **Actor:** miembro de organización.
 **Estado:** **implementado**.
 
-**Objetivo:** encontrar información relevante en la documentación, las tareas, los comentarios y el historial de la organización, aunque la consulta no use las mismas palabras.
+**Objetivo:** encontrar información relevante en documentación y datos de trabajo de la organización, aunque la consulta no use las mismas palabras.
 
 **Precondiciones**
 - El usuario es miembro de la organización.
@@ -575,60 +574,70 @@
 
 **Postcondiciones**
 - La búsqueda no modifica ningún dato.
-- Cada resultado enlaza a su origen: documento, tarea o comentario.
+- Devuelve una lista de fragmentos ordenados por similitud, con su metadato de origen.
 
 **Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
-| PANT-35 | 1 | Consulta | Sí | Texto libre de 1 a 1000 caracteres. |
-| PANT-35 | 2 | Ámbito | No | Documentos, tareas, comentarios o historial. Por defecto, todos. |
-| PANT-35 | 3 | Proyecto | No | Limita la búsqueda a un proyecto. Por defecto, toda la organización. |
-| PANT-35 | 4 | Número de resultados | No | De 1 a 50. Por defecto, 10. |
+| PANT-35 | 1 | Consulta (`query`) | Sí | Texto libre de 1 a 4000 caracteres. |
+| PANT-35 | 2 | Tipos de fuente (`source_types`) | No | `document`, `project`, `task`, `comment`, `task_history`. Por defecto, todos. |
+| PANT-35 | 3 | Proyecto (`project_id`) | No | Limita la búsqueda a un proyecto visible. |
+| PANT-35 | 4 | Límite (`limit`) | No | De 1 a 50. Por defecto, 10. |
 
 **Flujo principal**
-1. El usuario escribe una consulta (1) y elige, si quiere, un ámbito (2) y un proyecto (3).
-2. Pulsa **Buscar**. La aplicación muestra los resultados ordenados por parecido, con el fragmento encontrado, el porcentaje de parecido y el origen.
-3. Pulsa un resultado para abrir el documento, la tarea o el comentario.
+1. El usuario abre la pantalla **Búsqueda** (`/search`, PANT-35) e introduce la consulta (1).
+2. Opcionalmente ajusta filtros por tipo de fuente (2), proyecto (3) y límite de resultados (4).
+3. La aplicación llama a `POST /search`; la API convierte la consulta en embedding y devuelve resultados ordenados por similitud.
+4. La interfaz muestra cada resultado con su similitud, origen y enlace de navegación a proyecto, tarea o documentación.
 
 **Flujos alternativos**
-- **A1. Sin resultados:** se indica que no hay coincidencias y se sugiere ampliar el ámbito.
-- **A2. Consulta vacía:** el botón **Buscar** está desactivado.
-- **A3. Proyecto no visible para el usuario:** no aparece en la lista de proyectos.
+- **A1. Sin resultados:** la API devuelve una lista vacía.
+- **A2. Proyecto no visible para el usuario:** la API responde 404.
+- **A3. Servicio de embeddings no disponible:** la API responde 503.
 
 **Diferencia con la búsqueda de F-10:** la búsqueda de la pantalla de documentos (F-10) busca el texto escrito dentro del título y la descripción de los documentos. La búsqueda de esta ficha compara el significado de la consulta con el contenido, y también cubre tareas, comentarios e historial.
 
 ---
 
-## F-12 Conversar con el asistente sobre la documentación
+## F-12 Conversar con el asistente sobre el contenido de la organización
 
 **Caso de uso:** UC-22 · **Actor:** miembro de organización.
 **Estado:** **implementado**.
 
-**Objetivo:** hacer preguntas en lenguaje natural sobre la documentación de la organización y recibir respuestas que citen sus fuentes.
+**Objetivo:** hacer preguntas en lenguaje natural sobre el contenido de la organización y recibir respuestas con fuentes recuperadas.
 
 **Precondiciones**
 - El usuario es miembro de la organización.
-- Hay documentación procesada disponible.
+- Existe contenido indexado (documentos y/o datos de trabajo).
 
 **Postcondiciones**
-- La conversación queda en el historial del usuario.
-- Cada respuesta indica los documentos en que se basa.
+- La conversación y sus mensajes quedan guardados en el historial del usuario.
+- Cada respuesta guarda y muestra las fuentes recuperadas de la consulta.
 
 **Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
-| PANT-36 | 1 | Pregunta | Sí | Texto libre. |
+| PANT-36 | 1 | Pregunta (`Pregunta al asistente sobre documentos, tareas o comentarios...`) | Sí | Texto libre de 1 a 4000 caracteres. Se envía con `Enviar`. |
+| PANT-36 | 2 | `Limitar al proyecto` | No | Si se activa, obliga a seleccionar un proyecto visible antes de enviar. |
+| PANT-36 | 3 | Proyecto (`Selecciona un proyecto`) | Condicional | Visible solo si (2) está activo. Si queda vacío, se muestra `Selecciona un proyecto para continuar.` |
+| PANT-36 | 4 | `Renombrar conversacion` | No | Abre edición del título (`Nombre de la conversacion`, máximo 160) y permite `Guardar` o `Cancelar`. |
+| PANT-36 | 5 | `Regenerar ultima respuesta` | No | Repite la última pregunta de usuario en la misma conversación. |
+| PANT-36 | 6 | `Eliminar conversacion` | No | Abre confirmación (`¿Eliminar conversacion?`) y, al confirmar, borra conversación y mensajes. |
 
 **Flujo principal**
-1. El usuario abre el asistente (PANT-36) y escribe una pregunta (1).
-2. La aplicación responde con texto, con referencias a los documentos y fragmentos usados.
-3. El usuario puede hacer preguntas de seguimiento, que se responden en el contexto de la conversación.
+1. El usuario abre el asistente (`/assistant`, PANT-36), ve `Conversaciones` y pulsa `Nueva conversacion` o selecciona una existente del listado paginado.
+2. Escribe la pregunta (1). Opcionalmente activa (2) y elige proyecto (3).
+3. Pulsa `Enviar`. La aplicación guarda el mensaje del usuario y añade la respuesta del asistente en la misma conversación.
+4. Cada respuesta muestra sus fuentes como etiquetas enlazables cuando hay proyecto, tarea o documento asociado.
+5. El usuario puede seguir la conversación, usar `Renombrar conversacion` (4), `Regenerar ultima respuesta` (5) o `Eliminar conversacion` (6).
 
 **Flujos alternativos**
-- **A1. Respuesta sin base en la documentación:** el asistente lo indica en lugar de responder de memoria.
-- **A2. Servicio no disponible:** se muestra un aviso y el resto de la aplicación sigue funcionando.
-- **A3. Documento eliminado durante la conversación:** la referencia se marca como no disponible.
+- **A1. Limitar al proyecto sin proyecto seleccionado:** no se permite enviar la pregunta y se muestra `Selecciona un proyecto para continuar.`.
+- **A2. Sin fuentes suficientes:** el asistente intenta indicarlo en el texto; no hay validación estricta de citas en backend.
+- **A3. Servicio no disponible:** se muestra un aviso y el resto de la aplicación sigue funcionando.
+- **A4. Regenerar:** se crea una nueva respuesta para la última pregunta; el historial anterior se conserva.
+- **A5. Eliminar conversación:** se muestra confirmación y, al aceptar, se borran conversación y mensajes asociados.
 
-**Nota:** el asistente conversacional se distingue de los comentarios entre personas, que forman parte de la actividad habitual del proyecto.
+**Nota:** el asistente consulta un índice unificado (documentos, proyectos, tareas, comentarios e historial), distinto de los comentarios entre personas.

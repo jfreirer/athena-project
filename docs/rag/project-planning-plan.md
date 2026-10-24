@@ -44,7 +44,7 @@ Al crear un proyecto, el usuario escribe en qué consiste. Un agente busca proye
    - Guarda el borrador con `status='pending'` y `allowed_project_ids`, y responde **202** con su id.
    - No comprueba si `key` o `name` están libres: eso lo hace `domain-api` al aplicar.
 2. **Frontend** consulta `GET /project-plan-drafts/{id}` en `rag-api` cada 1–2 s (solo devuelve borradores del propio usuario y organización) hasta `ready` o `failed`.
-3. **Worker de rag-api** toma el borrador (`SELECT … FOR UPDATE SKIP LOCKED`, como `ingestion_jobs`) y ejecuta el grafo del agente (LangGraph):
+3. **Worker de rag-api** toma el borrador (`SELECT … FOR UPDATE SKIP LOCKED`, como `ingestion_jobs`) y ejecuta un flujo secuencial de generación:
    1. **Buscar proyectos parecidos**
       - Vector de la descripción con `RETRIEVAL_QUERY`.
       - Búsqueda en `rag.chunk_embeddings` restringida a `allowed_project_ids`:
@@ -100,7 +100,7 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 ### rag-api
 - Modelo y migración de `rag.project_plan_drafts`.
 - Endpoints públicos (`app/modules/planning/router.py`): `POST /project-plan-drafts`, `GET /project-plan-drafts/{id}`, `POST /project-plan-drafts/{id}/discard`, `POST /project-plan-drafts/{id}/applied`. Todos con `AdminTenant` y filtrando por `organization_id` y `requested_by`.
-- Grafo LangGraph `app/modules/planning/` con los nodos buscar → leer → planificar → estimar → guardar; prompt versionado (`prompt_version`).
+- Flujo secuencial en `app/modules/planning/` con pasos buscar → leer → planificar → estimar → guardar; prompt versionado (`prompt_version`).
 - Reutiliza `SimilarTaskSearch` (por lotes) y `EstimateCalculator` de la sugerencia de estimación.
 - Cliente de `domain-api` para `/internal/projects/structure` y `/internal/tasks/effort`.
 - Cliente de Gemini para chat (`langchain-google-genai`, `with_structured_output`).
@@ -145,7 +145,7 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
   - `POST /internal/projects/structure`: por proyecto, épicas con sus tareas y bugs, tareas fuera de épicas (sin subtareas: cuentan en el tiempo de su padre), estimación, horas reales, categoría del estado y totales; textos recortados; máximo 300 elementos por proyecto.
   - Tests en `tests/test_planning.py` (orden y jerarquía, permisos, 409, transacción, límites) y `tests/test_internal.py`.
 - **rag-api** (`app/modules/planning/`):
-  - Migración `d5cd1b5fa064`: `rag.project_plan_drafts`.
+  - Migración `d5cd1b5fa064` (incluida en el head actual `3b7f5f2c9e11`): `rag.project_plan_drafts`.
   - `generation.py` sin LangGraph (pasos secuenciales, como en la resolución de bugs): buscar (fragmento del proyecto `0,4` + media de sus 5 tareas más parecidas `0,6`, umbral 0,6, máximo 4 proyectos) → leer estructura → planificar (prompt `project-plan-v1`, contexto compacto con presupuesto de ~12 000 tokens, tareas terminadas primero) → estimar con `suggest_estimates` (sin bonus de proyecto). Modelo `gemini-3.8-flash`.
   - `app/core/table_queue.py`: cola genérica sobre tablas (también la usan las propuestas de bugs). Las actualizaciones del worker solo se aplican mientras la fila sigue en curso: **descartar un borrador mientras se genera** hace que se ignore el resultado.
   - Endpoints `POST /project-plan-drafts`, `GET /{id}`, `POST /{id}/discard`, `POST /{id}/applied` (`AdminTenant`, solo el autor). Descripción mínima de 50 caracteres. El worker genera 1 borrador por pasada y borra los no aplicados de más de 30 días.
@@ -161,5 +161,5 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 Después de [entities-plan.md](./entities-plan.md) (pasos 1–13), [rag-api-access-plan.md](./rag-api-access-plan.md) y [estimate-suggestion-plan.md](./estimate-suggestion-plan.md):
 1. `rag-api`: entidad `project_plan_drafts` y su migración.
 2. `domain-api`: `/internal/projects/structure` y `POST /projects/from-plan`, con tests.
-3. `rag-api`: grafo del agente, worker y endpoints públicos de borradores.
+3. `rag-api`: flujo de generación secuencial, worker y endpoints públicos de borradores.
 4. `main-app`: botón, pantalla de revisión y aplicación.

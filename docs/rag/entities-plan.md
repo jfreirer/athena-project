@@ -1,13 +1,13 @@
 # Plan: entidades del módulo RAG
 
-> Estado: **pasos 1–13 implementados** (entidades, autenticación, almacenamiento, documentos, ingesta, sincronización con `core` y worker; ver [Estado de la implementación](#estado-de-la-implementación)); paso 14: diagramas hechos (`docs/design/07`–`12`), `schema_db.sql` pendiente · Servicio: `apps/backend/rag-api` · Schema: `rag`
+> Estado: **pasos 1–13 implementados** (entidades, autenticación, almacenamiento, documentos, ingesta, sincronización con `core`, worker y endpoints públicos); ampliación implementada: asistente conversacional persistido (`assistant_conversations`, `assistant_messages`) · Servicio: `apps/backend/rag-api` · Schema: `rag`
 
 ## Objetivo
-Dar a un agente de IA, disponible en cualquier pantalla, acceso al conocimiento de cada organización para responder preguntas y ejecutar funciones agénticas. Ese conocimiento viene de dos fuentes:
+Dar a las funciones de IA de Athena (búsqueda, asistente y ayudas de planificación/resolución) acceso al conocimiento de cada organización para responder preguntas y proponer acciones con contexto. Ese conocimiento viene de dos fuentes:
 1. **Documentos subidos**, que pertenecen solo a una organización (y opcionalmente a un proyecto o tarea).
 2. **Datos de dominio del schema `core`**: proyectos, tareas, bugs, comentarios e historial.
 
-## Cómo accede el agente a cada tipo de información
+## Cómo acceden las funciones de IA a cada tipo de información
 | Tipo de pregunta | Ejemplo | Mecanismo |
 |---|---|---|
 | Estructurada: filtros, recuentos, estado, fechas, horas | "¿Cuántos bugs urgentes tiene abiertos Ana?" | **Herramientas** que llaman a `domain-api` con el token del usuario y reutilizan sus permisos |
@@ -15,6 +15,8 @@ Dar a un agente de IA, disponible en cualquier pantalla, acceso al conocimiento 
 | Acciones | "Crea una subtarea y asígnamela" | **Herramientas** de escritura que llaman a `domain-api` |
 
 No se usará Text-to-SQL sobre `core`: no hay RLS y una consulta generada podría leer datos de otra organización.
+
+En la implementación actual, la parte conversacional operativa es RAG con recuperación de contexto y generación de respuesta. Las herramientas agénticas generales de lectura/escritura sobre `domain-api` siguen fuera de alcance.
 
 ## Decisiones
 | Tema | Decisión |
@@ -98,7 +100,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
   - `(document_version_id, document_id)` → `rag.document_versions`
   - `(project_id, organization_id)` → `core.projects`
   - `(task_id, project_id)` → `core.tasks` (`uq_tasks_task_project`)
-  - `(comment_id, organization_id)` → `core.comments` (**requiere añadir** `uq_comments_comment_organization` en domain-api; hoy no existe)
+  - `(comment_id, organization_id)` → `core.comments` (`uq_comments_comment_organization` en domain-api)
 - `uq (source_type, source_key, chunk_index)`, `uq (chunk_id, organization_id)`
 - Índices: `(organization_id, project_id)`, `(document_id)`, `(task_id)`, `(comment_id)`
 - El alcance efectivo para permisos se deduce de `project_id` (NULL = contenido de organización). Las entidades de `core` siempre tienen proyecto.
@@ -124,6 +126,32 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 ### 7. `rag.sync_cursors`: SyncCursor
 - `source_type` (PK: `project | task | comment | task_history`), `last_seen_at` TIMESTAMPTZ, `last_seen_id` UUID, `updated_at`
 - Sin `organization_id`: un único worker recorre todas las organizaciones.
+
+### 8. `rag.bug_resolution_suggestions`: BugResolutionSuggestion
+- Petición de propuesta para un bug con su estado (`pending|generating|ready|no_references|failed`), etapa, entrada (`input_snapshot`/`input_hash`), proyectos permitidos (`allowed_project_ids`) y resultado (`similar_bugs`, `proposals`).
+- FK `(task_id, project_id)` → `core.tasks` (CASCADE).
+- Incluye trazabilidad de modelo/prompt/tokens y columnas de cola (`attempts`, `run_after`, lease).
+
+### 9. `rag.bug_resolution_feedback`: BugResolutionFeedback
+- Valoración de propuestas (`useful|not_useful`) por usuario, opcionalmente con comentario.
+- FK compuesta hacia `rag.bug_resolution_suggestions` por `(bug_resolution_suggestion_id, organization_id)`.
+- Unicidad por sugerencia y usuario.
+
+### 10. `rag.project_plan_drafts`: ProjectPlanDraft
+- Borrador de planificación de proyecto con estado (`pending|generating|ready|failed|applied|discarded`), referencias usadas, propuesta generada y plan aplicado.
+- Incluye `allowed_project_ids`, trazabilidad y columnas de cola.
+- Relación opcional con el proyecto final (`project_id`) con `ON DELETE SET NULL (project_id)`.
+
+### 11. `rag.assistant_conversations`: AssistantConversation
+- Conversaciones del asistente por usuario y organización: `assistant_conversation_id`, `requested_by`, `project_id?`, `title?`, `created_at`, `updated_at`.
+- FK `requested_by` → `core.users` (`RESTRICT`).
+- FK `(project_id, organization_id)` → `core.projects` (`SET NULL (project_id)`).
+- Índices por propietario/recencia y por proyecto.
+
+### 12. `rag.assistant_messages`: AssistantMessage
+- Mensajes de cada conversación: `role` (`user|assistant`), `content`, `sources` JSONB, `model?`, `input_tokens?`, `output_tokens?`, `created_at`.
+- FK `(assistant_conversation_id, organization_id)` → `rag.assistant_conversations` (`CASCADE`).
+- CHECK de contenido (1–4000) e índice por conversación y fecha.
 
 ## Sincronización con `core`
 - **Detección de cambios** (polling periódico, ordenado por `(timestamp, id)` usando el cursor):
@@ -154,7 +182,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - **Lotes y reintentos:** el worker envía los textos en lotes. Ante 429 o 5xx se reintenta con espera creciente (`run_after` y `attempts` de `ingestion_jobs`). El tamaño del lote es configurable porque los límites dependen del plan contratado.
 - **Por confirmar en la documentación de Google antes de implementar:** límite exacto de textos por lote y de tokens por texto. No se dejan fijos en el código.
 
-## Herramientas del agente (se diseñarán en un plan aparte)
+## Herramientas del agente (pendientes de implementar)
 - Consulta: `search_knowledge` (RAG sobre `rag.chunks`), `search_tasks`, `get_task`, `get_task_history`, `list_projects`, `time_summary`.
 - Acciones: las que se definan más adelante, siempre a través de `domain-api`.
 - Todas se ejecutan con el token del usuario y el `X-Organization-Id` activo.
@@ -182,7 +210,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - **`chunks.metadata`** se mapea en Python como `metadata_` (`metadata` está reservado en SQLAlchemy).
 - **Arranque:** `rag-api` falla al arrancar si `EMBEDDING_DIMENSIONS` no coincide con la columna (768). `settings.embedding_model_id` da el valor de `embedding_model` (`gemini-embedding-001@768`).
 - **`langchain-google-genai` 4.4.0** admite `task_type`, `titles` y `output_dimensionality`: no hace falta llamar al SDK `google-genai` directamente.
-- **Tests** (`apps/backend/rag-api/tests/`, 40): migraciones (bajar/subir y `alembic check`), CHECKs de alcance y origen, unicidades, dimensión del vector, cascadas desde `core` (comentario, tarea, proyecto con árbol de carpetas), RESTRICT de la organización, aislamiento entre organizaciones y búsqueda k-NN filtrada con el índice HNSW.
+- **Tests** (`apps/backend/rag-api/tests/`, 221): migraciones (bajar/subir y `alembic check`), CHECKs de alcance y origen, unicidades, dimensión del vector, cascadas desde `core` (comentario, tarea, proyecto con árbol de carpetas), RESTRICT de la organización, aislamiento entre organizaciones y búsqueda k-NN filtrada con el índice HNSW; además, autenticación/autorización, asistente conversacional persistido, búsqueda, estimación, propuestas de resolución y planificación.
 - **Pasos 10 y 11** (autenticación y almacenamiento): ver el estado en [rag-api-access-plan.md](./rag-api-access-plan.md#estado-de-la-implementación) y [storage-plan.md](./storage-plan.md#estado-de-la-implementación). `GET /organizations` (sin autenticación) ya se ha eliminado.
 
 ### Pasos 12–13: ingesta, sincronización y worker

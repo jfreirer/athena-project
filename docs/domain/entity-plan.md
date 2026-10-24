@@ -25,7 +25,7 @@ Documento de consulta con el estado actual de las tablas que gestiona domain-api
 
 Todas las tablas se registran para Alembic en `app/models.py`.
 
-En la misma base de datos, el schema `rag` (10 tablas) pertenece a **rag-api** y tiene FKs reales hacia estas tablas: ver [Dependencias externas](#dependencias-externas) y `docs/rag/entities-plan.md`.
+En la misma base de datos, el schema `rag` (12 tablas) pertenece a **rag-api** y tiene FKs reales hacia estas tablas: ver [Dependencias externas](#dependencias-externas) y `docs/rag/entities-plan.md`.
 
 ## Infraestructura
 

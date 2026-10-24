@@ -1,6 +1,6 @@
 # Casos de uso y actores
 
-> Capítulo de la memoria del TFG · Actualizado: 2026-10-19
+> Capítulo de la memoria del TFG · Actualizado: 2026-10-24
 > Documentos relacionados: [alcance y objetivos](./alcance-y-objetivos.md) · [fichas](./fichas-casos-de-uso.md) · [pantallas](./pantallas/indice.md) · [diagrama](./casos-de-uso.drawio) · [anexo de incidencias](./anexo-incidencias.md)
 
 ## 1. Criterios
@@ -9,7 +9,7 @@
 - Describe **lo que el usuario hace y ve**, no cómo lo resuelve el sistema. Las decisiones internas están en el [diseño técnico](../design/diseno-tecnico.md).
 - **Mantenimiento de entidades:** alta, baja, modificación y listado se agrupan en un solo caso de uso llamado «Gestionar…».
 - **Fichas:** solo tienen ficha los casos de uso complejos. Los equivalentes se remiten a la ficha de su grupo.
-- **Estado:** todos los casos de uso de este capítulo están **implementados** en la versión descrita.
+- **Estado:** los casos de uso de este capítulo están implementados salvo los marcados como **parciales**.
 
 ## 2. Actores
 
@@ -48,8 +48,8 @@ En el diagrama, cada actor hereda los casos de uso de su padre. Los casos de uso
 | UC-18 | Consultar el informe de horas | Visor de proyecto | Implementado | Breve (4.2) |
 | UC-19 | Gestionar documentos | Miembro de organización (lee los de la organización); administrador de organización (escribe los de la organización); visor (lee los del proyecto); miembro de proyecto (escribe los del proyecto) | Implementado | Ficha F-10 |
 | UC-20 | Gestionar carpetas de documentos | Igual que UC-19 | Implementado | Variante en F-10 |
-| UC-21 | Buscar en la documentación de la organización | Miembro de organización | Implementado | Ficha F-11 |
-| UC-22 | Conversar con el asistente sobre la documentación | Miembro de organización | Implementado | Ficha F-12 |
+| UC-21 | Buscar semánticamente en el contenido de la organización | Miembro de organización | Implementado | Ficha F-11 |
+| UC-22 | Conversar con el asistente sobre el contenido de la organización | Miembro de organización | Implementado | Ficha F-12 |
 
 Total: 22 casos de uso. Fichas completas: 12 (F-01 a F-12).
 

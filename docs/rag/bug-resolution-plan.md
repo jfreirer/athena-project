@@ -69,7 +69,7 @@ Una migración de `domain-api` con los campos nuevos de `bug_details`. No se mod
    - Si no, crea la fila con `status='pending'` y responde **202** con su id.
 4. **Frontend** consulta `GET /projects/{project_id}/tasks/{number}/resolution-suggestions/{id}` en `rag-api` cada 1–2 s hasta `ready`, `no_references` o `failed`. También puede listar las anteriores del bug (`GET …/resolution-suggestions`), que quedan como historial de propuestas. Ambos con `ProjectViewer`.
 
-### Generación (worker de rag-api, LangGraph en `app/modules/bug_resolution/`)
+### Generación (worker de rag-api, flujo secuencial en `app/modules/bug_resolution/`)
 1. **Buscar bugs parecidos**: reutiliza `SimilarTaskSearch` con `type='bug'`, el texto de síntomas del bug (misma plantilla que el índice, `RETRIEVAL_QUERY`), `allowed_project_ids`, excluyendo el propio bug y `limit≈20`.
 2. **Leer el contexto de resolución**: **rag-api → domain-api** `POST /internal/bugs/resolution-context` (`X-Internal-Token`) con `organization_id`, `allowed_project_ids` y los candidatos. Devuelve solo los que:
    - están en un estado de categoría `done`;
@@ -135,7 +135,7 @@ Métricas posibles: porcentaje de valoraciones útiles y (más adelante) si la `
 ### rag-api
 - Modelos y migración de `rag.bug_resolution_suggestions` y `rag.bug_resolution_feedback`.
 - Endpoints públicos (`app/modules/bug_resolution/router.py`): crear (con caché por `input_hash`), listar, consultar y valorar.
-- Grafo LangGraph y worker (reutiliza el bucle de cola de `project_plan_drafts`).
+- Flujo secuencial y worker (reutiliza el bucle de cola de `project_plan_drafts`).
 - Cliente de `domain-api` para `/internal/bugs/snapshot` y `/internal/bugs/resolution-context`.
 - Configuración: `bug_suggestion_llm_model`, `bug_min_similarity`, `bug_same_project_boost`, `bug_documented_boost`, `bug_max_references`, `bug_suggestion_cache_hours`, `bug_suggestion_max_per_hour`.
 - Tests: solo bugs no resueltos (409), permisos (viewer → 403 al crear, sí puede consultar), límite por hora, caché y `force`, referencias fuera de los proyectos visibles descartadas, `domain-api` caído (error controlado).
@@ -186,5 +186,5 @@ Después de [entities-plan.md](./entities-plan.md) (pasos 1–13), [rag-api-acce
 2. `main-app`: campos de resolución en el detalle del bug y diálogo al cerrarlo (se puede adelantar: mejora los datos aunque el agente aún no exista).
 3. `rag-api`: entidades y migración de sugerencias y valoraciones.
 4. `domain-api`: `/internal/bugs/snapshot` y `/internal/bugs/resolution-context`.
-5. `rag-api`: grafo, worker y endpoints públicos, con tests.
+5. `rag-api`: flujo de generación secuencial, worker y endpoints públicos, con tests.
 6. `main-app`: panel de propuestas, historial y valoración (con `rag-api.client.ts`).

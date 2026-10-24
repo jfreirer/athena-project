@@ -1,6 +1,6 @@
 # Anexo: incidencias y limitaciones detectadas
 
-> Capítulo de la memoria del TFG · Actualizado: 2026-10-20
+> Capítulo de la memoria del TFG · Actualizado: 2026-10-24
 > Documentos relacionados: [casos de uso](./casos-de-uso.md) · [fichas](./fichas-casos-de-uso.md) · [alcance y objetivos](./alcance-y-objetivos.md)
 
 ## 1. Propósito
@@ -98,8 +98,6 @@ La mayoría de estos hallazgos no se han corregido en la versión descrita. Se i
 - **Comportamiento actual:** el buscador compara el texto escrito con el título y la descripción de los documentos, en todas las carpetas. No busca dentro del contenido del fichero, ni en tareas o comentarios.
 - **Comportamiento esperable:** que el buscador cubra el contenido de los documentos.
 - **Impacto:** medio. Un documento cuyo contenido es relevante pero cuyo título no lo menciona no aparece en los resultados.
-
----
 
 ## 4. Cómo se tratan en la memoria
 
