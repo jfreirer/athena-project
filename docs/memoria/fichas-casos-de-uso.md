@@ -428,13 +428,14 @@
 
 **Postcondiciones**
 - Las propuestas quedan guardadas en la pestaña **Propuestas** del bug, con su historial y quién las pidió.
-- La aplicación no aplica ninguna propuesta: el usuario decide qué hacer.
+- El usuario puede aplicar una propuesta al bug cuando la considere válida.
 
 **Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
 | PANT-27 | 1 | Valoración | No | Útil o No útil. Opcional por propuesta. |
+| PANT-27 | 2 | Aplicar resolución | No | Acción explícita para aplicar la propuesta seleccionada al bug. |
 
 **Flujo principal**
 1. El usuario abre el bug (PANT-26) y entra en la pestaña **Propuestas** (PANT-27).
@@ -442,6 +443,7 @@
 3. La aplicación muestra el progreso: en cola, buscando bugs parecidos, leyendo cómo se resolvieron y redactando las propuestas.
 4. Cada propuesta muestra su título, su nivel de confianza, la causa probable, los pasos y los bugs en que se basa, con su porcentaje de parecido.
 5. El usuario valora cada propuesta como **Útil** o **No útil** (1).
+6. Cuando una propuesta le encaja, pulsa **Aplicar resolución** (2).
 
 **Flujos alternativos**
 - **A1. Sin bugs parecidos resueltos:** la aplicación lo indica y explica que las propuestas mejorarán cuando se documenten más resoluciones.
@@ -451,8 +453,6 @@
 - **A5. Demasiadas peticiones:** la aplicación indica que se ha alcanzado el límite de la última hora y pide intentarlo más tarde.
 - **A6. Servicio no disponible:** «Las propuestas no están disponibles en este momento».
 - **A7. Regenerar:** con propuestas previas, el botón **Regenerar** pide una nueva ronda. Las anteriores se conservan en el historial.
-
-**Nota:** la pestaña dice «Revísalas antes de aplicarlas», pero la aplicación no ofrece ninguna acción para aplicarlas (ver I-07).
 
 ---
 
@@ -523,6 +523,7 @@
 | PANT-33 | 3 | Carpeta | No | Mover el documento a otra carpeta o a la raíz. |
 | PANT-33 | 4 | Nueva versión | Sí, si se sube | Fichero con las mismas reglas que PANT-32 (1). |
 | PANT-34 | 1 | Nombre | Sí | Hasta 255 caracteres. |
+| PANT-34 | 2 | Carpeta padre | No | Raíz o una carpeta destino del mismo ámbito. No puede ser la propia carpeta ni una subcarpeta suya. |
 
 **Flujo principal: subir documento**
 1. El usuario abre **Documentos** (PANT-31) del ámbito y pulsa **Subir documento**.
@@ -542,8 +543,9 @@
 **Flujo principal: editar, mover y eliminar**
 1. En **Editar documento** (PANT-33), el usuario cambia título (1), descripción (2) o carpeta (3) y pulsa **Guardar**.
 2. Para eliminar un documento, confirma «¿Eliminar {título}?». Se eliminan todas sus versiones.
-3. Para crear una carpeta (PANT-34), introduce el nombre (1) y pulsa **Guardar**. Para renombrarla, usa el mismo diálogo desde su menú.
-4. Solo se pueden eliminar carpetas vacías.
+3. Para crear una carpeta (PANT-34), introduce el nombre (1) y, opcionalmente, la carpeta padre (2), y pulsa **Guardar**.
+4. Para renombrar o mover una carpeta, usa el mismo diálogo desde su menú y cambia el nombre (1) o la carpeta padre (2).
+5. Solo se pueden eliminar carpetas vacías.
 
 **Flujo principal: buscar en la lista**
 1. El usuario escribe en **Buscar documentos** (PANT-31 (1)). La búsqueda compara el texto con el título y la descripción, en todas las carpetas.
@@ -552,11 +554,11 @@
 - **A1. Fichero demasiado grande:** «El fichero supera 50 MB».
 - **A2. Tipo no admitido:** «Tipo de fichero no admitido».
 - **A3. Mismo contenido que la versión actual:** «El fichero es igual que la versión actual».
-- **A4. Nombre de carpeta repetido o carpeta no vacía:** «Ya hay una carpeta con ese nombre aquí, o la carpeta no está vacía».
+- **A4. Nombre de carpeta repetido, destino no válido o carpeta no vacía:** «Ya hay una carpeta con ese nombre aquí», «No puedes mover una carpeta dentro de sí misma» o «La carpeta no está vacía».
 - **A5. Sin permiso de escritura:** las acciones de subir, editar y eliminar no aparecen. Solo se puede consultar y descargar.
 - **A6. Descargar:** el usuario pulsa el título o **Descargar**. La aplicación abre el fichero en una pestaña nueva.
 
-**Nota:** los documentos de una tarea no tienen carpetas. Mover carpetas no está disponible en la interfaz (ver I-05).
+**Nota:** los documentos de una tarea no tienen carpetas.
 
 ---
 

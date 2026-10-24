@@ -7,7 +7,7 @@
 
 Durante el análisis para escribir las fichas se revisó el comportamiento de la aplicación y el código que lo implementa. Las fichas describen **lo que hace la aplicación hoy**. Este anexo recoge lo que se ha encontrado en ese recorrido y no encaja en una descripción neutra: comportamientos que confunden al usuario, funciones que existen en el servidor pero no en la interfaz y limitaciones de permisos.
 
-Estos hallazgos no se han corregido en la versión descrita. Se incluyen para que el tribunal vea qué quedó fuera y por qué, y como base para el trabajo futuro.
+La mayoría de estos hallazgos no se han corregido en la versión descrita. Se incluyen para que el tribunal vea qué quedó fuera y por qué, y como base para el trabajo futuro.
 
 ## 2. Resumen
 
@@ -17,7 +17,7 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 | I-02 | Un usuario con cuenta desactivada ve el mensaje de contraseña incorrecta | Medio | UC-01 |
 | I-03 | No existe pantalla funcional de configuración de la organización; editar nombre y dominio queda restringido a superadministración | Medio | UC-04 |
 | I-04 | Cerrar un bug desde la lista de subtareas no pide cómo se resolvió | Medio | F-07 |
-| I-05 | Las carpetas de documentos no se pueden mover desde la interfaz | Bajo | F-10 |
+| I-05 | Mover carpetas de documentos (antes no disponible en interfaz) | Resuelta | F-10 |
 | I-06 | Un miembro de proyecto no puede salir del proyecto por sí mismo | Bajo | F-02 |
 | I-07 | El panel de propuestas dice «Revísalas antes de aplicarlas», pero no hay forma de aplicarlas ni rechazarlas | Bajo | F-08 |
 | I-08 | No existen desactivación ni borrado de cuentas de usuario | Medio | Exclusiones, UC-05 |
@@ -57,12 +57,12 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 - **Comportamiento esperable:** el mismo diálogo que en el tablero (PANT-23) y en el detalle de tarea.
 - **Impacto:** medio. Los bugs cerrados desde ahí quedan sin resolución documentada, y las propuestas de resolución (F-08) dependen de esa información.
 
-### I-05 Carpetas de documentos que no se pueden mover
+### I-05 Mover carpetas de documentos
 
 - **Dónde:** diálogo de carpeta (PANT-34) y diálogo de edición de documento (PANT-33).
-- **Comportamiento actual:** los documentos se pueden mover a otra carpeta desde **Editar documento**. Las carpetas solo se pueden crear, renombrar y eliminar (cuando están vacías). No hay ninguna acción para moverlas. El servidor sí permite cambiar la carpeta padre de una carpeta, pero la interfaz no lo ofrece.
-- **Comportamiento esperable:** poder mover las carpetas, o que la aplicación lo considere fuera de alcance.
-- **Impacto:** bajo. Para reorganizar hay que recrear la estructura.
+- **Comportamiento actual:** además de crear y renombrar, la interfaz permite **mover carpetas** cambiando su carpeta padre desde el diálogo de carpeta (PANT-34).
+- **Comportamiento esperable:** que el movimiento impida destinos inválidos (la propia carpeta o una subcarpeta suya) y mantenga la reorganización sin recrear estructura.
+- **Impacto:** resuelta en la versión actual.
 
 ### I-06 Un miembro de proyecto no puede salir del proyecto
 
@@ -104,5 +104,5 @@ Estos hallazgos no se han corregido en la versión descrita. Se incluyen para qu
 ## 4. Cómo se tratan en la memoria
 
 - Las fichas describen el comportamiento actual y citan la incidencia correspondiente (I-xx) donde afecta al flujo.
-- Las incidencias no se corrigen en esta versión. Las que tienen impacto medio se proponen como trabajo futuro en las conclusiones.
-- Cuando una funcionalidad existe solo en el servidor (I-03, I-05), la memoria lo indica para no presentarla como disponible para el usuario.
+- Las incidencias no corregidas en esta versión se proponen como trabajo futuro en las conclusiones.
+- Cuando una funcionalidad existe solo en el servidor (I-03), la memoria lo indica para no presentarla como disponible para el usuario.
