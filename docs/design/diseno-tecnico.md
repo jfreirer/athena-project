@@ -700,6 +700,7 @@ Usuarios iniciales: `uv run python -m app.scripts.create_user` (con `--superadmi
 ## 11. Limitaciones y trabajo futuro
 
 - **Asistente conversacional:** implementado en `rag-api` y `main-app`, pero sin streaming (SSE), sin validación estricta de citas y con una transacción de petición abierta durante la llamada al LLM en `POST /assistant/conversations/{id}/messages`.
+- **Orquestación agéntica (`LangGraph`):** descartada en el estado actual; el asistente usa flujo secuencial propio + SQL. Solo se reabrirá si se incorporan herramientas con bucles/estado (p. ej., acciones sobre tareas), donde también podría usarse function calling nativo de Gemini.
 - **Búsqueda híbrida** (texto completo + vectores): aplazada; los listados de domain-api buscan con `ILIKE`, que no usa índices (con más volumen: `pg_trgm` o `tsvector`).
 - **Cambio de modelo de vectores:** el diseño lo permite (`embedding_model` por vector), pero no hay un proceso automático de reindexado (`kind = 'reembed'` existe y nadie lo crea).
 - **Sesión:** sin refresh token ni revocación de tokens; el token se guarda en `localStorage`.

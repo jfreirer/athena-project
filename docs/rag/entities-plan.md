@@ -32,6 +32,7 @@ En la implementación actual, la parte conversacional operativa es RAG con recup
 | Sincronización con `core` | **Polling** desde `rag-api` por `updated_at` / `event_id`, más `content_hash`. Los borrados se resuelven por FK CASCADE. Consistencia eventual; `domain-api` no necesita cambios |
 | Modelo de embeddings | `gemini-embedding-001`, recortado a 768 dimensiones (`output_dimensionality=768`) y normalizado antes de guardarlo. Ver sección [Embeddings](#embeddings-gemini-embedding-001) |
 | Proveedor | Gemini API (AI Studio) con **plan de pago**. No se usa Ollama |
+| Orquestación conversacional | Flujo secuencial propio en `rag-api` (recuperar contexto, generar respuesta y persistir mensajes). `LangGraph` no forma parte del runtime actual; solo se reabrirá si se implementan herramientas con bucles/estado |
 | Vectores | Tabla aparte, `vector(768)`, con columna `embedding_model` (`gemini-embedding-001@768`) |
 | Ficheros | La BD solo guarda la referencia (`storage_key`, checksum, mime, tamaño). Almacenamiento compatible con S3: **Garage** en desarrollo, **servicio gestionado** en producción, disco local en tests. Subida a través de `rag-api`. Ver [storage-plan.md](./storage-plan.md) |
 | Acceso | El frontend llama **directamente a `rag-api`**, que valida el mismo JWT que `domain-api` y replica sus permisos. `rag-api` lee datos de negocio de `domain-api` por endpoints internos; `domain-api` nunca llama a `rag-api`. Ver [rag-api-access-plan.md](./rag-api-access-plan.md) |
@@ -266,6 +267,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 ## Riesgos y pendientes
 - **Ficheros huérfanos:** el CASCADE desde `core` borra las filas pero no los ficheros. Los elimina el recolector descrito en [storage-plan.md](./storage-plan.md).
 - **langchain-postgres:** su `PGVector` crea tablas `langchain_pg_*` propias y no encaja con este modelo. Se usará un retriever propio (SQL sobre `rag.chunk_embeddings`), envuelto como `BaseRetriever`.
+- **LangGraph:** descartado en el estado actual; los flujos conversacionales y de generación usan pasos secuenciales y SQL propio. Si en el futuro se añaden herramientas con bucles/estado, se evaluará frente al function calling nativo de Gemini.
 - **`updated_at` solo lo actualiza el ORM** (`onupdate=func.now()`). Un `UPDATE` con SQL directo o un script de datos no lo cambia y ese registro no se reindexaría. Opciones: trigger `set_updated_at` en `core` (desde las migraciones de domain-api) o un reindexado completo periódico.
 - **Tareas que cambian de proyecto:** la FK `(task_id, project_id)` lo bloquearía. Si se permite, habrá que usar `ON UPDATE CASCADE` y sincronizar las columnas copiadas en fragmentos, vectores y trabajos.
 - **Coste de la carga inicial:** estimar cuántas tareas y comentarios hay por organización antes de activarla.
