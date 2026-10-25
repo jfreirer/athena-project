@@ -35,6 +35,9 @@ Todos son ficheros de draw.io editables en `docs/design/`, exportados a PNG (par
 | 10 | rag-api: capas, worker e integraciones | `10-arquitectura-rag-api` | [5.5](#55-rag-api-capas-worker-e-integraciones) |
 | 11 | Secuencia: propuesta de resolución de un bug | `11-secuencia-propuesta-resolucion-bug` | [6.5](#65-propuesta-de-resolución-de-un-bug) |
 | 12 | Flujo de indexación (documentos y datos de `core`) | `12-flujo-indexacion` | [6.2](#62-indexación) |
+| 13 | Diseño relacional de `rag` simplificado: detalle de tablas sin etiquetas de relación | `13-relacional-rag-detalle-tablas-simplificado` | [3.2](#32-schema-rag-rag-api) |
+| 14 | Diseño relacional de `core` simplificado: detalle de tablas sin etiquetas de relación | `14-relacional-core-detalle-tablas-simplificado` | [3.1](#31-schema-core-domain-api) |
+| 15 | Secuencia: asistente conversacional (pregunta y respuesta con contexto) | `15-secuencia-asistente-conversacional` | [6.8](#68-asistente-conversacional) |
 
 ---
 
@@ -119,6 +122,8 @@ Una sola base de datos PostgreSQL con dos schemas:
 
 *Diagrama 2. Las mismas tablas con todas sus columnas, tipos, valores por defecto, valores de los enumerados y restricciones únicas compuestas.*
 
+Versión simplificada del diagrama 2 (sin etiquetas en relaciones): `14-relacional-core-detalle-tablas-simplificado`.
+
 #### Decisiones de diseño
 
 | Tema | Decisión | Motivo |
@@ -168,6 +173,8 @@ No se usa Row Level Security de PostgreSQL: habría que fijar la organización e
 ![Detalle de las tablas de rag](img/08-relacional-rag-detalle-tablas.png)
 
 *Diagrama 8. Detalle de columnas de las tablas de `rag`, incluyendo documentos, indexación, colas de IA y asistente (`assistant_conversations`, `assistant_messages`). Complementa el diagrama de clases (9) y [`docs/rag/assistant-plan.md`](../rag/assistant-plan.md).*
+
+Versión simplificada del diagrama 8 (sin etiquetas en relaciones): `13-relacional-rag-detalle-tablas-simplificado`.
 
 | Tabla | Contenido |
 |---|---|
@@ -271,7 +278,7 @@ Decisiones:
 - **Base de datos compartida, schemas separados.** Evita duplicar datos entre servicios y da integridad referencial real; a cambio, ambos servicios dependen del modelo de `core` (apartado 3.3).
 - **Un solo inicio de sesión.** domain-api emite el JWT (HS256, 30 min, `sub` = id del usuario) y rag-api lo valida con el mismo secreto. No hay *refresh token* (decisión de simplicidad): el front cierra la sesión al expirar.
 - **Organización activa en la cabecera `X-Organization-Id`**, no en el token: cambiar de organización no obliga a pedir otro token; ambas APIs comprueban la membresía en cada petición.
-- **Trabajo pesado fuera de la petición.** Lo que tarda segundos o depende de servicios externos (indexar, llamar al LLM) se encola en PostgreSQL y lo hace el worker; la API responde `202 Accepted` y el front sondea.
+- **Trabajo pesado fuera de la petición (con una excepción actual).** Lo que tarda segundos o depende de servicios externos (indexar; LLM en propuestas de bug y planificación) se encola en PostgreSQL y lo hace el worker; la API responde `202 Accepted` y el front sondea. El asistente conversacional mantiene hoy un endpoint síncrono.
 - **Todo asíncrono** (FastAPI + asyncpg): mientras una petición espera a la BD o a Gemini, el proceso atiende otras. Lo que consume CPU (Argon2, extracción de texto) se ejecuta en un hilo aparte.
 
 ### 5.2 domain-api: arquitectura en tres capas
@@ -458,7 +465,7 @@ RETURNING ingestion_job_id
 | Capa | Carpeta | Responsabilidad |
 |---|---|---|
 | Rutas | `src/routes` | Rutas por fichero (TanStack Router); `beforeLoad` con guardas de sesión y permisos; filtros, paginación y pestañas validados en la URL |
-| Páginas y componentes | `src/pages/<área>`, `src/components` | Pantallas (proyectos, tablero, backlog, detalle de tarea, documentos, planificación, equipos, miembros, perfil, administración) y componentes compartidos |
+| Páginas y componentes | `src/pages/<área>`, `src/components` | Pantallas (proyectos, tablero, backlog, detalle de tarea, búsqueda semántica, asistente, documentos, planificación, equipos, miembros, perfil, administración) y componentes compartidos |
 | Hooks de datos | `src/hooks/queries/<área>` | `useQuery` / `useMutation` con claves que incluyen la organización activa; invalidación tras cada mutación; sondeo (`refetchInterval`) mientras hay trabajos de IA o documentos indexándose |
 | Servicios | `src/services/<área>` | Llamadas a las APIs y conversión DTO (snake_case) → modelo (camelCase) |
 | Infraestructura | `src/lib/http`, `src/lib/auth`, `src/lib/organizations`, `src/lib/permissions.ts` | Clientes HTTP (`domainApiClient`, `ragApiClient`), sesión (JWT en `localStorage`, cierre al expirar), organización activa y matriz de permisos de la UI |
@@ -553,6 +560,10 @@ Todos se configuran con variables de entorno (`apps/backend/rag-api/app/core/con
 | Documentos | 50 MB por fichero, URL de descarga válida 5 min, recolector cada 24 h |
 
 ### 6.8 Asistente conversacional
+
+![Secuencia asistente conversacional](img/15-secuencia-asistente-conversacional.png)
+
+*Diagrama 15. Flujo síncrono de `POST /assistant/conversations/{id}/messages`: validación de acceso, recuperación semántica, llamada a `LLM.chat`, persistencia y respuesta.*
 
 1. El usuario crea una conversación (`POST /assistant/conversations`) o abre una existente (`GET /assistant/conversations` + `GET /assistant/conversations/{id}`).
 2. Envía una pregunta a `POST /assistant/conversations/{id}/messages`, con `query` y, opcionalmente, `project_id` para limitar el alcance.
