@@ -1,3 +1,4 @@
+import datetime
 import re
 import uuid
 from collections.abc import Sequence
@@ -9,7 +10,7 @@ from sqlalchemy.orm import aliased
 
 from app.core.listing import Sorting, SortOrder, order_by
 from app.modules.comments.models import Comment
-from app.modules.projects.models import Project
+from app.modules.projects.models import Project, ProjectMember
 from app.modules.time_entries.repository import logged_minutes_of
 from app.modules.users.models import User
 from app.modules.workflows.models import StatusCategory, WorkflowStatus
@@ -107,6 +108,16 @@ class TaskFilters:
     without_parent: bool = False
     # Title contains it (case-insensitive), or it is the task number
     search: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AssignedFilters:
+    """Filters of the tasks assigned to a user, across projects."""
+
+    status_categories: Sequence[StatusCategory] = ()
+    # Due date between these days (both included)
+    due_from: datetime.date | None = None
+    due_to: datetime.date | None = None
 
 
 class TaskRepository:
@@ -225,6 +236,67 @@ class TaskRepository:
         result = await self.db.execute(
             self._joins(select(func.count()).select_from(Task)).where(
                 *self._filters(project_id, filters)
+            )
+        )
+        return result.scalar_one()
+
+    @staticmethod
+    def _assigned_conditions(
+        organization_id: uuid.UUID, user_id: uuid.UUID, filters: AssignedFilters
+    ) -> list[ColumnElement[bool]]:
+        conditions: list[ColumnElement[bool]] = [
+            Task.organization_id == organization_id,
+            Task.assignee_id == user_id,
+        ]
+        if filters.status_categories:
+            conditions.append(Status.category.in_(filters.status_categories))
+        if filters.due_from is not None:
+            conditions.append(Task.due_date >= filters.due_from)
+        if filters.due_to is not None:
+            conditions.append(Task.due_date <= filters.due_to)
+        return conditions
+
+    async def list_assigned_rows(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        filters: AssignedFilters,
+        *,
+        limit: int,
+        offset: int,
+    ) -> Sequence[Row]:
+        """One page of the tasks assigned to ``user_id`` in any project of the organization.
+
+        Each row is a ``TaskRow`` followed by its ``Project`` and the role of the user in it.
+        Closest due date first (without one, last), then the most urgent.
+        """
+        result = await self.db.execute(
+            self._rows()
+            .add_columns(Project, ProjectMember.role)
+            .join(Project, Project.project_id == Task.project_id)
+            .join(
+                ProjectMember,
+                (ProjectMember.project_id == Task.project_id)
+                & (ProjectMember.user_id == user_id),
+            )
+            .where(*self._assigned_conditions(organization_id, user_id, filters))
+            .order_by(
+                Task.due_date.asc().nulls_last(),
+                _PRIORITY_RANK.desc(),
+                Project.key,
+                Task.number,
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        return result.all()
+
+    async def count_assigned(
+        self, organization_id: uuid.UUID, user_id: uuid.UUID, filters: AssignedFilters
+    ) -> int:
+        result = await self.db.execute(
+            self._joins(select(func.count()).select_from(Task)).where(
+                *self._assigned_conditions(organization_id, user_id, filters)
             )
         )
         return result.scalar_one()

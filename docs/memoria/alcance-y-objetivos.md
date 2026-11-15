@@ -44,7 +44,7 @@ Desarrollar una aplicación web multiorganización para gestionar proyectos de s
 - **Trabajo:** épicas, tareas, bugs y subtareas; tablero y backlog; detalle de tarea; datos de bug y su resolución; propuestas de resolución por IA; sugerencia de estimación por IA.
 - **Seguimiento:** registro, edición y borrado de horas; informe de horas; comentarios; historial de cada tarea.
 - **Documentación:** documentos de organización, proyecto y tarea; carpetas (solo organización y proyecto); versiones; descarga.
-- **Asistente:** conversaciones persistidas, respuestas con fuentes recuperadas y opción de limitar por proyecto.
+- **Asistente:** barra lateral derecha «Athena» con respuestas con fuentes recuperadas y opción de limitar por proyecto. Las conversaciones no se guardan.
 - **Búsqueda semántica:** pantalla `/search` y endpoint de búsqueda vectorial sobre documentos y datos de trabajo indexados.
 - **Errores y accesos denegados:** pantallas de acceso denegado y de elemento no encontrado.
 
@@ -64,7 +64,7 @@ En la versión descrita, ambas funcionalidades forman parte del alcance y están
 | Funcionalidad | Estado | Tratamiento en la memoria |
 |---|---|---|
 | Búsqueda por similitud en el contenido de la organización | **Implementada** | Caso de uso UC-21, ficha F-11 y pantalla PANT-35 (`/search`) conectada a `POST /search` |
-| Asistente conversacional sobre el contenido de la organización | **Implementada** | Caso de uso UC-22, ficha F-12 y pantalla PANT-36 (`/assistant`) |
+| Asistente conversacional sobre el contenido de la organización | **Implementada** | Caso de uso UC-22, ficha F-12 y pantalla PANT-36 (barra lateral derecha «Athena»; el boceto aún muestra la pantalla `/assistant` anterior) |
 
 Las pantallas incluidas reflejan el estado real: búsqueda semántica y asistente implementados en interfaz y backend.
 

@@ -275,10 +275,16 @@ CREATE TABLE core.bug_details (
     steps_to_reproduce TEXT,
     environment VARCHAR(255), -- browser, OS, device, deployment...
     affected_version VARCHAR(50),
+    -- How it was resolved (optional; references for the resolution proposals of rag-api)
+    resolution VARCHAR(20),
+    root_cause TEXT,
+    resolution_summary TEXT,
+    fixed_in_version VARCHAR(50),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT ck_bug_details_task_type CHECK (task_type = 'bug'),
     CONSTRAINT ck_bug_details_severity CHECK (severity IN ('blocker', 'critical', 'major', 'minor', 'trivial')),
+    CONSTRAINT ck_bug_details_resolution CHECK (resolution IN ('fixed', 'duplicate', 'cannot_reproduce', 'wont_fix', 'works_as_designed')),
     CONSTRAINT fk_bug_details_task FOREIGN KEY (task_id, task_type, organization_id)
         REFERENCES core.tasks (task_id, type, organization_id) ON DELETE CASCADE
 );
@@ -339,6 +345,8 @@ CREATE TABLE core.comments (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     edited_at TIMESTAMP WITH TIME ZONE, -- last edit of the text (NULL: never)
     CONSTRAINT ck_comments_body CHECK (length(body) BETWEEN 1 AND 10000),
+    -- Target of the composite FK from rag.chunks
+    CONSTRAINT uq_comments_comment_organization UNIQUE (comment_id, organization_id),
     CONSTRAINT fk_comments_project_organization FOREIGN KEY (project_id, organization_id)
         REFERENCES core.projects (project_id, organization_id) ON DELETE CASCADE,
     CONSTRAINT fk_comments_task_project FOREIGN KEY (task_id, project_id)

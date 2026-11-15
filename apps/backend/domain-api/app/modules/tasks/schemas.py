@@ -7,7 +7,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 from app.modules.workflows.models import StatusCategory
 
-from .models import BugSeverity, TaskPriority, TaskType
+from .models import BugResolution, BugSeverity, TaskPriority, TaskType
 
 TaskTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
@@ -25,6 +25,9 @@ TaskDescription = _optional_text(20000)
 StepsToReproduce = _optional_text(20000)
 Environment = _optional_text(255)
 AffectedVersion = _optional_text(50)
+RootCause = _optional_text(10000)
+ResolutionSummary = _optional_text(10000)
+FixedInVersion = _optional_text(50)
 # Up to 10.000 hours
 EstimateMinutes = Annotated[int, Field(gt=0, le=600_000)]
 
@@ -66,6 +69,11 @@ class BugDetailsRead(BaseModel):
     steps_to_reproduce: str | None
     environment: str | None
     affected_version: str | None
+    # How it was resolved (all null: not documented)
+    resolution: BugResolution | None
+    root_cause: str | None
+    resolution_summary: str | None
+    fixed_in_version: str | None
 
 
 class TaskRead(BaseModel):
@@ -108,6 +116,10 @@ class BugDetailsInput(BaseModel):
     steps_to_reproduce: StepsToReproduce | None = None
     environment: Environment | None = None
     affected_version: AffectedVersion | None = None
+    resolution: BugResolution | None = None
+    root_cause: RootCause | None = None
+    resolution_summary: ResolutionSummary | None = None
+    fixed_in_version: FixedInVersion | None = None
 
 
 class BugDetailsUpdate(BaseModel):
@@ -117,6 +129,11 @@ class BugDetailsUpdate(BaseModel):
     steps_to_reproduce: StepsToReproduce | None = None
     environment: Environment | None = None
     affected_version: AffectedVersion | None = None
+    # How it was resolved; null clears it
+    resolution: BugResolution | None = None
+    root_cause: RootCause | None = None
+    resolution_summary: ResolutionSummary | None = None
+    fixed_in_version: FixedInVersion | None = None
 
     @field_validator("severity")
     @classmethod

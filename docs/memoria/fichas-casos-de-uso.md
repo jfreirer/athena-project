@@ -23,7 +23,7 @@
 | [F-09](#f-09-registrar-horas) | Registrar y gestionar horas (UC-17) | PANT-29 |
 | [F-10](#f-10-gestionar-documentos) | Gestionar documentos (UC-19) y carpetas (UC-20) | PANT-31 a PANT-34 |
 | [F-11](#f-11-buscar-semánticamente-en-el-contenido-de-la-organización) | Buscar semánticamente en el contenido de la organización (UC-21) | PANT-35 |
-| [F-12](#f-12-conversar-con-el-asistente-sobre-el-contenido-de-la-organización) | Conversar con el asistente sobre el contenido de la organización (UC-22) | PANT-36 |
+| [F-12](#f-12-conversar-con-el-asistente-sobre-el-contenido-de-la-organización) | Conversar con el asistente sobre el contenido de la organización (UC-22), sin guardar conversaciones | PANT-36 |
 
 **Referencia adicional (caso breve sin ficha):**
 - **UC-04 Gestionar organizaciones** (descrito como caso breve en `casos-de-uso.md`) se apoya en **PANT-11** (listado), **PANT-37** (crear), **PANT-38** (editar) y **PANT-39** (eliminar).
@@ -530,7 +530,7 @@
 3. Pulsa **Subir**. La aplicación confirma «Documento subido» e indica que se está procesando.
 
 **Flujo principal: estado de procesamiento**
-1. Tras subirlo, el documento aparece como **En cola** y después **Procesando**.
+1. Tras subirlo, el documento aparece como **Sin indexar**: no se indexa por sí solo y no sale en la búsqueda ni en el agente. Un administrador lo indexa desde la pantalla «Indexación» y entonces pasa a **En cola** y después a **Procesando**. Una versión nueva de un documento que ya está indexado (o en cola) se indexa automáticamente.
 2. Si el fichero no se puede leer (dañado, protegido o escaneado sin texto), aparece **Error al procesar**. Al pasar el ratón por el estado se explica el motivo.
 3. Cuando termina, el documento no muestra ningún estado.
 
@@ -612,32 +612,29 @@
 - Existe contenido indexado (documentos y/o datos de trabajo).
 
 **Postcondiciones**
-- La conversación y sus mensajes quedan guardados en el historial del usuario.
-- Cada respuesta guarda y muestra las fuentes recuperadas de la consulta.
+- No se guarda nada en el servidor: la conversación vive solo en el navegador y se pierde al recargar la página, al reiniciarla o al cambiar de organización.
+- Cada respuesta muestra las fuentes recuperadas de la consulta.
 
 **Datos que introduce el usuario**
 
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
-| PANT-36 | 1 | Pregunta (`Pregunta al asistente sobre documentos, tareas o comentarios...`) | Sí | Texto libre de 1 a 4000 caracteres. Se envía con `Enviar`. |
-| PANT-36 | 2 | `Limitar al proyecto` | No | Si se activa, obliga a seleccionar un proyecto visible antes de enviar. |
-| PANT-36 | 3 | Proyecto (`Selecciona un proyecto`) | Condicional | Visible solo si (2) está activo. Si queda vacío, se muestra `Selecciona un proyecto para continuar.` |
-| PANT-36 | 4 | `Renombrar conversacion` | No | Abre edición del título (`Nombre de la conversacion`, máximo 160) y permite `Guardar` o `Cancelar`. |
-| PANT-36 | 5 | `Regenerar ultima respuesta` | No | Repite la última pregunta de usuario en la misma conversación. |
-| PANT-36 | 6 | `Eliminar conversacion` | No | Abre confirmación (`¿Eliminar conversacion?`) y, al confirmar, borra conversación y mensajes. |
+| PANT-36 | 1 | Pregunta (`Pregunta sobre tareas, comentarios y documentos…`) | Sí | Texto libre de 1 a 4000 caracteres. Se envía con `Enviar` o con Enter (Mayús+Enter para salto de línea). |
+| PANT-36 | 2 | Selector de proyecto (junto a `Enviar`) | No | Por defecto `Todos los proyectos`. Si se elige un proyecto visible, la consulta se limita a él. |
+| PANT-36 | 3 | `Regenerar respuesta` | No | Repite la última pregunta y sustituye la última respuesta. |
+| PANT-36 | 4 | `Reiniciar conversación` | No | Vacía el hilo y vuelve a la pantalla inicial. |
 
 **Flujo principal**
-1. El usuario abre el asistente (`/assistant`, PANT-36), ve `Conversaciones` y pulsa `Nueva conversacion` o selecciona una existente del listado paginado.
-2. Escribe la pregunta (1). Opcionalmente activa (2) y elige proyecto (3).
-3. Pulsa `Enviar`. La aplicación guarda el mensaje del usuario y añade la respuesta del asistente en la misma conversación.
-4. Cada respuesta muestra sus fuentes como etiquetas enlazables cuando hay proyecto, tarea o documento asociado.
-5. El usuario puede seguir la conversación, usar `Renombrar conversacion` (4), `Regenerar ultima respuesta` (5) o `Eliminar conversacion` (6).
+1. El usuario pulsa el logo de la cabecera y se despliega la barra lateral derecha «Athena», junto al contenido de la página (el mismo botón la oculta).
+2. Escribe la pregunta (1). Opcionalmente elige un proyecto (2).
+3. Pulsa `Enviar`. La aplicación envía la pregunta junto con los mensajes anteriores del hilo y muestra la respuesta, interpretada como Markdown.
+4. Cada respuesta muestra sus fuentes como etiquetas enlazables cuando hay proyecto, tarea o documento asociado. Al pulsar una, el panel se cierra.
+5. El usuario puede seguir la conversación, usar `Regenerar respuesta` (3) o `Reiniciar conversación` (4).
 
 **Flujos alternativos**
-- **A1. Limitar al proyecto sin proyecto seleccionado:** no se permite enviar la pregunta y se muestra `Selecciona un proyecto para continuar.`.
-- **A2. Sin fuentes suficientes:** el asistente intenta indicarlo en el texto; no hay validación estricta de citas en backend.
-- **A3. Servicio no disponible:** se muestra un aviso y el resto de la aplicación sigue funcionando.
-- **A4. Regenerar:** se crea una nueva respuesta para la última pregunta; el historial anterior se conserva.
-- **A5. Eliminar conversación:** se muestra confirmación y, al aceptar, se borran conversación y mensajes asociados.
+- **A1. Sin fuentes suficientes:** el asistente intenta indicarlo en el texto; no hay validación estricta de citas en backend.
+- **A2. Servicio no disponible:** se muestra un aviso, el texto escrito se conserva y el resto de la aplicación sigue funcionando.
+- **A3. Regenerar:** se pide una nueva respuesta para la última pregunta y sustituye a la anterior.
+- **A4. Reiniciar:** se descarta el hilo; no se puede recuperar.
 
 **Nota:** el asistente consulta un índice unificado (documentos, proyectos, tareas, comentarios e historial), distinto de los comentarios entre personas.

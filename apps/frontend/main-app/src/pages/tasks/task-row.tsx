@@ -42,13 +42,24 @@ interface TaskRowProps {
   editable: boolean
   /** Show the epic/parent of the task (in flat lists, not inside its group). */
   showParent?: boolean
+  /** Name of its project, when the list mixes several of them. */
+  projectName?: string
+  /** Show the assignee at the end of the row (hide it where every task is the user's own). */
+  showAssignee?: boolean
 }
 
 /**
  * A task in a list: type, identifier, title, severity (bugs), progress, due date, priority,
  * status (only the statuses its workflow allows from the current one) and assignee.
  */
-export function TaskRow({ projectId, task, editable, showParent = false }: TaskRowProps) {
+export function TaskRow({
+  projectId,
+  task,
+  editable,
+  showParent = false,
+  projectName,
+  showAssignee = true,
+}: TaskRowProps) {
   const updateTask = useUpdateTask(projectId)
   const params = { projectId, taskNumber: String(task.number) }
 
@@ -69,9 +80,11 @@ export function TaskRow({ projectId, task, editable, showParent = false }: TaskR
         >
           {task.title}
         </Link>
-        {showParent && task.parent && (
+        {(projectName || (showParent && task.parent)) && (
           <span className="truncate text-xs text-muted-foreground">
-            {task.parent.identifier} · {task.parent.title}
+            {[projectName, showParent && task.parent && `${task.parent.identifier} · ${task.parent.title}`]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         )}
       </div>
@@ -103,7 +116,7 @@ export function TaskRow({ projectId, task, editable, showParent = false }: TaskR
           </span>
         )}
       </div>
-      <TaskAssigneeAvatar assignee={task.assignee} />
+      {showAssignee && <TaskAssigneeAvatar assignee={task.assignee} />}
     </li>
   )
 }

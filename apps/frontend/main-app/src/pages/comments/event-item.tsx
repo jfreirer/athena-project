@@ -16,12 +16,13 @@ import { formatDuration } from "@/lib/duration"
 import { formatDateTime, formatDay, formatRelative } from "@/lib/format"
 import type { TaskEvent, TaskEventReason } from "@/services/comments/comments.types"
 import {
+  BUG_RESOLUTION_LABELS,
   BUG_SEVERITY_LABELS,
   TASK_PRIORITY_LABELS,
   taskTypeWords,
   userDisplayName,
 } from "@/services/tasks/tasks.mappers"
-import type { BugSeverity, TaskPriority, TaskType } from "@/services/tasks/tasks.types"
+import type { BugResolution, BugSeverity, TaskPriority, TaskType } from "@/services/tasks/tasks.types"
 import type { StatusCategory } from "@/services/workflows/workflows.types"
 import { TaskStatusLabel } from "../tasks/task-badges"
 
@@ -40,7 +41,7 @@ function Value({ children }: { children: ReactNode }) {
 }
 
 /** What happened, as a sentence (without the actor), and its icon. */
-function describe(event: TaskEvent, projectKey: string): { icon: Icon; text: ReactNode } {
+function describeEvent(event: TaskEvent, projectKey: string): { icon: Icon; text: ReactNode } {
   const { kind, data } = event
   if (kind === "created") {
     return { icon: PlusIcon, text: <>creó {taskTypeWords((data.type ?? "task") as TaskType).the}</> }
@@ -77,6 +78,26 @@ function describe(event: TaskEvent, projectKey: string): { icon: Icon; text: Rea
         return {
           icon: BugIcon,
           text: to === null ? <>quitó el entorno</> : <>cambió el entorno a <Value>«{to}»</Value></>,
+        }
+      case "resolution":
+        return {
+          icon: BugIcon,
+          text:
+            to === null ? (
+              <>quitó la resolución</>
+            ) : (
+              <>marcó la resolución como <Value>{BUG_RESOLUTION_LABELS[to as BugResolution]}</Value></>
+            ),
+        }
+      case "root_cause":
+        return { icon: BugIcon, text: <>actualizó la causa raíz</> }
+      case "resolution_summary":
+        return { icon: BugIcon, text: <>actualizó la solución aplicada</> }
+      case "fixed_in_version":
+        return {
+          icon: BugIcon,
+          text:
+            to === null ? <>quitó la versión corregida</> : <>cambió la versión corregida a <Value>{to}</Value></>,
         }
       default:
         return {
@@ -160,9 +181,21 @@ function describe(event: TaskEvent, projectKey: string): { icon: Icon; text: Rea
   }
 }
 
+/** What happened, as an inline icon and sentence (without the actor): for feeds. */
+export function EventDescription({ event, projectKey }: { event: TaskEvent; projectKey: string }) {
+  const { icon: EventIcon, text } = describeEvent(event, projectKey)
+  return (
+    <>
+      <EventIcon className="size-3.5 shrink-0" aria-hidden />
+      <span>{text}</span>
+      {event.data.reason && <span>({REASONS[event.data.reason]})</span>}
+    </>
+  )
+}
+
 /** A history event as a compact line: icon, who, what and when. */
 export function EventItem({ event, projectKey }: { event: TaskEvent; projectKey: string }) {
-  const { icon: EventIcon, text } = describe(event, projectKey)
+  const { icon: EventIcon, text } = describeEvent(event, projectKey)
   return (
     <div className="flex gap-3 text-xs text-muted-foreground">
       <span className="flex size-7 shrink-0 items-center justify-center">

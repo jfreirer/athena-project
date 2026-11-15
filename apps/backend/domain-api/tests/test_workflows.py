@@ -335,6 +335,10 @@ async def test_create_in_any_status(client, world: World, project: Project, fact
 # Bugs
 
 
+# Resolution fields of a bug that has not been documented
+UNRESOLVED = {"resolution": None, "root_cause": None, "resolution_summary": None, "fixed_in_version": None}
+
+
 async def test_bugs_have_their_own_details(client, world: World, project: Project):
     headers = auth(world.member_a, world.org_a)
     response = await client.post(
@@ -360,6 +364,7 @@ async def test_bugs_have_their_own_details(client, world: World, project: Projec
         "steps_to_reproduce": "1. Open /login\n2. Submit",
         "environment": "Safari 18 / macOS 15",
         "affected_version": "1.4.0",
+        **UNRESOLVED,
     }
 
     # Defaults when the details are omitted
@@ -369,6 +374,7 @@ async def test_bugs_have_their_own_details(client, world: World, project: Projec
         "steps_to_reproduce": None,
         "environment": None,
         "affected_version": None,
+        **UNRESOLVED,
     }
 
     # Partial update: only the fields sent; null clears text fields

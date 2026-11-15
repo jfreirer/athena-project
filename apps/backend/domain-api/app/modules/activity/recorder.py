@@ -29,9 +29,18 @@ TRACKED_FIELDS = {
     "parent_id": "parent",
     "estimate_minutes": "estimate",
 }
-TRACKED_BUG_FIELDS = ("severity", "steps_to_reproduce", "environment", "affected_version")
+TRACKED_BUG_FIELDS = (
+    "severity",
+    "steps_to_reproduce",
+    "environment",
+    "affected_version",
+    "resolution",
+    "root_cause",
+    "resolution_summary",
+    "fixed_in_version",
+)
 # Long texts: only "it changed", without the values
-VALUELESS_FIELDS = {"description", "steps_to_reproduce"}
+VALUELESS_FIELDS = {"description", "steps_to_reproduce", "root_cause", "resolution_summary"}
 
 
 class ActivityRecorder:

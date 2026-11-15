@@ -31,6 +31,7 @@ import {
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useUpdateTask } from "@/hooks/queries/tasks/use-task-mutations"
 import { useTasks } from "@/hooks/queries/tasks/use-tasks"
+import { useWorkflow } from "@/hooks/queries/workflows/use-workflow"
 import {
   useClampPage,
   useListSearch,
@@ -54,6 +55,8 @@ import {
   TaskStatusLabel,
   TaskTypeIcon,
 } from "./task-badges"
+import { closesBug } from "./bug-closing"
+import { BugResolutionDialog } from "./bug-resolution"
 import { TaskStatusSelect } from "./task-field-selects"
 import { TaskFiltersBar } from "./task-filters-bar"
 import { TaskFormSheet, type TaskDefaults } from "./task-form-sheet"
@@ -168,6 +171,13 @@ function TaskTableRow({
   showParent,
 }: TaskTableRowProps) {
   const updateTask = useUpdateTask(projectId)
+  const workflow = useWorkflow(projectId)
+  // A bug moved to a finished status: ask how it was resolved first
+  const [closingTo, setClosingTo] = useState<string | null>(null)
+  const changeStatus = (statusId: string) =>
+    closesBug(task, statusId, workflow.data)
+      ? setClosingTo(statusId)
+      : updateTask.mutate({ number: task.number, input: { statusId } })
   const isEpic = task.type === "epic"
   const done = task.status.category === "done"
 
@@ -236,13 +246,30 @@ function TaskTableRow({
               size="sm"
               current={task.status}
               value={task.status.id}
-              onChange={(statusId) => updateTask.mutate({ number: task.number, input: { statusId } })}
+              onChange={changeStatus}
               disabled={updateTask.isPending}
               aria-label={`Estado de ${task.identifier}: ${task.status.name}`}
               className="w-full"
             />
           ) : (
             <TaskStatusLabel status={task.status} />
+          )}
+          {task.bug && closingTo && (
+            <BugResolutionDialog
+              bug={task.bug}
+              open
+              saving={updateTask.isPending}
+              onCancel={() => setClosingTo(null)}
+              onConfirm={(bug) =>
+                updateTask.mutate(
+                  {
+                    number: task.number,
+                    input: bug ? { statusId: closingTo, bug } : { statusId: closingTo },
+                  },
+                  { onSuccess: () => setClosingTo(null) },
+                )
+              }
+            />
           )}
         </TableCell>
       )}

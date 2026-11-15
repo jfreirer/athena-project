@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { homeKeys } from '@/hooks/queries/home/home.keys'
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
 import { projectsService } from '@/services/projects/projects.service'
 import type { ProjectRole, ProjectUpdateInput } from '@/services/projects/projects.types'
@@ -10,7 +11,12 @@ const PROJECT_NOT_FOUND = 'El proyecto ya no existe o ya no tienes acceso. Recar
 /** Member counts and the user's role shown in the list depend on every project change. */
 function useInvalidateProjectLists() {
   const queryClient = useQueryClient()
-  return () => queryClient.invalidateQueries({ queryKey: projectsKeys.lists() })
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: projectsKeys.lists() }),
+      // My projects, and the projects and tasks counted on the home page
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+    ])
 }
 
 export function useCreateProject() {

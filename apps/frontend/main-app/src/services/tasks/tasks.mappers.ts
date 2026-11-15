@@ -1,6 +1,6 @@
 import { localToday } from '@/lib/format'
 import type { StatusCategory } from '@/services/workflows/workflows.types'
-import type { BugSeverity, TaskPriority, TaskSortField, TaskType, TaskUser } from './tasks.types'
+import type { BugResolution, BugSeverity, TaskPriority, TaskSortField, TaskType, TaskUser } from './tasks.types'
 
 /** From most to least urgent. */
 export const TASK_PRIORITIES: TaskPriority[] = ['urgent', 'high', 'medium', 'low']
@@ -54,6 +54,22 @@ export const BUG_SEVERITY_DESCRIPTIONS: Record<BugSeverity, string> = {
   major: 'Una función no se comporta como debe, pero hay alternativa.',
   minor: 'Problema menor que no impide trabajar.',
   trivial: 'Detalle visual o de texto.',
+}
+
+export const BUG_RESOLUTIONS: BugResolution[] = [
+  'fixed',
+  'duplicate',
+  'cannot_reproduce',
+  'wont_fix',
+  'works_as_designed',
+]
+
+export const BUG_RESOLUTION_LABELS: Record<BugResolution, string> = {
+  fixed: 'Corregido',
+  duplicate: 'Duplicado',
+  cannot_reproduce: 'No se puede reproducir',
+  wont_fix: 'No se corregirá',
+  works_as_designed: 'Funciona según lo previsto',
 }
 
 /** A date-only value (`YYYY-MM-DD`) is due before today. Done work is never overdue. */

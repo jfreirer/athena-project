@@ -28,6 +28,16 @@ if config.config_file_name is not None:
 # for 'autogenerate' support
 target_metadata = Base.metadata
 
+# Schemas owned by domain-api. The database also holds the rag schema, owned and
+# migrated by rag-api (with its own version table): autogenerate must not see it.
+OWNED_SCHEMAS = {"core"}
+
+
+def include_name(name, type_, parent_names) -> bool:
+    if type_ == "schema":
+        return name in OWNED_SCHEMAS
+    return True
+
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
 # my_important_option = config.get_main_option("my_important_option")
@@ -53,6 +63,7 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         include_schemas=True,
+        include_name=include_name,
     )
 
     with context.begin_transaction():
@@ -64,6 +75,7 @@ def do_run_migrations(connection) -> None:
         connection=connection,
         target_metadata=target_metadata,
         include_schemas=True,
+        include_name=include_name,
     )
 
     with context.begin_transaction():

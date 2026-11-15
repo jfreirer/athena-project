@@ -23,7 +23,7 @@ import { getErrorMessage } from "@/lib/http/error-message"
 import { toTaskFilters, type TaskSearch } from "@/lib/task-search"
 import { cn } from "@/lib/utils"
 import { tasksService } from "@/services/tasks/tasks.service"
-import type { Task, TasksRequest } from "@/services/tasks/tasks.types"
+import type { BugDetails, Task, TasksRequest } from "@/services/tasks/tasks.types"
 import { allowedTargets } from "@/services/workflows/workflows.mappers"
 import type { Workflow, WorkflowStatus } from "@/services/workflows/workflows.types"
 import { useCurrentProject, useProjectPermissions } from "../projects/project-context"
@@ -36,6 +36,8 @@ import {
   TaskStatusIcon,
   TaskTypeIcon,
 } from "./task-badges"
+import { closesBug } from "./bug-closing"
+import { BugResolutionDialog } from "./bug-resolution"
 import { TaskFiltersBar } from "./task-filters-bar"
 import { TaskFormSheet, type TaskDefaults } from "./task-form-sheet"
 import { TaskDueDate } from "./task-row"
@@ -334,11 +336,18 @@ export function ProjectBoardPage() {
   const statusOf = (task: Task) => moves.get(task.number) ?? task.status.id
   const dragTargets = dragging && allowedTargets(loadedWorkflow, dragging.statusId)
 
-  const move = (task: Task, statusId: string) => {
+  // A bug dropped on a finished column: ask how it was resolved first
+  const [closing, setClosing] = useState<{ task: Task; statusId: string } | null>(null)
+
+  const move = (task: Task, statusId: string, bug?: Partial<BugDetails> | null) => {
     if (statusOf(task) === statusId) return
+    if (bug === undefined && closesBug(task, statusId, loadedWorkflow)) {
+      setClosing({ task, statusId })
+      return
+    }
     setMoves((current) => new Map(current).set(task.number, statusId))
     updateTask.mutate(
-      { number: task.number, input: { statusId } },
+      { number: task.number, input: bug ? { statusId, bug } : { statusId } },
       {
         // After the columns are refetched (or on error, back to where it was)
         onSettled: () =>
@@ -355,6 +364,20 @@ export function ProjectBoardPage() {
     const task = allTasks.find((candidate) => candidate.number === number)
     if (task) move(task, statusId)
   }
+
+  const closingDialog = closing?.task.bug && (
+    <BugResolutionDialog
+      key={closing.task.id}
+      bug={closing.task.bug}
+      open
+      saving={false}
+      onCancel={() => setClosing(null)}
+      onConfirm={(bug) => {
+        setClosing(null)
+        move(closing.task, closing.statusId, bug)
+      }}
+    />
+  )
 
   const error = workflow.error ?? columns.find((column) => column.error)?.error
 
@@ -427,7 +450,7 @@ export function ProjectBoardPage() {
                     workflow={loadedWorkflow}
                     editable={editable}
                     moving={moves.has(task.number)}
-                    onMove={move}
+                    onMove={(task, statusId) => move(task, statusId)}
                     onDragStart={(dragged) =>
                       setDragging({ number: dragged.number, statusId: statusOf(dragged) })
                     }
@@ -446,6 +469,7 @@ export function ProjectBoardPage() {
         onOpenChange={(open) => setCreating((current) => ({ ...current, open }))}
         defaults={creating.defaults}
       />
+      {closingDialog}
     </div>
   )
 }

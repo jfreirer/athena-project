@@ -6,6 +6,9 @@ Access model:
 - admin (membership role): everything inside the organizations it belongs to.
 - member (membership role): limited access inside its organizations.
 
+rag-api replicates these rules (rag-api: app/modules/auth/dependencies.py):
+any change here must be made there too.
+
 Use these aliases in routers instead of checking roles by hand:
 - ``CurrentTenant``: any member of the active organization (or a superadmin).
 - ``AdminTenant``: admin of the active organization (or a superadmin).

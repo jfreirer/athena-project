@@ -18,7 +18,11 @@ class Settings(BaseSettings):
     # Authentication (JWT). The secret key is required: generate it with `openssl rand -hex 32`
     jwt_secret_key: SecretStr = Field(min_length=32)
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 30
+    access_token_expire_minutes: int = 480
+
+    # Token of the internal endpoints (/internal/*) called by rag-api. Without it,
+    # every internal request is rejected
+    internal_api_token: SecretStr | None = None
 
     model_config = SettingsConfigDict(
         env_file=ENV_FILE,

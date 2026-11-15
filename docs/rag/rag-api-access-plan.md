@@ -22,7 +22,7 @@ Que el frontend llame **directamente a `rag-api`** para todas las funcionalidade
 | [Sugerencia de estimación](./estimate-suggestion-plan.md) | `POST /projects/{project_id}/estimate-suggestions` | `POST /internal/tasks/effort` | — |
 | [Planificación de proyecto](./project-planning-plan.md) | `POST /project-plan-drafts`, `GET /project-plan-drafts/{id}`, `POST …/{id}/discard`, `POST …/{id}/applied` | `POST /internal/projects/structure`, `POST /internal/tasks/effort` | `POST /projects/from-plan` |
 | [Resolución de bugs](./bug-resolution-plan.md) | `POST/GET /projects/{project_id}/tasks/{number}/resolution-suggestions`, `GET …/{id}`, `PUT …/{id}/feedback` | `POST /internal/bugs/snapshot`, `POST /internal/bugs/resolution-context` | Campos de resolución del bug (endpoints de tareas existentes) |
-| [Asistente conversacional](./assistant-plan.md) | `POST /assistant/conversations`, `GET /assistant/conversations`, `GET/PATCH/DELETE /assistant/conversations/{id}`, `POST /assistant/conversations/{id}/messages` | — | — |
+| [Asistente conversacional](./assistant-plan.md) | `POST /assistant/query` | — | — |
 
 La búsqueda de tareas parecidas deja de ser un endpoint HTTP (`/internal/similar-tasks`) y pasa a ser un **servicio interno de `rag-api`** (`SimilarTaskSearch`), reutilizado por los tres casos de uso. Lo mismo ocurre con el cálculo de la estimación, que ahora vive en `rag-api`.
 
@@ -49,7 +49,7 @@ La búsqueda de tareas parecidas deja de ser un endpoint HTTP (`/internal/simila
 | Sugerencia de estimación | `ProjectContributor` del proyecto de la tarea |
 | Planificación de proyecto | `AdminTenant` (los mismos que pueden crear proyectos) |
 | Propuestas de resolución de bugs | Pedir: `ProjectContributor` del proyecto del bug. Consultar el historial y valorar: `ProjectViewer` |
-| Asistente conversacional | `CurrentTenant` (miembro de organización). Las conversaciones quedan aisladas por `(organization_id, requested_by)`: solo su autor puede leerlas/editarlas/borrarlas/preguntar |
+| Asistente conversacional | `CurrentTenant` (miembro de organización). No se guardan conversaciones; la búsqueda se limita a los proyectos que el usuario puede ver |
 
 ### Paridad con domain-api
 Las reglas quedan duplicadas en dos servicios. Para evitar que se separen:
@@ -97,7 +97,7 @@ Las reglas quedan duplicadas en dos servicios. Para evitar que se separen:
   - `app/core/domain_api_client.py`: `DomainApiClient` (async, `X-Internal-Token`, un reintento ante errores de red; `DomainApiUnavailable` para red/timeout/5xx y `DomainApiError` para 4xx).
   - Tests: `tests/test_auth.py` (paridad de permisos con domain-api: tokens, usuario deshabilitado, cabecera de organización, superadmin, roles de proyecto, proyectos accesibles) y `tests/test_domain_api_client.py`.
 - **domain-api:** `internal_api_token` opcional (sin él se rechaza toda petición interna); `app/modules/internal/` con `require_internal_service` y el router `/internal` (fuera de OpenAPI) con `GET /internal/ping`; tests en `tests/test_internal.py`; comentario de paridad en las dependencias de permisos.
-- **main-app:** `src/lib/http/clients/rag-api.client.ts` y `VITE_RAG_API_URL` (`.env`, `.env.example`, `vite-env.d.ts`). Ya lo usan documentos, búsqueda, sugerencia de estimación, propuestas de bug, planificación y asistente (`/assistant`).
+- **main-app:** `src/lib/http/clients/rag-api.client.ts` y `VITE_RAG_API_URL` (`.env`, `.env.example`, `vite-env.d.ts`). Ya lo usan documentos, búsqueda, sugerencia de estimación, propuestas de bug, planificación y asistente (panel «Athena»).
 - **Configuración:** `JWT_SECRET_KEY`, `JWT_ALGORITHM`, `DOMAIN_API_URL`, `INTERNAL_API_TOKEN` y `DOMAIN_API_TIMEOUT_SECONDS` en `rag-api`; `INTERNAL_API_TOKEN` en domain-api. Los `.env` locales de ambos servicios ya tienen los mismos valores.
 
 ## Orden de implementación

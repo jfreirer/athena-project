@@ -30,6 +30,8 @@ const ORGANIZATION_PERMISSIONS = {
   'projects:read': 'member',
   /** Create and delete projects, and manage every project without a project role. */
   'projects:manage': 'admin',
+  /** See and control what the organization has indexed (search and assistant). */
+  'indexing:manage': 'admin',
 } as const satisfies Record<string, OrganizationRole>
 
 /** Platform actions: not tied to an organization, superadmin only. */
@@ -37,6 +39,8 @@ const PLATFORM_PERMISSIONS = [
   'organizations:list-all',
   'organizations:create',
   'organizations:delete',
+  /** General settings of the application (Google API key, automatic indexing). */
+  'settings:manage',
 ] as const
 
 export type OrganizationPermission = keyof typeof ORGANIZATION_PERMISSIONS

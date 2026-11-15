@@ -47,9 +47,10 @@ import {
   taskTypeWords,
   TOP_LEVEL_TYPES,
 } from "@/services/tasks/tasks.mappers"
-import { parseDuration } from "@/lib/duration"
+import { formatDuration, parseDuration } from "@/lib/duration"
 import { getTaskErrorMessage } from "@/services/tasks/tasks.service"
 import type { Task, TaskType } from "@/services/tasks/tasks.types"
+import { EstimateSuggestionButton } from "./estimate-suggestion-button"
 import { TaskTypeIcon } from "./task-badges"
 import {
   BugSeveritySelect,
@@ -461,13 +462,38 @@ export function TaskFormSheet({
                     render={({ field, fieldState }) => (
                       <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor="task-estimate">Estimación</FieldLabel>
-                        <Input
-                          {...field}
-                          id="task-estimate"
-                          autoComplete="off"
-                          placeholder="8h"
-                          aria-invalid={fieldState.invalid}
-                        />
+                        <div className="flex gap-2">
+                          <Input
+                            {...field}
+                            id="task-estimate"
+                            autoComplete="off"
+                            placeholder="8h"
+                            aria-invalid={fieldState.invalid}
+                          />
+                          <EstimateSuggestionButton
+                            projectId={projectId}
+                            getDraft={() => {
+                              const values = form.getValues()
+                              const title = values.title.trim()
+                              if (!title || (values.type !== "task" && values.type !== "bug")) {
+                                return null
+                              }
+                              return {
+                                type: values.type,
+                                title,
+                                description: values.description,
+                                stepsToReproduce: values.stepsToReproduce,
+                                environment: values.environment,
+                              }
+                            }}
+                            onUse={(minutes) =>
+                              form.setValue("estimate", formatDuration(minutes), {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                            }
+                          />
+                        </div>
                         <FieldDescription>
                           Opcional. Tiempo previsto, para compararlo con el registrado.
                         </FieldDescription>

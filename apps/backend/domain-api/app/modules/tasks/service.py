@@ -52,6 +52,11 @@ def task_identifier(project_key: str, number: int) -> str:
 
 
 def _task_read(project: Project, row: TaskRow) -> TaskRead:
+    return task_read(project.key, row)
+
+
+def task_read(project_key: str, row: TaskRow) -> TaskRead:
+    """A listing row as the API returns it (``project_key`` prefixes the identifiers)."""
     (
         task,
         status,
@@ -69,7 +74,7 @@ def _task_read(project: Project, row: TaskRow) -> TaskRead:
         task_id=task.task_id,
         project_id=task.project_id,
         number=task.number,
-        identifier=task_identifier(project.key, task.number),
+        identifier=task_identifier(project_key, task.number),
         type=task.type,
         title=task.title,
         description=task.description,
@@ -80,7 +85,7 @@ def _task_read(project: Project, row: TaskRow) -> TaskRead:
             TaskParentRead(
                 task_id=parent.task_id,
                 number=parent.number,
-                identifier=task_identifier(project.key, parent.number),
+                identifier=task_identifier(project_key, parent.number),
                 type=parent.type,
                 title=parent.title,
                 status=TaskStatusRead.model_validate(parent_status),

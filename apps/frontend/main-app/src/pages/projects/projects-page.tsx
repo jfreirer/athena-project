@@ -107,30 +107,28 @@ export function ProjectsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Proyectos</h1>
-          <p className="text-sm text-muted-foreground">
-            {isOrganizationAdmin
-              ? `Todos los proyectos de ${organizationName}.`
-              : `Proyectos de ${organizationName} en los que participas.`}
-          </p>
-        </div>
-        {activeOrganizationId && (
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold">Proyectos</h1>
+        <p className="text-sm text-muted-foreground">
+          {isOrganizationAdmin
+            ? `Todos los proyectos de ${organizationName}.`
+            : `Proyectos de ${organizationName} en los que participas.`}
+        </p>
+      </div>
+
+      {activeOrganizationId && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ListSearchInput
+            label="Buscar proyectos"
+            placeholder="Buscar por nombre, clave o descripción…"
+          />
           <Can permission="projects:manage">
             <Button onClick={() => setCreating(true)}>
               <PlusIcon data-icon="inline-start" />
               Nuevo proyecto
             </Button>
           </Can>
-        )}
-      </div>
-
-      {activeOrganizationId && (
-        <ListSearchInput
-          label="Buscar proyectos"
-          placeholder="Buscar por nombre, clave o descripción…"
-        />
+        </div>
       )}
 
       {!activeOrganizationId ? (

@@ -54,7 +54,7 @@ class StorageBackend(Protocol):
    - `mime_type` se guarda con el tipo detectado, no con el que envía el navegador.
 4. **Fichero repetido**: si el checksum coincide con el de la versión actual del documento → **409** "el fichero no ha cambiado".
 5. **Guardar en el almacenamiento** con la clave `orgs/{organization_id}/documents/{document_id}/versions/{document_version_id}` (los ids se generan antes con `uuid7` para poder construir la clave).
-6. **Transacción**: crear `documents` (si es nuevo) y `document_versions` (`pending`), actualizar `current_version_id` y encolar el `ingestion_job`. `commit`.
+6. **Transacción**: crear `documents` (si es nuevo) y `document_versions` (`not_indexed`, o `pending` si se encola), actualizar `current_version_id` y, solo si el documento ya está indexado o en cola, encolar el `ingestion_job` (si no, la versión queda `not_indexed` hasta que un administrador la indexe, ver [indexing-admin-plan.md](./indexing-admin-plan.md)). `commit`.
    - Si la transacción falla, se intenta borrar el objeto en ese momento; si eso también falla, lo limpia el recolector.
 7. Respuesta **201** con el documento y su versión (estado `pending`). El frontend muestra el progreso de la ingesta consultando el estado de la versión.
 

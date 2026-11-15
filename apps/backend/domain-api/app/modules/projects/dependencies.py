@@ -9,6 +9,9 @@ Access model, on top of the organization one (see memberships.dependencies):
 - organization member without a project role: the project does not exist for
   them (404, no enumeration).
 
+rag-api replicates these rules (rag-api: app/modules/auth/dependencies.py):
+any change here must be made there too.
+
 Use these aliases in routers instead of checking roles by hand (both read the
 ``project_id`` path parameter):
 - ``ProjectViewer``: any role in the project (or organization admin).

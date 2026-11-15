@@ -5,8 +5,11 @@ from app.core.config import settings
 from app.modules.activity.router import router as activity_router
 from app.modules.auth.router import router as auth_router
 from app.modules.comments.router import router as comments_router
+from app.modules.home.router import router as home_router
+from app.modules.internal.router import router as internal_router
 from app.modules.memberships.router import router as members_router
 from app.modules.organizations.router import router as organizations_router
+from app.modules.planning.router import router as planning_router
 from app.modules.projects.router import router as projects_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
@@ -51,9 +54,15 @@ app.include_router(users_router)
 app.include_router(organizations_router)
 app.include_router(members_router)
 app.include_router(teams_router)
+app.include_router(planning_router)
 app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(workflow_router)
 app.include_router(time_router)
 app.include_router(comments_router)
 app.include_router(activity_router)
+app.include_router(home_router)
+
+# INTERNAL (rag-api only)
+
+app.include_router(internal_router)

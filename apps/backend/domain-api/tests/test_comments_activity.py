@@ -270,6 +270,55 @@ async def test_bug_history(client, world: World, setup: Setup):
     )
 
 
+async def test_bug_resolution_is_saved_with_the_status_and_recorded(
+    client, world: World, setup: Setup, factory: Factory
+):
+    headers = auth(world.member_a, world.org_a)
+    bug = (await client.post(f"{setup.url}/tasks", headers=headers, json={"type": "bug", "title": "B"})).json()
+    assert bug["bug"]["resolution"] is None
+    done = await factory.status(setup.project, "Hecho")
+    # Closing the bug and documenting how, in one request
+    response = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}",
+        headers=headers,
+        json={
+            "status_id": str(done.status_id),
+            "bug": {
+                "resolution": "fixed",
+                "root_cause": "  Caché sin invalidar  ",
+                "resolution_summary": "Se invalida al guardar",
+                "fixed_in_version": "2.3.1",
+            },
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert {
+        key: response.json()["bug"][key]
+        for key in ("resolution", "root_cause", "resolution_summary", "fixed_in_version")
+    } == {
+        "resolution": "fixed",
+        "root_cause": "Caché sin invalidar",
+        "resolution_summary": "Se invalida al guardar",
+        "fixed_in_version": "2.3.1",
+    }
+    events = history(await activity(client, setup, bug["number"], world.member_a, world, only="history"))
+    assert ("bug_changed", "resolution", None, "fixed") in events
+    assert ("bug_changed", "root_cause", None, None) in events
+    assert ("bug_changed", "fixed_in_version", None, "2.3.1") in events
+
+    # null and blank clear them; invalid values are rejected
+    cleared = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}",
+        headers=headers,
+        json={"bug": {"resolution": None, "root_cause": "   "}},
+    )
+    assert (cleared.json()["bug"]["resolution"], cleared.json()["bug"]["root_cause"]) == (None, None)
+    invalid = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}", headers=headers, json={"bug": {"resolution": "magic"}}
+    )
+    assert invalid.status_code == 422
+
+
 async def test_indirect_changes_are_recorded(client, world: World, setup: Setup, factory: Factory):
     admin = auth(world.admin_a, world.org_a)
     review = await factory.status(setup.project, "En revisión")

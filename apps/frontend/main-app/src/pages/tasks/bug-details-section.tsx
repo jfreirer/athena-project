@@ -4,10 +4,12 @@ import { PencilSimpleIcon } from "@phosphor-icons/react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { BUG_SEVERITY_DESCRIPTIONS } from "@/services/tasks/tasks.mappers"
 import type { BugDetails, TaskUpdateInput } from "@/services/tasks/tasks.types"
+import { BugResolutionBlock } from "./bug-resolution"
 import { BugSeverityBadge } from "./task-badges"
 import { BugSeveritySelect } from "./task-field-selects"
 
@@ -171,6 +173,8 @@ export function BugDetailsSection(props: BugDetailsSectionProps) {
         Datos del bug
       </h2>
       <BugTexts {...props} />
+      <Separator />
+      <BugResolutionBlock {...props} />
     </section>
   )
 }

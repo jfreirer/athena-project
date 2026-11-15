@@ -5,6 +5,7 @@ import {
   ClockIcon,
   ColumnsIcon,
   DotsThreeIcon,
+  FilesIcon,
   FlowArrowIcon,
   ListBulletsIcon,
   PencilSimpleIcon,
@@ -37,6 +38,7 @@ const TABS = [
   { value: "workflow", to: "/projects/$projectId/workflow", label: "Flujo de trabajo", icon: FlowArrowIcon },
   { value: "time", to: "/projects/$projectId/time", label: "Horas", icon: ClockIcon },
   { value: "comments", to: "/projects/$projectId/comments", label: "Comentarios", icon: ChatCircleIcon },
+  { value: "documents", to: "/projects/$projectId/documents", label: "Documentos", icon: FilesIcon },
 ] as const
 
 /** The tab of the current route (the backlog is the project's index route). */

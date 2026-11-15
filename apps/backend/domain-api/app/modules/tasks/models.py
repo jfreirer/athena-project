@@ -58,6 +58,17 @@ class BugSeverity(StrEnum):
     TRIVIAL = "trivial"
 
 
+class BugResolution(StrEnum):
+    """How a bug was closed. Only ``fixed`` bugs are references for the resolution
+    proposals of rag-api (docs/rag/bug-resolution-plan.md)."""
+
+    FIXED = "fixed"
+    DUPLICATE = "duplicate"
+    CANNOT_REPRODUCE = "cannot_reproduce"
+    WONT_FIX = "wont_fix"
+    WORKS_AS_DESIGNED = "works_as_designed"
+
+
 class TaskPriority(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
@@ -227,6 +238,17 @@ class BugDetails(OrganizationScopedMixin, Base):
     # Where it happens: browser, OS, device, deployment (production, staging...)
     environment: Mapped[str | None] = mapped_column(String(255))
     affected_version: Mapped[str | None] = mapped_column(String(50))
+    # How it was resolved (optional, usually filled in when it is closed). Null: not
+    # documented
+    resolution: Mapped[BugResolution | None] = mapped_column(
+        _string_enum(BugResolution, "ck_bug_details_resolution")
+    )
+    # Root cause found
+    root_cause: Mapped[str | None] = mapped_column(Text)
+    # What was done to resolve it
+    resolution_summary: Mapped[str | None] = mapped_column(Text)
+    # Version where it was fixed (counterpart of affected_version)
+    fixed_in_version: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

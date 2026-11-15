@@ -12,12 +12,19 @@ import { useProjectMembers } from "@/hooks/queries/projects/use-project-members"
 import { useTasks } from "@/hooks/queries/tasks/use-tasks"
 import { useWorkflow } from "@/hooks/queries/workflows/use-workflow"
 import {
+  BUG_RESOLUTION_LABELS,
+  BUG_RESOLUTIONS,
   BUG_SEVERITIES,
   BUG_SEVERITY_LABELS,
   TASK_PRIORITIES,
   userDisplayName,
 } from "@/services/tasks/tasks.mappers"
-import type { BugSeverity, TaskPriority, TaskStatusRef } from "@/services/tasks/tasks.types"
+import type {
+  BugResolution,
+  BugSeverity,
+  TaskPriority,
+  TaskStatusRef,
+} from "@/services/tasks/tasks.types"
 import { allowedTargets } from "@/services/workflows/workflows.mappers"
 import {
   BugSeverityBadge,
@@ -119,6 +126,30 @@ const SEVERITY_ITEMS = BUG_SEVERITIES.map((severity) => ({
 
 export function BugSeveritySelect(props: FieldSelectProps<BugSeverity>) {
   return <OptionsSelect items={SEVERITY_ITEMS} {...props} />
+}
+
+const RESOLUTION_ITEMS: { value: BugResolution | typeof NONE; label: ReactNode }[] = [
+  { value: NONE, label: <span className="text-muted-foreground">Sin indicar</span> },
+  ...BUG_RESOLUTIONS.map((resolution) => ({
+    value: resolution,
+    label: BUG_RESOLUTION_LABELS[resolution],
+  })),
+]
+
+/** How a bug was resolved, or not documented (`null`). */
+export function BugResolutionSelect({
+  value,
+  onChange,
+  ...props
+}: FieldSelectProps<BugResolution | null>) {
+  return (
+    <OptionsSelect
+      items={RESOLUTION_ITEMS}
+      value={value ?? NONE}
+      onChange={(next) => onChange(next === NONE ? null : next)}
+      {...props}
+    />
+  )
 }
 
 const PRIORITY_ITEMS = TASK_PRIORITIES.map((priority) => ({

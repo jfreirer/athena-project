@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { homeKeys } from '@/hooks/queries/home/home.keys'
 import { projectsKeys } from '@/hooks/queries/projects/projects.keys'
 import { tasksKeys } from '@/hooks/queries/tasks/tasks.keys'
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
@@ -59,12 +60,16 @@ function useInvalidateComments(projectId: string, number?: number) {
   const queryClient = useQueryClient()
   const organizationId = useActiveOrganizationId()
   return () =>
-    queryClient.invalidateQueries({
-      queryKey:
-        number === undefined
-          ? projectCommentsKey(organizationId, projectId)
-          : tasksKeys.all(organizationId, projectId),
-    })
+    Promise.all([
+      queryClient.invalidateQueries({
+        queryKey:
+          number === undefined
+            ? projectCommentsKey(organizationId, projectId)
+            : tasksKeys.all(organizationId, projectId),
+      }),
+      // The recent activity on the home page
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+    ])
 }
 
 const ERRORS = {

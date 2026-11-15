@@ -5,6 +5,14 @@ export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent'
 /** Impact of a bug, independent of its priority. */
 export type BugSeverity = 'blocker' | 'critical' | 'major' | 'minor' | 'trivial'
 
+/** How a bug was closed. */
+export type BugResolution =
+  | 'fixed'
+  | 'duplicate'
+  | 'cannot_reproduce'
+  | 'wont_fix'
+  | 'works_as_designed'
+
 /** `TaskStatusRead` in the domain API: a status of the project's workflow. */
 export interface TaskStatusDto {
   status_id: string
@@ -24,6 +32,10 @@ export interface BugDetailsDto {
   steps_to_reproduce: string | null
   environment: string | null
   affected_version: string | null
+  resolution: BugResolution | null
+  root_cause: string | null
+  resolution_summary: string | null
+  fixed_in_version: string | null
 }
 
 export interface BugDetails {
@@ -32,6 +44,12 @@ export interface BugDetails {
   /** Browser, OS, device, deployment... */
   environment: string | null
   affectedVersion: string | null
+  /** How it was resolved (all null: not documented). */
+  resolution: BugResolution | null
+  rootCause: string | null
+  /** What was done to resolve it. */
+  resolutionSummary: string | null
+  fixedInVersion: string | null
 }
 
 /** `TaskUserRead` in the domain API. */

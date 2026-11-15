@@ -1,7 +1,15 @@
 import datetime
 import uuid
 
-from sqlalchemy import CheckConstraint, ForeignKeyConstraint, Index, Text, func, text
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKeyConstraint,
+    Index,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.dialects.postgresql import TIMESTAMP, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -40,6 +48,9 @@ class Comment(OrganizationScopedMixin, Base):
         CheckConstraint(
             f"length(body) BETWEEN 1 AND {MAX_COMMENT_LENGTH}", name="ck_comments_body"
         ),
+        # Target of composite FKs from other schemas (rag.chunks) that keep the
+        # referencing row in the same organization as the comment
+        UniqueConstraint("comment_id", "organization_id", name="uq_comments_comment_organization"),
         # Comments of a task, newest first (and the cascade when deleting it)
         Index("ix_core_comments_task_created", "task_id", "created_at"),
         # Comments of the project itself

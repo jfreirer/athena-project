@@ -47,16 +47,24 @@ export function FormSheetContent({ className, ...props }: ComponentProps<typeof 
   )
 }
 
-/** Title and description, with the close button. */
-export function FormSheetHeader({ children }: { children: ReactNode }) {
+/** Title and description, with the close button (hide it with `showCloseButton={false}`). */
+export function FormSheetHeader({
+  children,
+  showCloseButton = true,
+}: {
+  children: ReactNode
+  showCloseButton?: boolean
+}) {
   return (
     <div className="flex items-start gap-3 border-b p-4">
       <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
-      <SheetClose
-        render={<Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1" aria-label="Cerrar" />}
-      >
-        <XIcon />
-      </SheetClose>
+      {showCloseButton && (
+        <SheetClose
+          render={<Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1" aria-label="Cerrar" />}
+        >
+          <XIcon />
+        </SheetClose>
+      )}
     </div>
   )
 }

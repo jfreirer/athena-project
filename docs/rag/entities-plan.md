@@ -1,6 +1,6 @@
 # Plan: entidades del módulo RAG
 
-> Estado: **pasos 1–13 implementados** (entidades, autenticación, almacenamiento, documentos, ingesta, sincronización con `core`, worker y endpoints públicos); ampliación implementada: asistente conversacional persistido (`assistant_conversations`, `assistant_messages`) · Servicio: `apps/backend/rag-api` · Schema: `rag`
+> Estado: **pasos 1–13 implementados** (entidades, autenticación, almacenamiento, documentos, ingesta, sincronización con `core`, worker y endpoints públicos); ampliación implementada: asistente conversacional sin persistencia (las tablas `assistant_conversations` y `assistant_messages` se crearon y se eliminaron después, ver su plan) · Servicio: `apps/backend/rag-api` · Schema: `rag`
 
 ## Objetivo
 Dar a las funciones de IA de Athena (búsqueda, asistente y ayudas de planificación/resolución) acceso al conocimiento de cada organización para responder preguntas y proponer acciones con contexto. Ese conocimiento viene de dos fuentes:
@@ -143,22 +143,8 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - Incluye `allowed_project_ids`, trazabilidad y columnas de cola.
 - Relación opcional con el proyecto final (`project_id`) con `ON DELETE SET NULL (project_id)`.
 
-### 11. `rag.assistant_conversations`: AssistantConversation
-- Conversaciones del asistente por usuario y organización: `assistant_conversation_id`, `organization_id`, `requested_by`, `project_id?`, `title?`, `created_at`, `updated_at`.
-- FKs:
-  - `organization_id` → `core.organizations` (`RESTRICT`)
-  - `requested_by` → `core.users` (`RESTRICT`)
-  - `(project_id, organization_id)` → `core.projects` (`SET NULL (project_id)`): al borrar el proyecto, la conversación se conserva.
-- Unicidad compuesta `uq (assistant_conversation_id, organization_id)` para la FK de `assistant_messages`.
-- CHECK `ck_assistant_conversations_title`: título nulo o longitud 1–255.
-- Índices: por organización, por propietario/recencia (`organization_id, requested_by, updated_at`) y por proyecto.
-
-### 12. `rag.assistant_messages`: AssistantMessage
-- Mensajes de cada conversación: `assistant_message_id`, `organization_id`, `assistant_conversation_id`, `role` (`user|assistant`), `content`, `sources` JSONB (`[]` por defecto), `model?`, `input_tokens?`, `output_tokens?`, `created_at`.
-- FK `(assistant_conversation_id, organization_id)` → `rag.assistant_conversations` (`CASCADE`).
-- FK `organization_id` → `core.organizations` (`RESTRICT`).
-- CHECK `ck_assistant_messages_content`: longitud 1–4000.
-- Índices: por organización y por conversación/fecha.
+### Tablas del asistente (eliminadas)
+- `rag.assistant_conversations` y `rag.assistant_messages` (migración `3b7f5f2c9e11`) guardaban las conversaciones del asistente. Ya no existen: la migración `8c41d7a9b5e2` las elimina, porque el asistente consulta sin guardar historial (el cliente envía los turnos anteriores). Ver [assistant-plan.md](./assistant-plan.md).
 
 ## Sincronización con `core`
 - **Detección de cambios** (polling periódico, ordenado por `(timestamp, id)` usando el cursor):
@@ -197,10 +183,10 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 ## Planes relacionados
 - [Autenticación de rag-api y comunicación entre servicios](./rag-api-access-plan.md): requisito previo de cualquier endpoint público de `rag-api`.
 - [Almacenamiento de documentos](./storage-plan.md): Garage en desarrollo, S3 gestionado en producción, subida y descarga a través de `rag-api`.
-- [Asistente conversacional con historial](./assistant-plan.md): endpoints `/assistant/*`, privacidad por usuario y recuperación de contexto con filtros de permisos.
+- [Asistente conversacional](./assistant-plan.md): endpoint `/assistant/query` y recuperación de contexto con filtros de permisos.
 
 ## Casos de uso que dependen de este plan
-- [Asistente conversacional con historial](./assistant-plan.md): chat persistido por usuario (`assistant_conversations`, `assistant_messages`), recuperación de contexto desde el índice vectorial y citas de fuentes en cada respuesta. En los diagramas relacionales `07` y `08` aparece como el módulo **Asistente conversacional**; también hay una vista simplificada del detalle en `13`.
+- [Asistente conversacional](./assistant-plan.md): chat sin persistencia en servidor (el cliente envía el historial), recuperación de contexto desde el índice vectorial y citas de fuentes en cada respuesta. En los diagramas relacionales `07` y `08` aparece como el módulo **Asistente conversacional**; también hay una vista simplificada del detalle en `13`.
 - [Sugerencia de estimación de una tarea](./estimate-suggestion-plan.md): botón "Sugerir" en el campo "Estimación" que propone un valor a partir de tareas parecidas terminadas y sus horas reales. Usa los fragmentos de tareas de `rag.chunks` (con `task_type` en `metadata`). El frontend llama a `rag-api`, que obtiene las horas reales de `domain-api` por un endpoint interno.
 - [Planificación de un proyecto nuevo](./project-planning-plan.md): al crear un proyecto, un agente busca proyectos parecidos a partir de su descripción y propone épicas y tareas con estimaciones y referencias, que el usuario revisa antes de crearlas. Añade la entidad `rag.project_plan_drafts`.
 - [Propuestas de resolución de un bug](./bug-resolution-plan.md): en un bug sin resolver, un agente busca bugs parecidos ya resueltos y redacta propuestas de resolución con citas, que se guardan en `rag` y se pueden valorar. Las propuestas **no se publican como comentarios** del bug, para que nunca entren en el índice ni en el contexto de futuras propuestas. Añade campos de resolución en `core.bug_details` y las entidades `rag.bug_resolution_suggestions` y `rag.bug_resolution_feedback`.
@@ -209,7 +195,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 **Fase 1 (pasos 1–9) implementada.** Diferencias con lo planificado y detalles añadidos:
 
 - **Código:** `app/core/{config,database,models,external_tables}.py`, `app/modules/documents/models.py`, `app/modules/indexing/models.py`, `app/models.py`, `alembic/` (migración `a134f587e17a_create_rag_schema`).
-- **Ampliación de asistente:** migración `3b7f5f2c9e11` (`assistant_conversations`, `assistant_messages`) y módulo `app/modules/assistant/` (router, servicio, esquemas y tests).
+- **Ampliación de asistente:** migración `3b7f5f2c9e11` (creó `assistant_conversations` y `assistant_messages`), migración `8c41d7a9b5e2` (las elimina) y módulo `app/modules/assistant/` (router, servicio, esquemas y tests).
 - **domain-api:** migración `f4dfa08be1ff` (`uq_comments_comment_organization`). Su `alembic/env.py` ahora solo procesa el schema `core` (`include_name`), para que su autogenerate no intente borrar las tablas de `rag`.
 - **rag-api `alembic/env.py`:** crea el schema `rag` antes de la tabla de versiones (`rag.alembic_version`), solo refleja `rag`, ignora las tablas de `external_tables.py` y registra el tipo `vector` para comparar columnas.
 - **Nombres de CHECK:** `ck_documents_scope_references`, `ck_chunks_source_references` y `ck_ingestion_jobs_source_references` (los nombres `ck_<tabla>_scope` / `_source_type` son los CHECK de valores de los enums).
@@ -241,15 +227,11 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 - `POST /search` (`app/modules/search/`): `query`, `source_types?`, `project_id?` (404 si no es visible), `task_id?`, `document_id?`, `limit` (1–50, por defecto 10) y `min_similarity?`. Devuelve los fragmentos más parecidos con su similitud, contenido, `metadata`, proyecto (`key`, `name`), clave de la tarea y título del documento. Siempre filtrado por organización, modelo de embeddings actual y proyectos visibles (más el contenido de organización). Gemini caído → 503. Tests en `tests/test_search.py`.
 
 ### Asistente conversacional
-- Endpoints (`app/modules/assistant/`): `POST /assistant/conversations`, `GET /assistant/conversations`, `GET/PATCH/DELETE /assistant/conversations/{id}`, `POST /assistant/conversations/{id}/messages`.
-- Privacidad: aunque el permiso base es `CurrentTenant`, todas las operaciones filtran por `(organization_id, requested_by)`; cada usuario solo ve sus conversaciones (404 para las ajenas).
-- Alcance por proyecto en `POST .../messages`:
-  - `project_id` opcional en la petición (404 si no es visible);
-  - si no llega, se usa `conversation.project_id` si existe;
-  - en ambos casos también entran fragmentos de organización (`project_id IS NULL`).
-- Flujo: embedding de la pregunta (`RETRIEVAL_QUERY`) -> `vector_search` con permisos -> filtro por `assistant_min_similarity` y límite `assistant_max_references` -> llamada `LLM.chat` con historial (`assistant_history_messages`) + contexto -> persistencia de mensaje `user` y `assistant` con `sources` y trazabilidad de modelo/tokens.
+- Endpoint (`app/modules/assistant/`): `POST /assistant/query`, con `query`, `project_id?` y `history` (turnos anteriores enviados por el cliente). No guarda nada.
+- Alcance por proyecto: `project_id` opcional (404 si no es visible); sin él, todos los proyectos visibles; en ambos casos también entran fragmentos de organización (`project_id IS NULL`).
+- Flujo: embedding de la pregunta (`RETRIEVAL_QUERY`) -> `vector_search` con permisos -> filtro por `assistant_min_similarity` y límite `assistant_max_references` -> llamada `LLM.chat` con los últimos `assistant_history_messages` del historial recibido + contexto -> respuesta con fuentes y trazabilidad.
 - Errores: proveedor de embeddings o LLM no disponible -> 503.
-- Tests: `tests/test_assistant.py` (CRUD, aislamiento por permisos, alcance por proyecto, persistencia de mensajes y manejo de fallos externos).
+- Tests: `tests/test_assistant.py` (permisos, alcance por proyecto, historial, que no se persiste nada y manejo de fallos externos).
 
 ## Pasos de implementación (`apps/backend/rag-api`, salvo que se indique)
 1. `pyproject.toml`:
@@ -273,7 +255,7 @@ Fragmento de texto de cualquier origen: documento subido o entidad de `core`.
 11. Almacenamiento (Garage en Docker, `StorageBackend`, subida y descarga): ver [storage-plan.md](./storage-plan.md).
 12. Plantillas de texto por tipo de origen: `app/modules/indexing/renderers.py`.
 13. Worker de polling y de ingesta (fase posterior a las entidades).
-14. Opcional: añadir el schema `rag` a `scripts/database/schema_db.sql` (pendiente) y a los diagramas de `docs/design/` (hecho: relacional `07`/`08` con las 12 tablas de `rag` incluidas `assistant_conversations` y `assistant_messages`, más la vista simplificada `13` sin etiquetas de relación; para `core`, también existe la simplificada `14`; clases `09`, arquitectura `04`/`10`, secuencia `11` y flujo de indexación `12`; explicados en [`docs/design/diseno-tecnico.md`](../design/diseno-tecnico.md)).
+14. Opcional: añadir el schema `rag` a `scripts/database/schema_db.sql` (pendiente) y a los diagramas de `docs/design/` (hecho: relacional `07`/`08` con las 12 tablas de `rag` (los diagramas aún incluyen `assistant_conversations` y `assistant_messages`, eliminadas después), más la vista simplificada `13` sin etiquetas de relación; para `core`, también existe la simplificada `14`; clases `09`, arquitectura `04`/`10`, secuencia `11` y flujo de indexación `12`; explicados en [`docs/design/diseno-tecnico.md`](../design/diseno-tecnico.md)).
 
 ## Verificación
 - `uv run alembic upgrade head`, luego `downgrade base` y otra vez `upgrade head`, contra la BD de Docker (`infra/docker/docker-compose.yml`).

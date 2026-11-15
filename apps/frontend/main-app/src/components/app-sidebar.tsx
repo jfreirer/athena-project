@@ -9,24 +9,19 @@ import {
 } from "@phosphor-icons/react"
 
 import { NavMain, type NavItem } from "@/components/nav-main"
-import { OrganizationSwitcher } from "@/components/organization-switcher"
 import {
   Sidebar,
   SidebarContent,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSkeleton,
-  SidebarRail,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
-import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePermissions } from "@/hooks/use-permissions"
 import type { Permission } from "@/lib/permissions"
-import { toOrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 
-/** Main navigation: one entry per page of the app. */
-const navItems: NavItem[] = [
+/** "Mi espacio de trabajo" section: home and projects, where tasks are managed. */
+const workspaceNavItems: NavItem[] = [
   {
     title: "Inicio",
     to: "/",
@@ -38,33 +33,45 @@ const navItems: NavItem[] = [
     icon: <KanbanIcon />,
     permission: "projects:read",
   },
-  // Pending pages: shown disabled until they get a `to`.
+]
+
+/** "Organización" section: knowledge and people of the organization. */
+const organizationNavItems: NavItem[] = [
   {
-    title: "Documentación",
+    title: "Conocimiento e IA",
     icon: <BookOpenIcon />,
+    permission: "organization:read",
+    defaultOpen: true,
+    items: [
+      { title: "Documentación", to: "/documents", permission: "organization:read" },
+      { title: "Busqueda", to: "/search", permission: "organization:read" },
+      { title: "Indexación", to: "/indexing", permission: "indexing:manage" },
+    ],
   },
   {
     title: "Personas",
     icon: <UsersIcon />,
+    defaultOpen: true,
     items: [
       { title: "Usuarios", to: "/members", permission: "members:read" },
       { title: "Equipos", to: "/teams", permission: "teams:read" },
     ],
   },
-  {
-    title: "Configuración",
-    icon: <GearSixIcon />,
-    permission: "organization:update",
-  },
 ]
 
-/** Platform administration: superadmin only. */
+/** Platform section: superadmin only. */
 const adminNavItems: NavItem[] = [
   {
     title: "Organizaciones",
     to: "/admin/organizations",
     icon: <BuildingsIcon />,
     permission: "organizations:list-all",
+  },
+  {
+    title: "Configuración",
+    to: "/admin/settings",
+    icon: <GearSixIcon />,
+    permission: "settings:manage",
   },
 ]
 
@@ -79,42 +86,53 @@ function filterNavItems(items: NavItem[], can: (permission: Permission) => boole
   })
 }
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: organizationsData, isPending, isError } = useOrganizations()
-  const { can } = usePermissions()
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 
-  const organizations = (organizationsData ?? []).map(toOrganizationSwitcherItem)
-  const visibleNavItems = filterNavItems(navItems, can)
-  const visibleAdminNavItems = filterNavItems(adminNavItems, can)
+/** Button that folds the navigation sidebar to its icons and unfolds it again. */
+function NavigationToggle() {
+  const { open } = useSidebar()
+  const label = open ? "Contraer barra lateral" : "Expandir barra lateral"
+  const shortcut = isMac() ? "⌘B" : "Ctrl+B"
 
   return (
-    <Sidebar collapsible="icon" {...props}>
-      <SidebarHeader>
-        {isPending ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuSkeleton showIcon />
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : isError ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton disabled className="text-muted-foreground">
-                No se pudieron cargar las organizaciones
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : (
-          <OrganizationSwitcher organizations={organizations} />
-        )}
+    <Tooltip>
+      <TooltipTrigger render={<SidebarTrigger size="icon-lg" />} />
+      <TooltipContent side="bottom">
+        <p>
+          {label} <kbd className="ml-1 rounded border px-1 font-mono text-[0.7rem]">{shortcut}</kbd>
+        </p>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
+
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+  const { can, isSuperadmin } = usePermissions()
+
+  const visibleWorkspaceNavItems = filterNavItems(workspaceNavItems, can)
+  const visibleOrganizationNavItems = filterNavItems(organizationNavItems, can)
+  const visibleAdminNavItems = isSuperadmin ? filterNavItems(adminNavItems, can) : []
+
+  return (
+    <Sidebar variant="inset" collapsible="icon" {...props}>
+      <SidebarHeader className="flex-row items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
+        <span className="truncate px-2 text-base font-semibold group-data-[collapsible=icon]:hidden">
+          Athena
+        </span>
+        <NavigationToggle />
       </SidebarHeader>
-      <SidebarContent>
-        <NavMain label="Organización" items={visibleNavItems} />
+      <SidebarContent className="gap-4">
+        {visibleWorkspaceNavItems.length > 0 && (
+          <NavMain label="Mi espacio de trabajo" items={visibleWorkspaceNavItems} />
+        )}
+        {visibleOrganizationNavItems.length > 0 && (
+          <NavMain label="Organización" items={visibleOrganizationNavItems} />
+        )}
+        {/* Secondary nav: `mt-auto` pushes it to the bottom of the sidebar content. */}
         {visibleAdminNavItems.length > 0 && (
-          <NavMain label="Plataforma" items={visibleAdminNavItems} />
+          <NavMain className="mt-auto mb-4" label="Plataforma" items={visibleAdminNavItems} />
         )}
       </SidebarContent>
-      <SidebarRail />
     </Sidebar>
   )
 }

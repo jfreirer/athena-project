@@ -6,10 +6,13 @@ import {
   ChatCircleIcon,
   ClockIcon,
   DotsThreeIcon,
+  FilesIcon,
   InfoIcon,
   ListChecksIcon,
+  MagnifyingGlassIcon,
   PencilSimpleIcon,
   PlusIcon,
+  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
@@ -50,6 +53,7 @@ import {
   useUpdateTask,
 } from "@/hooks/queries/tasks/use-task-mutations"
 import { useTasks } from "@/hooks/queries/tasks/use-tasks"
+import { useWorkflow } from "@/hooks/queries/workflows/use-workflow"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDuration, parseDuration } from "@/lib/duration"
 import { formatDate, formatDay } from "@/lib/format"
@@ -80,6 +84,11 @@ import {
 } from "./task-field-selects"
 import { TaskActivityTab } from "../comments/task-activity-tab"
 import { BugDetailsSection, BugSeverityField } from "./bug-details-section"
+import { DocumentsBrowser } from "../documents/documents-browser"
+import { BugResolutionDialog } from "./bug-resolution"
+import { BugResolutionPanel } from "./bug-resolution-panel"
+import { closesBug } from "./bug-closing"
+import { EstimateSuggestionButton } from "./estimate-suggestion-button"
 import { TaskFormSheet } from "./task-form-sheet"
 import { TASK_TABS } from "./task-tabs"
 import { TaskTimeTab, TimeProgress } from "./task-time-tab"
@@ -390,12 +399,23 @@ function EstimateInput({
  * Status, priority, assignee, due date and parent (two columns on wide screens), and
  * who created it and when. Editable in place for contributors.
  */
-function TaskProperties({ projectId, task, editable, update }: {
+function TaskProperties({ projectId, task, editable, update, saving }: {
   projectId: string
   task: Task
   editable: boolean
   update: Update
+  saving: boolean
 }) {
+  const workflow = useWorkflow(projectId)
+  // A bug moved to a finished status: ask how it was resolved before saving
+  const [closingTo, setClosingTo] = useState<string | null>(null)
+  const changeStatus = (statusId: string) => {
+    if (closesBug(task, statusId, workflow.data)) {
+      setClosingTo(statusId)
+      return
+    }
+    update({ statusId })
+  }
   const members = useProjectMembers(projectId)
   const reporter = members.data?.find((member) => member.id === task.createdBy)
   const parentLink = task.parent && (
@@ -423,10 +443,24 @@ function TaskProperties({ projectId, task, editable, update }: {
               projectId={projectId}
               current={task.status}
               value={task.status.id}
-              onChange={(statusId) => update({ statusId })}
+              onChange={changeStatus}
             />
           ) : (
             <TaskStatusLabel status={task.status} />
+          )}
+          {task.bug && closingTo && (
+            <BugResolutionDialog
+              bug={task.bug}
+              open
+              saving={saving}
+              onCancel={() => setClosingTo(null)}
+              onConfirm={(bug) =>
+                update(
+                  bug ? { statusId: closingTo, bug } : { statusId: closingTo },
+                  { onSuccess: () => setClosingTo(null) },
+                )
+              }
+            />
           )}
         </Property>
         <Property label="Prioridad" htmlFor="task-detail-priority">
@@ -492,11 +526,25 @@ function TaskProperties({ projectId, task, editable, update }: {
         {(task.type === "task" || task.type === "bug") && (
           <Property label="Estimación" htmlFor="task-detail-estimate">
             {editable ? (
-              <EstimateInput
-                id="task-detail-estimate"
-                value={task.estimateMinutes}
-                onChange={(estimateMinutes) => update({ estimateMinutes })}
-              />
+              <div className="flex gap-2">
+                <EstimateInput
+                  id="task-detail-estimate"
+                  value={task.estimateMinutes}
+                  onChange={(estimateMinutes) => update({ estimateMinutes })}
+                />
+                <EstimateSuggestionButton
+                  projectId={projectId}
+                  getDraft={() => ({
+                    type: task.type as "task" | "bug",
+                    title: task.title,
+                    description: task.description,
+                    stepsToReproduce: task.bug?.stepsToReproduce,
+                    environment: task.bug?.environment,
+                    taskId: task.id,
+                  })}
+                  onUse={(estimateMinutes) => update({ estimateMinutes })}
+                />
+              </div>
             ) : task.estimateMinutes !== null ? (
               formatDuration(task.estimateMinutes)
             ) : (
@@ -664,7 +712,13 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
           saving={updateTask.isPending}
         />
         <Separator />
-        <TaskProperties projectId={projectId} task={current} editable={editable} update={update} />
+        <TaskProperties
+          projectId={projectId}
+          task={current}
+          editable={editable}
+          update={update}
+          saving={updateTask.isPending}
+        />
       </CardContent>
     </Card>
   )
@@ -672,7 +726,9 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   // Tabs this item has (a `?tab=` of another type falls back to the general information)
   const hasChildren = current.type !== "subtask"
   const activeTab =
-    (tab === "bug" && !current.bug) || (tab === "children" && !hasChildren) ? "info" : tab
+    ((tab === "bug" || tab === "proposals") && !current.bug) || (tab === "children" && !hasChildren)
+      ? "info"
+      : tab
   const loggedNote = current.loggedMinutes
     ? ` Se perderán ${formatDuration(current.loggedMinutes)} registradas.`
     : ""
@@ -696,23 +752,29 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
           <span>{TASK_TYPE_LABELS[current.type]}</span>
           <span className="font-mono font-medium text-foreground">{current.identifier}</span>
         </div>
-        {can("tasks:delete") && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={<Button variant="outline" size="icon" aria-label="Más acciones" />}
-            >
-              <DotsThreeIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-fit">
-              <DropdownMenuGroup>
-                <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
-                  <TrashIcon />
-                  Eliminar {TASK_TYPE_LABELS[current.type].toLowerCase()}
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
+        <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/search" />}>
+            <MagnifyingGlassIcon data-icon="inline-start" />
+            Buscar contexto
+          </Button>
+          {can("tasks:delete") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<Button variant="outline" size="icon" aria-label="Más acciones" />}
+              >
+                <DotsThreeIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-fit">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+                    <TrashIcon />
+                    Eliminar {TASK_TYPE_LABELS[current.type].toLowerCase()}
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => setTab(value)} className="gap-4">
@@ -725,6 +787,12 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             <TabsTrigger value="bug" className="flex-none">
               <BugIcon />
               Datos del bug
+            </TabsTrigger>
+          )}
+          {current.bug && (
+            <TabsTrigger value="proposals" className="flex-none">
+              <SparkleIcon />
+              Propuestas
             </TabsTrigger>
           )}
           {hasChildren && (
@@ -754,6 +822,10 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
               </Badge>
             )}
           </TabsTrigger>
+          <TabsTrigger value="documents" className="flex-none">
+            <FilesIcon />
+            Documentos
+          </TabsTrigger>
         </TabsList>
         {/* Keep the page's font size (the panel defaults to text-xs) */}
         <TabsContent value="info" className="[font-size:inherit] [line-height:inherit]">
@@ -767,6 +839,14 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
               update={update}
               saving={updateTask.isPending}
             />
+          </TabsContent>
+        )}
+        {current.bug && (
+          <TabsContent
+            value="proposals"
+            className="max-w-4xl [font-size:inherit] [line-height:inherit]"
+          >
+            <BugResolutionPanel projectId={projectId} task={current} canRequest={editable} />
           </TabsContent>
         )}
         {hasChildren && (
@@ -784,6 +864,15 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             task={current}
             canComment={editable}
             canManageAll={can("project:manage")}
+          />
+        </TabsContent>
+        <TabsContent
+          value="documents"
+          className="max-w-4xl [font-size:inherit] [line-height:inherit]"
+        >
+          <DocumentsBrowser
+            container={{ scope: "task", projectId, taskId: current.id }}
+            canWrite={editable}
           />
         </TabsContent>
         <TabsContent value="time" className="[font-size:inherit] [line-height:inherit]">

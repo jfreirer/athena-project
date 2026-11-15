@@ -10,3 +10,22 @@ services:
       - "54320:5432"
     volumes:
       - ../../data/docker-postgres:/var/lib/postgresql
+
+  # S3-compatible object storage for the documents of rag-api (development only).
+  # Single node; creates the access key and the bucket on start (--default-bucket).
+  # The credentials are development values: copy them to rag-api's .env (S3_*)
+  athena-garage:
+    image: dxflrs/garage:v2.4.1
+    restart: always
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: GK0d3f6c1a9b2e4f8a7c5d0e1f2a3b4c5d
+      GARAGE_DEFAULT_SECRET_KEY: 9f1c2b7e4a6d8f0e3b5c7a9d1e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f
+      GARAGE_DEFAULT_BUCKET: athena-documents
+    ports:
+      - "3900:3900" # S3 API
+      - "3903:3903" # admin API
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - ../../data/docker-garage/meta:/var/lib/garage/meta
+      - ../../data/docker-garage/data:/var/lib/garage/data

@@ -1,0 +1,51 @@
+"""Roles of domain-api, with the same values and hierarchy.
+
+Copied (not imported) because rag-api does not depend on domain-api's code. Keep
+them in sync with app/modules/memberships/models.py and app/modules/projects/models.py
+of domain-api.
+"""
+
+from enum import StrEnum
+
+
+class MembershipRole(StrEnum):
+    """Role of a user inside one organization."""
+
+    ADMIN = "admin"
+    MEMBER = "member"
+
+    @property
+    def level(self) -> int:
+        return _MEMBERSHIP_LEVELS[self]
+
+    def at_least(self, minimum: "MembershipRole") -> bool:
+        return self.level >= minimum.level
+
+
+_MEMBERSHIP_LEVELS: dict[MembershipRole, int] = {
+    MembershipRole.MEMBER: 10,
+    MembershipRole.ADMIN: 20,
+}
+
+
+class ProjectRole(StrEnum):
+    """Role of a user inside one project. Organization admins (and superadmins) have
+    every role in every project of the organization."""
+
+    ADMIN = "admin"
+    MEMBER = "member"
+    VIEWER = "viewer"
+
+    @property
+    def level(self) -> int:
+        return _PROJECT_LEVELS[self]
+
+    def at_least(self, minimum: "ProjectRole") -> bool:
+        return self.level >= minimum.level
+
+
+_PROJECT_LEVELS: dict[ProjectRole, int] = {
+    ProjectRole.VIEWER: 10,
+    ProjectRole.MEMBER: 20,
+    ProjectRole.ADMIN: 30,
+}

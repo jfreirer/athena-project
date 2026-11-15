@@ -100,27 +100,25 @@ export function TeamsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Equipos</h1>
-          <p className="text-sm text-muted-foreground">
-            Grupos de trabajo de {organization?.name ?? "la organización"}.
-          </p>
-        </div>
-        {activeOrganizationId && (
+      <div className="flex flex-col gap-1">
+        <h1 className="text-xl font-semibold">Equipos</h1>
+        <p className="text-sm text-muted-foreground">
+          Grupos de trabajo de {organization?.name ?? "la organización"}.
+        </p>
+      </div>
+
+      {activeOrganizationId && <TeamStatsCards />}
+
+      {activeOrganizationId && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ListSearchInput label="Buscar equipos" placeholder="Buscar por nombre o descripción…" />
           <Can permission="teams:manage">
             <Button onClick={() => setCreating(true)}>
               <PlusIcon data-icon="inline-start" />
               Nuevo equipo
             </Button>
           </Can>
-        )}
-      </div>
-
-      {activeOrganizationId && <TeamStatsCards />}
-
-      {activeOrganizationId && (
-        <ListSearchInput label="Buscar equipos" placeholder="Buscar por nombre o descripción…" />
+        </div>
       )}
 
       {!activeOrganizationId ? (

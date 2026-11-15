@@ -37,17 +37,27 @@ export interface NavItem {
   icon?: React.ReactNode
   /** When present, the item renders as a collapsible group of sub-links. */
   items?: NavSubItem[]
+  /** Group starts expanded even when none of its pages is active. */
+  defaultOpen?: boolean
   /** Hide the entry (and its sub-items) unless the user has this permission. */
   permission?: Permission
 }
 
-export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
+export function NavMain({
+  label,
+  items,
+  className,
+}: {
+  label: string
+  items: NavItem[]
+  className?: string
+}) {
   const matchRoute = useMatchRoute()
   const isActive = (to: RoutePath | undefined, fuzzy = false) =>
     !!to && !!matchRoute({ to, fuzzy })
 
   return (
-    <SidebarGroup>
+    <SidebarGroup className={className}>
       <SidebarGroupLabel>{label}</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) =>
@@ -55,6 +65,7 @@ export function NavMain({ label, items }: { label: string; items: NavItem[] }) {
             <Collapsible
               key={item.title}
               defaultOpen={
+                item.defaultOpen ||
                 isActive(item.to, true) || item.items.some((subItem) => isActive(subItem.to, true))
               }
               className="group/collapsible"

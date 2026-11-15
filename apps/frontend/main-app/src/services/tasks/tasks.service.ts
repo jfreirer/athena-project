@@ -12,7 +12,7 @@ import type {
   TaskUpdateInput,
 } from './tasks.types'
 
-function toTask(dto: TaskDto): Task {
+export function toTask(dto: TaskDto): Task {
   return {
     id: dto.task_id,
     number: dto.number,
@@ -45,6 +45,10 @@ function toTask(dto: TaskDto): Task {
       stepsToReproduce: dto.bug.steps_to_reproduce,
       environment: dto.bug.environment,
       affectedVersion: dto.bug.affected_version,
+      resolution: dto.bug.resolution,
+      rootCause: dto.bug.root_cause,
+      resolutionSummary: dto.bug.resolution_summary,
+      fixedInVersion: dto.bug.fixed_in_version,
     },
     childCount: dto.child_count,
     doneChildCount: dto.done_child_count,
@@ -94,6 +98,10 @@ function toBugBody(bug: Partial<BugDetails>) {
   if (bug.stepsToReproduce !== undefined) body.steps_to_reproduce = bug.stepsToReproduce
   if (bug.environment !== undefined) body.environment = bug.environment
   if (bug.affectedVersion !== undefined) body.affected_version = bug.affectedVersion
+  if (bug.resolution !== undefined) body.resolution = bug.resolution
+  if (bug.rootCause !== undefined) body.root_cause = bug.rootCause
+  if (bug.resolutionSummary !== undefined) body.resolution_summary = bug.resolutionSummary
+  if (bug.fixedInVersion !== undefined) body.fixed_in_version = bug.fixedInVersion
   return body
 }
 
