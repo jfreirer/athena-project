@@ -3,11 +3,17 @@
 Access model, on top of the organization one (see memberships.dependencies):
 - organization admin / superadmin: everything on every project of the organization,
   even without a project role.
+- organization ``member`` ("Project Manager"): sees every project of the organization, with
+  the access of a viewer where it has no project role. It works on, and manages, only the
+  projects where it has a role (the ones it creates, for instance).
 - project admin: manages the project (settings and project members).
 - project member: works on the project.
 - project viewer: read-only access to the project.
 - organization member without a project role: the project does not exist for
   them (404, no enumeration).
+- organization ``contributor`` ("Miembro"): works on the projects it belongs to, but its
+  project role is capped at member: it never manages a project (settings, people,
+  workflow), whatever role it was given in it.
 
 rag-api replicates these rules (rag-api: app/modules/auth/dependencies.py):
 any change here must be made there too.
@@ -31,7 +37,7 @@ from app.modules.memberships.dependencies import CurrentTenant, TenantContext
 from app.modules.memberships.models import MembershipRole
 
 from .exceptions import ProjectNotFound
-from .models import Project, ProjectRole
+from .models import Project, ProjectRole, capped_project_role
 from .service import ProjectService
 
 
@@ -49,11 +55,25 @@ class ProjectContext:
         """Organization admins and superadmins (``has_role`` covers both)."""
         return self.tenant.has_role(MembershipRole.ADMIN)
 
+    @property
+    def sees_every_project(self) -> bool:
+        """Project Managers (and above) see every project of the organization."""
+        return self.tenant.has_role(MembershipRole.MEMBER)
+
+    @property
+    def effective_role(self) -> ProjectRole | None:
+        """The role the user acts with: the one it has in the project, or viewer for a
+        Project Manager that is not a member of it."""
+        if self.role is None and self.sees_every_project:
+            return ProjectRole.VIEWER
+        return self.role
+
     def has_role(self, minimum: ProjectRole) -> bool:
         """An organization admin has every role in every project of the organization."""
         if self.is_organization_admin:
             return True
-        return self.role is not None and self.role.at_least(minimum)
+        role = self.effective_role
+        return role is not None and role.at_least(minimum)
 
 
 def project_not_found() -> HTTPException:
@@ -72,8 +92,10 @@ async def get_project_context(
     except ProjectNotFound:
         raise project_not_found()
 
-    context = ProjectContext(tenant=tenant, project=project, role=role)
-    if role is None and not context.is_organization_admin:
+    context = ProjectContext(
+        tenant=tenant, project=project, role=capped_project_role(tenant.role, role)
+    )
+    if role is None and not context.sees_every_project:
         raise project_not_found()
     return context
 

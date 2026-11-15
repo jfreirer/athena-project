@@ -31,8 +31,7 @@ const COLUMNS = {
 } as const
 
 /**
- * KPI cards in the style of shadcn's dashboard-01 (`SectionCards`): gradient from the
- * primary tint, soft shadow, big number, trend badge and a two-line footer.
+ * KPI cards: flat surface, big number, trend badge and a two-line footer.
  *
  * The columns follow the width of the closest `@container/main`, not the viewport.
  */
@@ -47,7 +46,7 @@ export function KpiCards({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-4 @xl/main:grid-cols-2 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card",
+        "grid grid-cols-1 gap-4 @xl/main:grid-cols-2",
         COLUMNS[columns],
       )}
     >

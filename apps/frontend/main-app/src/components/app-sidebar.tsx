@@ -1,14 +1,13 @@
 import * as React from "react"
-import {
-  BookOpenIcon,
-  BuildingsIcon,
-  GearSixIcon,
-  KanbanIcon,
-  SquaresFourIcon,
-  UsersIcon,
-} from "@phosphor-icons/react"
+import { BankIcon } from "@phosphor-icons/react"
 
-import { NavMain, type NavItem } from "@/components/nav-main"
+import { NavMain } from "@/components/nav-main"
+import {
+  adminNavItems,
+  filterNavItems,
+  organizationNavItems,
+  workspaceNavItems,
+} from "@/components/nav-items"
 import {
   Sidebar,
   SidebarContent,
@@ -18,73 +17,6 @@ import {
 } from "@/components/ui/sidebar"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePermissions } from "@/hooks/use-permissions"
-import type { Permission } from "@/lib/permissions"
-
-/** "Mi espacio de trabajo" section: home and projects, where tasks are managed. */
-const workspaceNavItems: NavItem[] = [
-  {
-    title: "Inicio",
-    to: "/",
-    icon: <SquaresFourIcon />,
-  },
-  {
-    title: "Proyectos",
-    to: "/projects",
-    icon: <KanbanIcon />,
-    permission: "projects:read",
-  },
-]
-
-/** "Organización" section: knowledge and people of the organization. */
-const organizationNavItems: NavItem[] = [
-  {
-    title: "Conocimiento e IA",
-    icon: <BookOpenIcon />,
-    permission: "organization:read",
-    defaultOpen: true,
-    items: [
-      { title: "Documentación", to: "/documents", permission: "organization:read" },
-      { title: "Busqueda", to: "/search", permission: "organization:read" },
-      { title: "Indexación", to: "/indexing", permission: "indexing:manage" },
-    ],
-  },
-  {
-    title: "Personas",
-    icon: <UsersIcon />,
-    defaultOpen: true,
-    items: [
-      { title: "Usuarios", to: "/members", permission: "members:read" },
-      { title: "Equipos", to: "/teams", permission: "teams:read" },
-    ],
-  },
-]
-
-/** Platform section: superadmin only. */
-const adminNavItems: NavItem[] = [
-  {
-    title: "Organizaciones",
-    to: "/admin/organizations",
-    icon: <BuildingsIcon />,
-    permission: "organizations:list-all",
-  },
-  {
-    title: "Configuración",
-    to: "/admin/settings",
-    icon: <GearSixIcon />,
-    permission: "settings:manage",
-  },
-]
-
-/** Drops the entries the user is not allowed to see (and groups left empty). */
-function filterNavItems(items: NavItem[], can: (permission: Permission) => boolean) {
-  const allowed = (item: { permission?: Permission }) => !item.permission || can(item.permission)
-
-  return items.filter(allowed).flatMap((item) => {
-    if (!item.items) return [item]
-    const subItems = item.items.filter(allowed)
-    return subItems.length ? [{ ...item, items: subItems }] : []
-  })
-}
 
 const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 
@@ -116,8 +48,9 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader className="flex-row items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
-        <span className="truncate px-2 text-base font-semibold group-data-[collapsible=icon]:hidden">
-          Athena
+        <span className="flex min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:hidden">
+          <BankIcon weight="fill" className="size-6 shrink-0" />
+          <span className="truncate text-base font-semibold tracking-tight">Athena</span>
         </span>
         <NavigationToggle />
       </SidebarHeader>

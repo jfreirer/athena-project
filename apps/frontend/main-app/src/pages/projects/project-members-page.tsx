@@ -132,7 +132,7 @@ export function ProjectMembersPage() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="rounded-xl border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
@@ -201,7 +201,7 @@ export function ProjectMembersPage() {
         }
         description={
           leavesProject
-            ? "Dejarás de ver el proyecto y tus tareas quedarán sin asignar. Solo un administrador del proyecto podrá volver a añadirte."
+            ? "Dejarás de ver el proyecto y tus tareas quedarán sin asignar. Solo un propietario del proyecto podrá volver a añadirte."
             : removingSelf
               ? "Tus tareas quedarán sin asignar. Seguirás pudiendo gestionarlo como administrador de la organización."
               : "Sus tareas del proyecto quedarán sin asignar. Seguirá perteneciendo a la organización y a sus otros proyectos."

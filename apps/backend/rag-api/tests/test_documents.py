@@ -48,6 +48,8 @@ class World:
     viewer: uuid.UUID
     contributor: uuid.UUID
     outsider: uuid.UUID  # another organization
+    miembro: uuid.UUID  # organization role contributor ("Miembro"), admin of ATH
+    manager: uuid.UUID  # organization role member ("Project Manager"), no project role
 
 
 @pytest.fixture
@@ -59,14 +61,17 @@ async def world(db) -> World:
     task_id = await create_task(db, organization_id, project_id)
     users = {
         name: await create_user(db, f"{name}@acme.test")
-        for name in ("admin", "member", "viewer", "contributor", "outsider")
+        for name in ("admin", "member", "viewer", "contributor", "outsider", "miembro", "manager")
     }
     await add_membership(db, users["admin"], organization_id, "admin")
     for name in ("member", "viewer", "contributor"):
-        await add_membership(db, users[name], organization_id, "member")
+        await add_membership(db, users[name], organization_id, "contributor")
     await add_membership(db, users["outsider"], other_organization_id, "admin")
     await add_project_member(db, project_id, users["viewer"], organization_id, "viewer")
     await add_project_member(db, project_id, users["contributor"], organization_id, "member")
+    await add_membership(db, users["miembro"], organization_id, "contributor")
+    await add_membership(db, users["manager"], organization_id, "member")
+    await add_project_member(db, project_id, users["miembro"], organization_id, "admin")
     await db.commit()
     return World(organization_id, project_id, other_project_id, task_id, **users)
 
@@ -340,6 +345,48 @@ async def test_visibility_follows_the_project(as_user, world):
     assert (await member.get(f"/documents/{project_document['document_id']}")).status_code == 404
     viewer = as_user("viewer")
     assert (await viewer.get(f"/documents/{other_document['document_id']}")).status_code == 404
+
+
+async def test_the_project_manager_reads_every_document_but_writes_none_without_a_role(
+    as_user, world
+):
+    organization_document = (await as_user("admin").upload(filename="org.pdf")).json()
+    other_document = (
+        await as_user("admin").upload(
+            filename="ops.pdf", scope="project", project_id=world.other_project_id
+        )
+    ).json()
+    manager = as_user("manager")
+    page = (await manager.get("/documents")).json()
+    assert sorted(item["title"] for item in page["items"]) == ["ops", "org"]
+    for document in (organization_document, other_document):
+        assert (await manager.get(f"/documents/{document['document_id']}")).status_code == 200
+    # it reads every project, but it writes only where it has a role
+    upload = await manager.upload(
+        filename="nuevo.pdf", scope="project", project_id=world.other_project_id
+    )
+    assert upload.status_code == 403
+    assert (
+        await manager.delete(f"/documents/{other_document['document_id']}")
+    ).status_code == 403
+
+
+async def test_the_miembro_reads_the_organization_documents_and_those_of_its_projects(as_user, world):
+    organization_document = (await as_user("admin").upload(filename="org.pdf")).json()
+    project_document = (
+        await as_user("contributor").upload(
+            filename="ath.pdf", scope="project", project_id=world.project_id
+        )
+    ).json()
+    miembro = as_user("miembro")
+    page = (await miembro.get("/documents")).json()
+    # the organization's documentation and its project's, but not other projects' (OPS)
+    assert sorted(item["title"] for item in page["items"]) == ["ath", "org"]
+    assert (await miembro.get(f"/documents/{organization_document['document_id']}")).status_code == 200
+    assert (await miembro.get(f"/documents/{project_document['document_id']}")).status_code == 200
+    # it works on the documents of its project, but writes none of the organization's
+    assert (await miembro.upload(filename="mine.pdf", scope="project", project_id=world.project_id)).status_code == 201
+    assert (await miembro.upload(filename="org2.pdf")).status_code == 403
 
 
 async def test_list_filters_and_search(as_user, world):

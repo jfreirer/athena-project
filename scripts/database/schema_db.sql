@@ -38,7 +38,7 @@ CREATE TABLE core.memberships (
     role VARCHAR(20) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT ck_memberships_role CHECK (role IN ('admin', 'member')),
+    CONSTRAINT ck_memberships_role CHECK (role IN ('admin', 'member', 'contributor')),
     CONSTRAINT uq_memberships_user_organization UNIQUE (user_id, organization_id)
 );
 

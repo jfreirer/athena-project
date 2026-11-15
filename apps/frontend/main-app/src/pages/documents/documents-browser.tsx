@@ -286,7 +286,7 @@ export function DocumentsBrowser({
           </EmptyHeader>
         </Empty>
       ) : (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="flex flex-col divide-y rounded-2xl border">
           {subfolders.map((folder) => (
             <li key={folder.id} className="flex items-center gap-3 px-3 py-2">
               <FolderIcon className="size-5 shrink-0 text-muted-foreground" weight="fill" />

@@ -15,20 +15,37 @@ import type { ProjectRole } from '@/services/projects/projects.types'
 
 /** Role hierarchy: higher value = more privileges (`_ROLE_LEVELS` in the API). */
 const ROLE_LEVELS: Record<OrganizationRole, number> = {
+  contributor: 5,
   member: 10,
   admin: 20,
 }
 
 /** Actions inside the active organization and the minimum role they require. */
 const ORGANIZATION_PERMISSIONS = {
-  'organization:read': 'member',
+  /**
+   * What belongs to the organization itself, read-only: its documents, and the search and the
+   * assistant. The "Miembro" role has it too; the search and the assistant only reach, besides
+   * the organization's documents, the projects it belongs to (the API enforces it).
+   */
+  'organization:read': 'contributor',
   'organization:update': 'admin',
   'members:read': 'member',
   'members:manage': 'admin',
   'teams:read': 'member',
   'teams:manage': 'admin',
-  'projects:read': 'member',
-  /** Create and delete projects, and manage every project without a project role. */
+  /** The projects the user belongs to: all the "Miembro" role has, plus its tasks. */
+  'projects:read': 'contributor',
+  /**
+   * See every project of the organization (as a viewer where it has no project role), and
+   * search and ask the assistant over all of them. Project Managers and administrators.
+   */
+  'projects:read-all': 'member',
+  /**
+   * Create projects (and plan them with the assistant). The creator becomes the admin of
+   * the project. The role `member` is shown as "Project Manager".
+   */
+  'projects:create': 'member',
+  /** Delete projects, and manage every project without a project role. */
   'projects:manage': 'admin',
   /** See and control what the organization has indexed (search and assistant). */
   'indexing:manage': 'admin',
@@ -41,6 +58,11 @@ const PLATFORM_PERMISSIONS = [
   'organizations:delete',
   /** General settings of the application (Google API key, automatic indexing). */
   'settings:manage',
+  /**
+   * Create superadmin accounts, and edit or remove them. An organization admin manages
+   * everything else in its organization, but never a superadmin account.
+   */
+  'superadmins:manage',
 ] as const
 
 export type OrganizationPermission = keyof typeof ORGANIZATION_PERMISSIONS
@@ -98,6 +120,8 @@ export function canInProject(
   permission: ProjectPermission,
 ): boolean {
   if (can(subject, 'projects:manage')) return true
+  // A Project Manager sees every project, as a viewer where it has no role in it
+  const role = projectRole ?? (can(subject, 'projects:read-all') ? 'viewer' : null)
   const minimum = PROJECT_PERMISSIONS[permission]
-  return projectRole !== null && PROJECT_ROLE_LEVELS[projectRole] >= PROJECT_ROLE_LEVELS[minimum]
+  return role !== null && PROJECT_ROLE_LEVELS[role] >= PROJECT_ROLE_LEVELS[minimum]
 }

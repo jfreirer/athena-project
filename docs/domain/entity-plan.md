@@ -204,7 +204,7 @@ Persona global (no pertenece a un tenant). `app/modules/users/models.py`
 | `full_name?` | VARCHAR(255) | |
 | `hashed_password` | VARCHAR(255) NOT NULL | |
 | `disabled` | BOOLEAN NOT NULL | Por defecto `false`. Sustituye al borrado |
-| `is_superadmin` | BOOLEAN NOT NULL | Por defecto `false`. Control total sobre todas las organizaciones sin membresía. Solo se concede por CLI (`app.scripts.set_superadmin`, `create_user --superadmin`) |
+| `is_superadmin` | BOOLEAN NOT NULL | Por defecto `false`. Control total sobre todas las organizaciones sin membresía. Se concede por CLI (`app.scripts.set_superadmin`, `create_user --superadmin`) o al crear la cuenta desde la API (`POST /members` con `is_superadmin`, solo un superadmin). La API nunca promueve ni degrada una cuenta existente |
 | `created_at`, `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 - En la práctica un usuario no se puede borrar si aparece como autor (auditoría, comentarios, eventos, imputaciones): todas esas FKs son `RESTRICT`.
@@ -217,11 +217,11 @@ Relación usuario ↔ organización con rol. `app/modules/memberships/models.py`
 | `membership_id` | UUID PK | |
 | `user_id` | UUID NOT NULL | FK → `users`, **CASCADE** |
 | `organization_id` | UUID NOT NULL | FK → `organizations`, RESTRICT |
-| `role` | VARCHAR(20) NOT NULL | `ck_memberships_role`: `admin` \| `member` |
+| `role` | VARCHAR(20) NOT NULL | `ck_memberships_role`: `admin` \| `member` \| `contributor` |
 | `created_at`, `updated_at` | TIMESTAMPTZ NOT NULL | |
 
 - `uq_memberships_user_organization (user_id, organization_id)`: una membresía por usuario y organización. También es el destino de las FKs compuestas de `team_members` y `project_members`.
-- Jerarquía de roles: `member` (10) < `admin` (20).
+- Jerarquía de roles: `contributor` (5) < `member` (10) < `admin` (20). El valor `contributor` se muestra como «Miembro»: solo ve su espacio de trabajo (Inicio y los proyectos en los que participa), donde crea y edita tareas. Lee los documentos de la organización (sin escribirlos) y usa la búsqueda y el asistente sobre ellos y sobre el contenido de sus proyectos, nunca el de proyectos ajenos. No crea proyectos y no lee miembros ni equipos, y su rol en un proyecto se limita a `member` aunque se le diera `admin` (`capped_project_role`), así que no gestiona personas ni flujo de trabajo. El valor `member` se muestra en la interfaz como «Project Manager»: puede crear proyectos (`ProjectCreator`) y es propietario de los que crea, y ve todos los proyectos de la organización, con acceso de visor donde no tiene rol (`ProjectContext.effective_role`); solo edita donde tiene rol. El valor almacenado no cambia.
 - El servicio impide quitar o degradar al último admin de la organización (`_ensure_not_last_admin`).
 - Borrar una membresía elimina en cascada al usuario de los equipos y proyectos de esa organización, y sus tareas quedan sin asignar (vía `project_members`).
 
@@ -289,7 +289,7 @@ Pertenencia simple, sin rol. `app/modules/teams/models.py`
 - `fk_project_members_membership (user_id, organization_id)` → `memberships`, CASCADE.
 - `uq_project_members_project_user (project_id, user_id)`: también es el destino de la FK del asignado en `tasks`.
 - Índice `ix_core_project_members_user_organization (user_id, organization_id)`.
-- Jerarquía: `viewer` (10) < `member` (20) < `admin` (30). Los admins de la organización y los superadmins tienen control total sobre todos los proyectos sin necesitar rol de proyecto.
+- Jerarquía: `viewer` (10) < `member` (20) < `admin` (30). En la interfaz, `admin` se muestra como «Propietario», `member` como «Miembro» y `viewer` como «Lector»; el valor almacenado no cambia. Los admins de la organización y los superadmins tienen control total sobre todos los proyectos sin necesitar rol de proyecto.
 
 ### 8. `core.workflow_statuses`: WorkflowStatus
 Cada proyecto tiene sus propios estados. `app/modules/workflows/models.py`

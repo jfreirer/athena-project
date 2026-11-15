@@ -265,10 +265,10 @@ async def test_activity_of_my_projects_newest_first(
     assert task_comment["comment"]["author"]["email"] == "member@a.example.com"
 
 
-async def test_members_only_see_the_activity_of_their_projects(
+async def test_the_activity_only_covers_the_user_projects_except_for_admins(
     client, world: World, setup: Setup, factory: Factory
 ):
-    # SEC has activity but member_a is not part of it
+    # SEC has activity but neither member_a (Project Manager) nor the "Miembro" are part of it
     headers = auth(world.admin_a, world.org_a)
     for project in (setup.ath, setup.web, setup.sec):
         response = await client.post(
@@ -276,10 +276,15 @@ async def test_members_only_see_the_activity_of_their_projects(
         )
         assert response.status_code == 201
 
-    member = (await get(client, "/activity", world.member_a, world, page_size=100)).json()
-    assert {item["project"]["key"] for item in member["items"]} == {"ATH", "WEB"}
+    miembro = await factory.user("miembro@a.example.com")
+    await factory.membership(miembro, world.org_a, MembershipRole.CONTRIBUTOR)
+    await factory.project_member(setup.ath, miembro, ProjectRole.MEMBER)
+    await factory.project_member(setup.web, miembro, ProjectRole.MEMBER)
+    for user in (miembro, world.member_a):
+        body = (await get(client, "/activity", user, world, page_size=100)).json()
+        assert {item["project"]["key"] for item in body["items"]} == {"ATH", "WEB"}
 
-    # Organization admins see every project of the organization
+    # Only organization admins see every project of the organization
     admin = (await get(client, "/activity", world.admin_a, world, page_size=100)).json()
     assert {item["project"]["key"] for item in admin["items"]} == {"ATH", "WEB", "SEC"}
 

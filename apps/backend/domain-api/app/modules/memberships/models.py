@@ -13,14 +13,21 @@ from app.core.models import OrganizationScopedMixin
 class MembershipRole(StrEnum):
     """Role of a user inside one organization.
 
-    - admin: full control over the organization (settings, members, teams).
-    - member: limited access (read-only on what exists today).
+    - admin: full control over the organization (settings, members, teams, every project).
+    - contributor: shown as "Miembro". The lowest role: the user's own workspace (home and
+      the projects it belongs to) and creating tasks there. It cannot create projects, manage
+      the people or the workflow of a project (its project role is capped at ``member``), or
+      read the organization (members, teams, documents).
+    - member: shown as "Project Manager". Creates projects (and becomes the admin of the
+      ones it creates) and reads the rest of the organization; it does not manage members
+      or teams. It sees every project, as a viewer where it has no role in it. The stored value stays ``member``.
 
     Platform-wide control is not a membership role: see ``User.is_superadmin``.
     """
 
     ADMIN = "admin"
     MEMBER = "member"
+    CONTRIBUTOR = "contributor"
 
     @property
     def level(self) -> int:
@@ -32,6 +39,7 @@ class MembershipRole(StrEnum):
 
 # Role hierarchy: higher value = more privileges
 _ROLE_LEVELS: dict[MembershipRole, int] = {
+    MembershipRole.CONTRIBUTOR: 5,
     MembershipRole.MEMBER: 10,
     MembershipRole.ADMIN: 20,
 }

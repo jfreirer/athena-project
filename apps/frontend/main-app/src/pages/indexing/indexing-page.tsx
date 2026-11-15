@@ -7,6 +7,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
@@ -185,15 +186,10 @@ export function IndexingPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex max-w-2xl flex-col gap-1">
-          <h1 className="text-xl font-semibold">Indexación</h1>
-          <p className="text-sm text-muted-foreground">
-            Contenido de la organización que la búsqueda y el agente pueden usar. Reindexa lo que falte
-            o excluye lo que no quieras que se consulte.
-          </p>
-        </div>
-      </div>
+      <PageHeader
+        title="Indexación"
+        description="Contenido de la organización que la búsqueda y el agente pueden usar. Reindexa lo que falte o excluye lo que no quieras que se consulte."
+      />
 
       {workerSilent && (
         <Alert>

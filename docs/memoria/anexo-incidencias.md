@@ -67,7 +67,7 @@ La mayoría de estos hallazgos no se han corregido en la versión descrita. Se i
 ### I-06 Un miembro de proyecto no puede salir del proyecto
 
 - **Dónde:** miembros del proyecto (PANT-15).
-- **Comportamiento actual:** la columna de acciones solo aparece a los administradores del proyecto. Quitar a un miembro, incluido uno mismo, requiere ser administrador del proyecto. Un miembro que quiera dejar el proyecto debe pedírselo a un administrador.
+- **Comportamiento actual:** la columna de acciones solo aparece a los propietarios del proyecto. Quitar a un miembro, incluido uno mismo, requiere ser propietario del proyecto. Un miembro que quiera dejar el proyecto debe pedírselo a un propietario.
 - **Comportamiento esperable:** es una decisión de diseño. Podría permitirse que un miembro salga por sí mismo, o mantener la restricción y documentarla así.
 - **Impacto:** bajo. Es una limitación de permisos, no un fallo.
 

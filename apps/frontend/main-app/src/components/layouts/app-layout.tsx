@@ -2,6 +2,11 @@ import { useEffect, useState } from "react"
 import { Outlet } from "@tanstack/react-router"
 
 import { AppBreadcrumb } from "@/components/app-breadcrumb"
+import {
+  COMMAND_PALETTE_KEY,
+  CommandPalette,
+  CommandPaletteTrigger,
+} from "@/components/command-palette"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
   ASSISTANT_SHORTCUT_KEY,
@@ -9,6 +14,8 @@ import {
   AssistantTrigger,
 } from "@/components/assistant-sidebar"
 import { UserMenu } from "@/components/user-menu"
+import { useGoToShortcuts } from "@/hooks/use-go-to-shortcuts"
+import { usePermissions } from "@/hooks/use-permissions"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
 import {
   SidebarInset,
@@ -28,23 +35,27 @@ const ASSISTANT_WIDTH = "28rem"
  */
 export function AppLayout() {
   const [assistantOpen, setAssistantOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const canUseAssistant = usePermissions().can("organization:read")
+  useGoToShortcuts()
 
-  // Ctrl+J (Cmd+J on Mac) shows and hides the assistant
+  // Ctrl+J (Cmd+J on Mac) shows and hides the assistant; Ctrl+K (Cmd+K) the command palette
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        event.key.toLowerCase() === ASSISTANT_SHORTCUT_KEY &&
-        (event.metaKey || event.ctrlKey) &&
-        !event.altKey &&
-        !event.shiftKey
-      ) {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey) return
+      const key = event.key.toLowerCase()
+      if (key === ASSISTANT_SHORTCUT_KEY) {
+        if (!canUseAssistant) return
         event.preventDefault()
         setAssistantOpen((open) => !open)
+      } else if (key === COMMAND_PALETTE_KEY) {
+        event.preventDefault()
+        setPaletteOpen((open) => !open)
       }
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [])
+  }, [canUseAssistant])
 
   return (
     <SidebarProvider
@@ -57,23 +68,31 @@ export function AppLayout() {
       <SidebarProvider className="min-w-0 flex-1">
         <AppSidebar />
         <SidebarInset>
-          <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
-            <div className="flex items-center gap-2 px-4">
+          <header className="@container/header flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+            <div className="flex min-w-0 items-center gap-2 px-4">
               <AppBreadcrumb />
             </div>
             <div className="flex items-center gap-1.5 px-4">
+              <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
               <OrganizationSwitcher />
               <UserMenu />
-              <AssistantTrigger
-                open={assistantOpen}
-                onToggle={() => setAssistantOpen((open) => !open)}
-              />
+              {canUseAssistant && (
+                <AssistantTrigger
+                  open={assistantOpen}
+                  onToggle={() => setAssistantOpen((open) => !open)}
+                />
+              )}
             </div>
           </header>
           <Outlet />
         </SidebarInset>
       </SidebarProvider>
-      <AssistantSidebar />
+      {canUseAssistant && <AssistantSidebar />}
+      <CommandPalette
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+        onOpenAssistant={canUseAssistant ? () => setAssistantOpen(true) : undefined}
+      />
     </SidebarProvider>
   )
 }

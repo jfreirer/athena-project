@@ -48,7 +48,7 @@ Athena es una aplicación web de **gestión de proyectos para varias organizacio
 
 | Área | Funciones | Servicio |
 |---|---|---|
-| Organizaciones y usuarios | Inicio de sesión, perfil, organizaciones (un usuario puede pertenecer a varias), miembros y roles (`admin` / `member`), superadministrador de la plataforma | domain-api |
+| Organizaciones y usuarios | Inicio de sesión, perfil, organizaciones (un usuario puede pertenecer a varias), miembros y roles (`admin` / `member` / `contributor`, mostrados como «Administrador», «Project Manager» y «Miembro»), superadministrador de la plataforma | domain-api |
 | Equipos | Equipos dentro de la organización y sus miembros | domain-api |
 | Proyectos | Proyectos con clave (`ATH`), miembros con rol (`admin` / `member` / `viewer`), workflow de estados y transiciones configurable | domain-api |
 | Trabajo | Épicas, tareas, bugs (con severidad y resolución) y subtareas numeradas por proyecto (`ATH-12`); tablero y backlog; estimaciones | domain-api |
@@ -486,7 +486,7 @@ RETURNING ingestion_job_id
 | Asistente conversacional | `/assistant/query` | miembro de la organización | síncrono | Sí | Ninguna (no guarda conversaciones) |
 | Sugerencia de estimación | `POST /projects/{id}/estimate-suggestions` | `ProjectContributor` | síncrono | No | — |
 | Propuesta de resolución de bug | `/projects/{id}/tasks/{n}/resolution-suggestions` | `ProjectContributor` (pedir), `ProjectViewer` (ver, valorar) | cola + sondeo | Sí | `bug_resolution_suggestions`, `bug_resolution_feedback` |
-| Planificación de proyecto | `/project-plan-drafts` | admin de la organización (solo su autor) | cola + sondeo | Sí (estructura); las horas, sin LLM | `project_plan_drafts`; el proyecto se crea en domain-api |
+| Planificación de proyecto | `/project-plan-drafts` | miembro de la organización, «Project Manager» o admin (solo su autor) | cola + sondeo | Sí (estructura); las horas, sin LLM | `project_plan_drafts`; el proyecto se crea en domain-api |
 
 Todas se basan en el mismo **índice semántico** y comparten la misma idea: **recuperar casos parecidos de la propia organización y razonar sobre ellos** (*retrieval-augmented generation*), en lugar de pedir al modelo que responda solo con su conocimiento general.
 
@@ -595,13 +595,13 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 | DELETE | `/organizations/{id}` | superadmin | Borrar organización vacía |
 | GET | `/organizations/current` | org | Organización activa |
 | PATCH | `/organizations/current` | org admin | Editar organización |
-| GET | `/members`, `/members/stats`, `/members/{user_id}` | org | Miembros, estadísticas y detalle |
-| POST, PATCH, DELETE | `/members`, `/members/{user_id}` | org admin | Añadir, cambiar rol, quitar |
-| GET | `/teams`, `/teams/stats`, `/teams/{id}`, `/teams/{id}/members` | org | Equipos y sus miembros |
+| GET | `/members`, `/members/stats`, `/members/{user_id}` | org (`member` o admin) | Miembros, estadísticas y detalle |
+| POST, PATCH, DELETE | `/members`, `/members/{user_id}` | org admin | Añadir, editar nombre y rol, quitar. Crear (`is_superadmin`), editar o quitar una cuenta superadmin exige ser superadmin (403 si no) |
+| GET | `/teams`, `/teams/stats`, `/teams/{id}`, `/teams/{id}/members` | org (`member` o admin) | Equipos y sus miembros |
 | POST, PATCH, DELETE | `/teams`, `/teams/{id}`, `/teams/{id}/members[/{user_id}]` | org admin | Gestión de equipos |
 | GET | `/projects` | org | Proyectos visibles (paginado, búsqueda, orden) |
-| POST | `/projects` | org admin | Crear proyecto (con workflow por defecto) |
-| POST | `/projects/from-plan` | org admin | Crear proyecto con épicas y tareas de un plan |
+| POST | `/projects` | org (`member` o admin) | Crear proyecto (con workflow por defecto); el creador queda como `admin` del proyecto («Propietario» en la interfaz) |
+| POST | `/projects/from-plan` | org (`member` o admin) | Crear proyecto con épicas y tareas de un plan |
 | GET | `/projects/{id}` | proyecto ≥ viewer | Detalle |
 | PATCH | `/projects/{id}` | proyecto ≥ admin | Editar |
 | DELETE | `/projects/{id}` | org admin | Borrar |
@@ -634,8 +634,8 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 | POST | `/projects/{id}/tasks/{n}/resolution-suggestions` | proyecto ≥ member | Pedir propuesta → 202 (200 en caché; 409, 429) |
 | GET | `/projects/{id}/tasks/{n}/resolution-suggestions[/{sid}]` | proyecto ≥ viewer | Historial y detalle (sondeo) |
 | PUT | `/projects/{id}/tasks/{n}/resolution-suggestions/{sid}/feedback` | proyecto ≥ viewer | Valorar |
-| POST, GET | `/project-plan-drafts`, `/project-plan-drafts/{id}` | org admin (autor) | Pedir borrador → 202; borradores abiertos; detalle (sondeo) |
-| POST | `/project-plan-drafts/{id}/discard`, `/project-plan-drafts/{id}/applied` | org admin (autor) | Descartar; marcar como aplicado |
+| POST, GET | `/project-plan-drafts`, `/project-plan-drafts/{id}` | org (autor) | Pedir borrador → 202; borradores abiertos; detalle (sondeo) |
+| POST | `/project-plan-drafts/{id}/discard`, `/project-plan-drafts/{id}/applied` | org (autor) | Descartar; marcar como aplicado |
 | GET, PUT | `/settings` | superadmin | Configuración general: API key de Google (cifrada, nunca devuelta) e indexación automática |
 | POST | `/assistant/query` | org | Enviar una pregunta (con el historial previo) y recibir la respuesta con fuentes; no se guarda nada |
 | GET | `/indexing/overview`, `/indexing/items` | admin de org | Cobertura del índice por tipo de contenido y listado paginado de elementos con su estado |

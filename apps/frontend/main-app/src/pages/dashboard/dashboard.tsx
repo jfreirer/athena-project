@@ -1,5 +1,6 @@
 import { KanbanIcon } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import {
   Empty,
   EmptyDescription,
@@ -35,15 +36,15 @@ export default function Dashboard() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">
-          Hola de nuevo, {name}
-        </h1>
-        <p className="text-sm text-muted-foreground first-letter:uppercase">
-          {dateFormatter.format(now)}
-          {organization && ` · ${organization.name}`}
-        </p>
-      </div>
+      <PageHeader
+        title={`Hola de nuevo, ${name}`}
+        description={
+          <span className="first-letter:uppercase">
+            {dateFormatter.format(now)}
+            {organization && ` · ${organization.name}`}
+          </span>
+        }
+      />
 
       {!activeOrganizationId ? (
         <Empty className="border">

@@ -16,11 +16,16 @@ const suggestionsKey = (organizationId: string | null, projectId: string, number
  * Proposals asked for a bug, newest first. While the newest one is being generated
  * (by the worker of rag-api) the list is polled every 2 seconds.
  */
-export function useResolutionSuggestions(projectId: string, number: number) {
+export function useResolutionSuggestions(
+  projectId: string,
+  number: number,
+  options?: { enabled?: boolean },
+) {
   const organizationId = useActiveOrganizationId()
   return useQuery({
     queryKey: suggestionsKey(organizationId, projectId, number),
     queryFn: () => bugResolutionService.list(projectId, number),
+    enabled: !!organizationId && (options?.enabled ?? true),
     refetchInterval: (query) => {
       const latest = query.state.data?.[0]
       return latest && isInProgress(latest) ? 2000 : false

@@ -5,7 +5,7 @@ fails, nothing is created."""
 from fastapi import APIRouter, HTTPException, status
 
 from app.core.dependencies import DBSession
-from app.modules.memberships.dependencies import AdminTenant
+from app.modules.memberships.dependencies import ProjectCreator
 from app.modules.projects.exceptions import (
     ProjectKeyAlreadyExists,
     ProjectNameAlreadyExists,
@@ -23,7 +23,7 @@ router = APIRouter(prefix="/projects", tags=["Projects"])
 
 
 @router.post("/from-plan", response_model=MyProjectRead, status_code=status.HTTP_201_CREATED)
-async def create_project_from_plan(data: ProjectFromPlan, tenant: AdminTenant, db: DBSession):
+async def create_project_from_plan(data: ProjectFromPlan, tenant: ProjectCreator, db: DBSession):
     """Creates the project (like ``POST /projects``) and its epics and tasks, numbered
     in the order received, in the initial status and with medium priority. 409 if
     the key or the name already exist."""

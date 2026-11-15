@@ -41,7 +41,7 @@ function useInvalidateTime(projectId: string) {
 }
 
 const ERRORS = {
-  403: 'Solo su autor o un administrador del proyecto puede cambiar este registro.',
+  403: 'Solo su autor o un propietario del proyecto puede cambiar este registro.',
   404: 'El registro o la tarea ya no existen. Recarga la página.',
 }
 

@@ -1,5 +1,6 @@
 import datetime
 import uuid
+from typing import Any
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,6 +18,7 @@ from .exceptions import (
     LastAdmin,
     MembershipNotFound,
     OrganizationNotFound,
+    SuperadminRequired,
     UserNotFound,
 )
 from .models import Membership, MembershipRole
@@ -47,6 +49,7 @@ def _member_read(user: User, membership: Membership) -> OrganizationMemberRead:
         email=user.email,
         full_name=user.full_name,
         disabled=user.disabled,
+        is_superadmin=user.is_superadmin,
         role=membership.role,
         joined_at=membership.created_at,
     )
@@ -197,15 +200,22 @@ class MembershipService:
         )
 
     async def add_member_by_email(
-        self, organization_id: uuid.UUID, data: MemberAdd
+        self, organization_id: uuid.UUID, data: MemberAdd, *, actor_is_superadmin: bool = False
     ) -> OrganizationMemberRead:
-        """Adds an existing user, or creates it (requires ``password``) and adds it."""
+        """Adds an existing user, or creates it (requires ``password``) and adds it.
+
+        Only a superadmin may ask for a superadmin account (``SuperadminRequired``
+        otherwise, even if the user already exists); for an existing user the flag is
+        ignored, as are the name and the password."""
+        if data.is_superadmin and not actor_is_superadmin:
+            raise SuperadminRequired()
         user = await self.users.get_by_email(data.email)
         if user is None:
             if data.password is None:
                 raise UserNotFound(data.email)
             user = await self.users.create_user(
-                UserCreate(email=data.email, password=data.password, full_name=data.full_name)
+                UserCreate(email=data.email, password=data.password, full_name=data.full_name),
+                is_superadmin=data.is_superadmin,
             )
 
         membership = await self.add_member(user.user_id, organization_id, data.role)
@@ -229,6 +239,39 @@ class MembershipService:
             await self.db.refresh(membership)
         return _member_read(user, membership)
 
+    async def update_member(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        changes: dict[str, Any],
+        *,
+        allow_without_admin: bool = False,
+        actor_is_superadmin: bool = False,
+    ) -> OrganizationMemberRead:
+        """Changes the role and/or the display name of a member, all or nothing.
+
+        A superadmin account can only be edited by a superadmin (``SuperadminRequired``).
+
+        ``changes`` holds only the fields to change (``role``, ``full_name``). The role
+        rule (an organization keeps an admin) is checked before anything is written, so a
+        refused role leaves the name untouched. The email is not editable here."""
+        user, membership = await self.get_member(organization_id, user_id)
+        if user.is_superadmin and not actor_is_superadmin:
+            raise SuperadminRequired()
+
+        role = changes.get("role")
+        if role is not None and role != MembershipRole.ADMIN and not allow_without_admin:
+            await self._ensure_not_last_admin(organization_id, user_id)
+
+        if role is not None and membership.role != role:
+            membership.role = role
+        if "full_name" in changes and user.full_name != changes["full_name"]:
+            user.full_name = changes["full_name"]
+        await self.db.flush()
+        await self.db.refresh(membership)
+        await self.db.refresh(user)  # load updated_at
+        return _member_read(user, membership)
+
     async def remove_member(
         self,
         organization_id: uuid.UUID,
@@ -236,8 +279,12 @@ class MembershipService:
         *,
         actor_id: uuid.UUID,
         allow_without_admin: bool = False,
+        actor_is_superadmin: bool = False,
     ) -> None:
-        _, membership = await self.get_member(organization_id, user_id)
+        """Removes a member. A superadmin account can only be removed by a superadmin."""
+        user, membership = await self.get_member(organization_id, user_id)
+        if user.is_superadmin and not actor_is_superadmin:
+            raise SuperadminRequired()
         if not allow_without_admin:
             await self._ensure_not_last_admin(organization_id, user_id)
         # The database unassigns its tasks in every project; that goes to their history

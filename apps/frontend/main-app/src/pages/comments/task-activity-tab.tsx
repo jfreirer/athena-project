@@ -69,7 +69,7 @@ export function TaskActivityTab({
 
       {activity.isPending ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-16 rounded-lg" />
+          <Skeleton className="h-16 rounded-2xl" />
           <Skeleton className="h-6 w-2/3" />
         </div>
       ) : activity.isError ? (

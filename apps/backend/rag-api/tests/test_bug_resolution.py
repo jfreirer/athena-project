@@ -82,7 +82,7 @@ async def world(db) -> World:
         for name in ("contributor", "viewer", "member")
     }
     for user in users.values():
-        await add_membership(db, user, organization_id, "member")
+        await add_membership(db, user, organization_id, "contributor")
     await add_project_member(db, project_id, users["contributor"], organization_id, "member")
     await add_project_member(db, project_id, users["viewer"], organization_id, "viewer")
 

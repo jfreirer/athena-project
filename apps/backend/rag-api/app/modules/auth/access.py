@@ -2,8 +2,9 @@
 to one of its projects: documents, folders and, later, search results.
 
 Same rules as the rest of the application:
-- read: organization content, any member; project content, any role in the
-  project (or organization admin).
+- read: organization content, any member (the "Miembro" role included); project content,
+  any role in the project, or being an organization admin or Project Manager (who see
+  every project).
 - write: organization content, organization admins; project content, project
   members and admins (or organization admin).
 
@@ -17,7 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from .dependencies import TenantContext
 from .repository import AccessRepository
-from .roles import MembershipRole, ProjectRole
+from .roles import MembershipRole, ProjectRole, capped_project_role
 
 
 class ContentAccess:
@@ -40,8 +41,11 @@ class ContentAccess:
 
     async def project_role(self, project_id: uuid.UUID) -> ProjectRole | None:
         if project_id not in self._roles:
-            self._roles[project_id] = await self.repository.get_project_role(
-                project_id, self.tenant.user.user_id, self.tenant.organization_id
+            self._roles[project_id] = capped_project_role(
+                self.tenant.role,
+                await self.repository.get_project_role(
+                    project_id, self.tenant.user.user_id, self.tenant.organization_id
+                ),
             )
         return self._roles[project_id]
 
@@ -51,7 +55,10 @@ class ContentAccess:
             return True
         if not await self.project_exists(project_id):
             return False
-        return self.is_organization_admin or await self.project_role(project_id) is not None
+        return (
+            self.tenant.has_role(MembershipRole.MEMBER)
+            or await self.project_role(project_id) is not None
+        )
 
     async def can_write(self, project_id: uuid.UUID | None) -> bool:
         if project_id is not None and not await self.project_exists(project_id):

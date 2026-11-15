@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import {
   DotsThreeIcon,
+  PencilSimpleIcon,
   ShieldIcon,
   ShieldSlashIcon,
   UserIcon,
@@ -32,6 +33,8 @@ import { toast } from "@/components/ui/toast"
 import { useChangeMemberRole } from "@/hooks/queries/members/use-change-member-role"
 import { useRemoveMember } from "@/hooks/queries/members/use-remove-member"
 import type { Member } from "@/services/members/members.types"
+import { ORGANIZATION_ROLE_NOUNS } from "@/services/organizations/organizations.mappers"
+import { MemberEditSheet } from "./member-edit-sheet"
 
 interface MemberActionsProps {
   member: Member
@@ -56,6 +59,7 @@ export function MemberActions({
   const changeRole = useChangeMemberRole()
   const removeMember = useRemoveMember()
   const [confirmRemoval, setConfirmRemoval] = useState(false)
+  const [editing, setEditing] = useState(false)
 
   const name = member.fullName?.trim() || member.email
   const nextRole = member.role === "admin" ? "member" : "admin"
@@ -68,10 +72,7 @@ export function MemberActions({
           toast.add({
             type: "success",
             title: "Rol actualizado",
-            description:
-              nextRole === "admin"
-                ? `${name} ahora es administrador.`
-                : `${name} ahora es miembro.`,
+            description: `${name} ahora es ${ORGANIZATION_ROLE_NOUNS[nextRole]}.`,
           }),
       },
     )
@@ -122,9 +123,13 @@ export function MemberActions({
             </>
           )}
           <DropdownMenuGroup>
+            <DropdownMenuItem onClick={() => setEditing(true)}>
+              <PencilSimpleIcon />
+              Editar usuario
+            </DropdownMenuItem>
             <DropdownMenuItem onClick={onChangeRole}>
               {nextRole === "admin" ? <ShieldIcon /> : <ShieldSlashIcon />}
-              {nextRole === "admin" ? "Hacer administrador" : "Quitar permisos de administrador"}
+              {nextRole === "admin" ? "Hacer administrador" : "Hacer Project Manager"}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -136,6 +141,13 @@ export function MemberActions({
           </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      <MemberEditSheet
+        open={editing}
+        onOpenChange={setEditing}
+        member={member}
+        organizationName={organizationName}
+      />
 
       <AlertDialog open={confirmRemoval} onOpenChange={setConfirmRemoval}>
         <AlertDialogContent>

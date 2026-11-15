@@ -17,9 +17,12 @@ import {
   FormSheetTrigger,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { usePermissions } from "@/hooks/use-permissions"
+import { Switch } from "@/components/ui/switch"
 import { Button } from "@/components/ui/button"
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldGroup,
@@ -42,6 +45,7 @@ import { isUnknownUserError } from "@/services/members/members.service"
 import {
   ORGANIZATION_ROLE_DESCRIPTIONS,
   ORGANIZATION_ROLE_LABELS,
+  ORGANIZATION_ROLE_NOUNS,
 } from "@/services/organizations/organizations.mappers"
 import type { OrganizationRole } from "@/services/organizations/organizations.types"
 
@@ -57,11 +61,13 @@ const addMemberSchema = z
       .trim()
       .min(1, "Introduce el correo electrónico")
       .pipe(z.email("Introduce un correo electrónico válido")),
-    role: z.enum(["admin", "member"]),
+    role: z.enum(["admin", "member", "contributor"]),
     /** Set once the API says no account has this email. */
     createAccount: z.boolean(),
     fullName: z.string().trim().max(255, "Máximo 255 caracteres"),
     password: z.string(),
+    /** Platform role for the new account (superadmins only). */
+    isSuperadmin: z.boolean(),
   })
   .superRefine((values, context) => {
     if (!values.createAccount) return
@@ -82,12 +88,15 @@ const DEFAULT_VALUES: AddMemberFormValues = {
   createAccount: false,
   fullName: "",
   password: "",
+  isSuperadmin: false,
 }
 
 /** Adds a user to the active organization, creating the account if it doesn't exist. */
 export function AddMemberSheet() {
   const [open, setOpen] = useState(false)
   const addMember = useAddMember()
+  const { can } = usePermissions()
+  const canCreateSuperadmin = can("superadmins:manage")
 
   const form = useForm<AddMemberFormValues>({
     resolver: zodResolver(addMemberSchema),
@@ -111,13 +120,15 @@ export function AddMemberSheet() {
         role: values.role,
         fullName: values.createAccount ? values.fullName : null,
         password: values.createAccount ? values.password : null,
+        // Only a superadmin can ask for it, and only a new account takes it
+        isSuperadmin: canCreateSuperadmin && values.createAccount && values.isSuperadmin,
       },
       {
         onSuccess: (member) => {
           toast.add({
             type: "success",
             title: values.createAccount ? "Cuenta creada y añadida" : "Usuario añadido",
-            description: `${member.email} ya es ${ORGANIZATION_ROLE_LABELS[member.role].toLowerCase()} de la organización.`,
+            description: `${member.email} ya es ${ORGANIZATION_ROLE_NOUNS[member.role]} de la organización.`,
           })
           onOpenChange(false)
         },
@@ -236,6 +247,28 @@ export function AddMemberSheet() {
                       </Field>
                     )}
                   />
+                  {canCreateSuperadmin && (
+                    <Controller
+                      name="isSuperadmin"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Field orientation="horizontal">
+                          <FieldContent>
+                            <FieldLabel htmlFor="member-superadmin">Superadministrador</FieldLabel>
+                            <FieldDescription>
+                              Control total sobre todas las organizaciones de la plataforma. Solo otro
+                              superadministrador puede editarlo después.
+                            </FieldDescription>
+                          </FieldContent>
+                          <Switch
+                            id="member-superadmin"
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </Field>
+                      )}
+                    />
+                  )}
                   <Controller
                     name="password"
                     control={form.control}

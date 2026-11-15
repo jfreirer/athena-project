@@ -1,7 +1,8 @@
 """Drafts of the planning of a new project (docs/rag/project-planning-plan.md).
 
-Only organization admins (the ones who can create projects), and each one only
-sees their own drafts. The worker generates them: poll the draft until ``ready`` or
+Whoever can create projects (organization admins and Project Managers, the ``member``
+role), and each one only sees their own drafts. The similar projects the proposal is based
+on are only the ones the user can see. The worker generates them: poll the draft until ``ready`` or
 ``failed``. Applying the planning is done in domain-api (POST /projects/from-plan);
 then mark the draft as applied here.
 """
@@ -11,7 +12,7 @@ import uuid
 from fastapi import APIRouter, HTTPException, status
 
 from app.core.dependencies import DBSession
-from app.modules.auth.dependencies import AccessibleProjectIds, AdminTenant
+from app.modules.auth.dependencies import AccessibleProjectIds, ProjectCreator
 
 from .schemas import DraftApplied, DraftCreate, DraftRead
 from .service import (
@@ -35,7 +36,7 @@ def not_found() -> HTTPException:
 
 @router.post("", response_model=DraftRead, status_code=status.HTTP_202_ACCEPTED)
 async def create_draft(
-    data: DraftCreate, tenant: AdminTenant, db: DBSession, visible_project_ids: AccessibleProjectIds
+    data: DraftCreate, tenant: ProjectCreator, db: DBSession, visible_project_ids: AccessibleProjectIds
 ):
     """Queues a planning proposal for a new project from its description. The key
     and the name are not checked here (domain-api does when creating the project)."""
@@ -51,14 +52,14 @@ async def create_draft(
 
 
 @router.get("", response_model=list[DraftRead])
-async def list_open_drafts(tenant: AdminTenant, db: DBSession):
+async def list_open_drafts(tenant: ProjectCreator, db: DBSession):
     """The user's drafts still open (being generated, ready to review or failed),
     newest first: to resume a proposal after leaving its page."""
     return await service_of(tenant, db).list_open()
 
 
 @router.get("/{draft_id}", response_model=DraftRead)
-async def get_draft(draft_id: uuid.UUID, tenant: AdminTenant, db: DBSession):
+async def get_draft(draft_id: uuid.UUID, tenant: ProjectCreator, db: DBSession):
     try:
         return await service_of(tenant, db).get(draft_id)
     except DraftNotFound:
@@ -66,7 +67,7 @@ async def get_draft(draft_id: uuid.UUID, tenant: AdminTenant, db: DBSession):
 
 
 @router.post("/{draft_id}/discard", response_model=DraftRead)
-async def discard_draft(draft_id: uuid.UUID, tenant: AdminTenant, db: DBSession):
+async def discard_draft(draft_id: uuid.UUID, tenant: ProjectCreator, db: DBSession):
     try:
         draft = await service_of(tenant, db).discard(draft_id)
     except DraftNotFound:
@@ -78,7 +79,7 @@ async def discard_draft(draft_id: uuid.UUID, tenant: AdminTenant, db: DBSession)
 
 
 @router.post("/{draft_id}/applied", response_model=DraftRead)
-async def mark_applied(draft_id: uuid.UUID, data: DraftApplied, tenant: AdminTenant, db: DBSession):
+async def mark_applied(draft_id: uuid.UUID, data: DraftApplied, tenant: ProjectCreator, db: DBSession):
     """Records that the project was created from this draft (and what was created)."""
     try:
         draft = await service_of(tenant, db).applied(draft_id, data)

@@ -8,20 +8,26 @@ from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.users.exceptions import EmailAlreadyRegistered
 
-from .dependencies import AdminTenant, CurrentTenant
-from .exceptions import AlreadyMember, LastAdmin, MembershipNotFound, UserNotFound
+from .dependencies import AdminTenant, OrganizationReader
+from .exceptions import (
+    AlreadyMember,
+    LastAdmin,
+    MembershipNotFound,
+    SuperadminRequired,
+    UserNotFound,
+)
 from .schemas import (
     MemberAdd,
-    MemberRoleUpdate,
     MemberSort,
     MemberStats,
+    MemberUpdate,
     OrganizationMemberDetail,
     OrganizationMemberRead,
 )
 from .service import MembershipService
 
 # Members of the active organization (X-Organization-Id).
-# Reading: any member. Writing: admin (or superadmin).
+# Reading: member (Project Manager) or admin, not the contributor ("Miembro"). Writing: admin.
 router = APIRouter(
     prefix="/members",
     tags=["Members"],
@@ -42,6 +48,13 @@ def _last_admin() -> HTTPException:
     )
 
 
+def _superadmin_required() -> HTTPException:
+    return HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Only a superadmin can create, edit or remove a superadmin",
+    )
+
+
 def _already_member() -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_409_CONFLICT,
@@ -51,7 +64,7 @@ def _already_member() -> HTTPException:
 
 @router.get("", response_model=Page[OrganizationMemberRead])
 async def list_members(
-    tenant: CurrentTenant,
+    tenant: OrganizationReader,
     pagination: Pagination,
     db: DBSession,
     sorting: Annotated[Sorting[MemberSort], Depends(sorting_params(MemberSort, MemberSort.NAME))],
@@ -70,14 +83,14 @@ async def list_members(
 
 
 @router.get("/stats", response_model=MemberStats)
-async def get_member_stats(tenant: CurrentTenant, db: DBSession):
+async def get_member_stats(tenant: OrganizationReader, db: DBSession):
     """KPIs over every member of the active organization (counts by role, status...)."""
     return await MembershipService(db).member_stats(tenant.organization_id)
 
 
 # Declared after /stats: "stats" is not a UUID, but keep static paths first anyway
 @router.get("/{user_id}", response_model=OrganizationMemberDetail)
-async def get_member(user_id: uuid.UUID, tenant: CurrentTenant, db: DBSession):
+async def get_member(user_id: uuid.UUID, tenant: OrganizationReader, db: DBSession):
     """A member of the active organization and the teams it belongs to.
 
     404 if the user is not a member of the active organization (same answer whether
@@ -91,9 +104,14 @@ async def get_member(user_id: uuid.UUID, tenant: CurrentTenant, db: DBSession):
 @router.post("", response_model=OrganizationMemberRead, status_code=status.HTTP_201_CREATED)
 async def add_member(data: MemberAdd, tenant: AdminTenant, db: DBSession):
     """Adds a user by email. If no user has that email, ``password`` is required
-    and the user is created (user + membership in one transaction)."""
+    and the user is created (user + membership in one transaction). ``is_superadmin``
+    creates a superadmin account and is only allowed to a superadmin."""
     try:
-        member = await MembershipService(db).add_member_by_email(tenant.organization_id, data)
+        member = await MembershipService(db).add_member_by_email(
+            tenant.organization_id, data, actor_is_superadmin=tenant.is_superadmin
+        )
+    except SuperadminRequired:
+        raise _superadmin_required()
     except UserNotFound:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
@@ -112,17 +130,24 @@ async def add_member(data: MemberAdd, tenant: AdminTenant, db: DBSession):
 
 
 @router.patch("/{user_id}", response_model=OrganizationMemberRead)
-async def change_member_role(
-    user_id: uuid.UUID, data: MemberRoleUpdate, tenant: AdminTenant, db: DBSession
-):
-    """Changes the member's role. Demoting the last admin is only allowed to a superadmin."""
+async def update_member(user_id: uuid.UUID, data: MemberUpdate, tenant: AdminTenant, db: DBSession):
+    """Changes the role and/or the display name of a member, all or nothing.
+
+    An admin edits the members of its own organization; a superadmin those of any
+    organization (the one in ``X-Organization-Id``). A superadmin account can only be edited
+    by a superadmin. The name is the one of the user's
+    account, so it also changes in their other organizations; the email and the
+    password are not touched. Demoting the last admin is only allowed to a superadmin."""
     try:
-        member = await MembershipService(db).change_role(
+        member = await MembershipService(db).update_member(
             tenant.organization_id,
             user_id,
-            data.role,
+            data.model_dump(exclude_unset=True),
             allow_without_admin=tenant.is_superadmin,
+            actor_is_superadmin=tenant.is_superadmin,
         )
+    except SuperadminRequired:
+        raise _superadmin_required()
     except MembershipNotFound:
         raise _member_not_found()
     except LastAdmin:
@@ -134,14 +159,18 @@ async def change_member_role(
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def remove_member(user_id: uuid.UUID, tenant: AdminTenant, db: DBSession) -> None:
     """Removes the user from the organization (and from its teams). The user account
-    is kept. Removing the last admin is only allowed to a superadmin."""
+    is kept. Removing the last admin, or a superadmin account, is only allowed to a
+    superadmin."""
     try:
         await MembershipService(db).remove_member(
             tenant.organization_id,
             user_id,
             actor_id=tenant.user.user_id,
             allow_without_admin=tenant.is_superadmin,
+            actor_is_superadmin=tenant.is_superadmin,
         )
+    except SuperadminRequired:
+        raise _superadmin_required()
     except MembershipNotFound:
         raise _member_not_found()
     except LastAdmin:

@@ -148,7 +148,7 @@ export function AssistantTrigger({ open, onToggle }: { open: boolean; onToggle: 
             aria-expanded={open}
             aria-keyshortcuts={isMac() ? "Meta+J" : "Control+J"}
             aria-label={`${label} (${shortcut})`}
-            className="relative ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-amber-400 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="relative ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ai outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         }
       >
@@ -162,7 +162,7 @@ export function AssistantTrigger({ open, onToggle }: { open: boolean; onToggle: 
         {open && (
           <span
             aria-hidden
-            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-amber-400 bg-background text-foreground"
+            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-ai bg-background text-foreground"
           >
             <CaretRightIcon weight="bold" className="size-2.5" />
           </span>
@@ -435,7 +435,7 @@ export function AssistantSidebar() {
               {error}
             </p>
           )}
-          <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-amber-400 has-[[data-slot=input-group-control]:focus-visible]:ring-amber-400/30">
+          <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-ai has-[[data-slot=input-group-control]:focus-visible]:ring-ai/30">
             <InputGroupTextarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
@@ -479,7 +479,7 @@ export function AssistantSidebar() {
                   type="submit"
                   variant="default"
                   size="icon-sm"
-                  className="rounded-full bg-amber-400 text-amber-950 hover:bg-amber-400/90"
+                  className="rounded-full bg-ai text-ai-foreground hover:bg-ai/90"
                   aria-label="Enviar"
                   disabled={pending || !draft.trim()}
                 >

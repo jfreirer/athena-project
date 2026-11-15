@@ -73,9 +73,10 @@ Las pantallas incluidas reflejan el estado real: búsqueda semántica y asistent
 | Actor | Descripción |
 |---|---|
 | Superadministrador | Administra la plataforma: crea y elimina organizaciones. Puede hacer todo en cualquier organización. |
-| Administrador de organización | Gestiona los miembros, los equipos y los proyectos de su organización. Tiene rol de administrador en todos los proyectos de la organización. |
-| Miembro de organización | Consulta la organización, sus usuarios y equipos, y su documentación. Sin rol en un proyecto, el proyecto no le aparece. |
-| Administrador de proyecto | Gestiona los miembros y el flujo de trabajo del proyecto, y puede hacer lo que hace un miembro. |
+| Administrador de organización | Gestiona los miembros, los equipos y los proyectos de su organización. Tiene rol de propietario en todos los proyectos de la organización. |
+| Miembro | Rol `contributor` de la organización, el más bajo. Ve su espacio de trabajo (Inicio y sus proyectos) y crea tareas en ellos. Lee la documentación de la organización y usa la búsqueda y el asistente sobre ella y sobre sus proyectos. No crea proyectos, no gestiona personas ni flujos de trabajo y no ve usuarios ni equipos. |
+| Project Manager | Rol `member` de la organización. Crea proyectos, y es propietario de los que crea. Consulta la organización, sus usuarios y equipos, y su documentación. Ve todos los proyectos de la organización (en modo lectura donde no tiene rol, igual que un visor) y la búsqueda y el asistente trabajan sobre todos ellos; solo edita y gestiona aquellos en los que tiene rol. |
+| Propietario del proyecto | Gestiona los miembros y el flujo de trabajo del proyecto, y puede hacer lo que hace un miembro. |
 | Miembro de proyecto | Crea y mueve tareas, comenta, registra horas y gestiona documentos del proyecto. |
 | Visor de proyecto | Consulta el proyecto sin modificarlo. |
 

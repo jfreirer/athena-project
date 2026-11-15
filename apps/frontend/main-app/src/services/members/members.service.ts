@@ -5,6 +5,7 @@ import type { OrganizationRole } from '@/services/organizations/organizations.ty
 import type {
   AddMemberInput,
   Member,
+  MemberChanges,
   MemberDetail,
   MemberDetailDto,
   MemberDto,
@@ -18,6 +19,7 @@ function toMember(dto: MemberDto): Member {
     email: dto.email,
     fullName: dto.full_name,
     disabled: dto.disabled,
+    isSuperadmin: dto.is_superadmin,
     role: dto.role,
     joinedAt: dto.joined_at,
   }
@@ -70,18 +72,32 @@ export const membersService = {
     }
   },
 
-  addMember: async ({ email, role, fullName, password }: AddMemberInput) =>
+  addMember: async ({ email, role, fullName, password, isSuperadmin }: AddMemberInput) =>
     toMember(
       await domainApiClient.post<MemberDto>('/members', {
         email,
         role,
         full_name: fullName || null,
         password: password || null,
+        is_superadmin: isSuperadmin ?? false,
       }),
     ),
 
   changeRole: async (userId: string, role: OrganizationRole) =>
     toMember(await domainApiClient.patch<MemberDto>(`/members/${userId}`, { role })),
+
+  /**
+   * Changes the role and/or the display name of a member, all or nothing (only what is
+   * sent changes; a blank name clears it). The name is the one of the user's account, so it
+   * also changes in their other organizations; the email is not editable.
+   */
+  updateMember: async (userId: string, changes: MemberChanges) =>
+    toMember(
+      await domainApiClient.patch<MemberDto>(`/members/${userId}`, {
+        role: changes.role,
+        full_name: changes.fullName,
+      }),
+    ),
 
   /** Removes the user from the organization and its teams. The account is kept. */
   removeMember: (userId: string) => domainApiClient.delete<void>(`/members/${userId}`),

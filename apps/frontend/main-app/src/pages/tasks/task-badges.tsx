@@ -33,10 +33,10 @@ import type {
 import type { StatusCategory } from "@/services/workflows/workflows.types"
 
 const TYPE_ICONS: Record<TaskType, { icon: Icon; className: string }> = {
-  epic: { icon: LightningIcon, className: "text-violet-600 dark:text-violet-400" },
-  task: { icon: CheckSquareIcon, className: "text-sky-600 dark:text-sky-400" },
-  bug: { icon: BugIcon, className: "text-red-600 dark:text-red-400" },
-  subtask: { icon: TreeStructureIcon, className: "text-teal-600 dark:text-teal-400" },
+  epic: { icon: LightningIcon, className: "text-epic" },
+  task: { icon: CheckSquareIcon, className: "text-info" },
+  bug: { icon: BugIcon, className: "text-destructive" },
+  subtask: { icon: TreeStructureIcon, className: "text-subtask" },
 }
 
 export function TaskTypeIcon({ type, className }: { type: TaskType; className?: string }) {
@@ -57,8 +57,8 @@ export function TaskTypeIcon({ type, className }: { type: TaskType; className?: 
  */
 const CATEGORY_ICONS: Record<StatusCategory, { icon: Icon; className: string }> = {
   todo: { icon: CircleDashedIcon, className: "text-muted-foreground" },
-  in_progress: { icon: CircleHalfIcon, className: "text-sky-600 dark:text-sky-400" },
-  done: { icon: CheckCircleIcon, className: "text-emerald-600 dark:text-emerald-400" },
+  in_progress: { icon: CircleHalfIcon, className: "text-info" },
+  done: { icon: CheckCircleIcon, className: "text-success" },
 }
 
 export function TaskStatusIcon({
@@ -89,10 +89,10 @@ export function TaskStatusLabel({ status }: { status: Pick<TaskStatusRef, "name"
 }
 
 const PRIORITY_ICONS: Record<TaskPriority, { icon: Icon; className: string }> = {
-  urgent: { icon: CaretDoubleUpIcon, className: "text-red-600 dark:text-red-400" },
-  high: { icon: CaretUpIcon, className: "text-orange-600 dark:text-orange-400" },
-  medium: { icon: EqualsIcon, className: "text-amber-600 dark:text-amber-400" },
-  low: { icon: CaretDownIcon, className: "text-sky-600 dark:text-sky-400" },
+  urgent: { icon: CaretDoubleUpIcon, className: "text-destructive" },
+  high: { icon: CaretUpIcon, className: "text-high" },
+  medium: { icon: EqualsIcon, className: "text-warning" },
+  low: { icon: CaretDownIcon, className: "text-info" },
 }
 
 export function TaskPriorityIcon({
@@ -126,10 +126,10 @@ export function TaskPriorityLabel({ priority }: { priority: TaskPriority }) {
 }
 
 const SEVERITY_STYLES: Record<BugSeverity, string> = {
-  blocker: "bg-red-600 text-white dark:bg-red-500",
-  critical: "bg-red-500/15 text-red-700 dark:text-red-300",
-  major: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
-  minor: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+  blocker: "bg-destructive text-white",
+  critical: "bg-destructive/15 text-destructive",
+  major: "bg-high/15 text-high",
+  minor: "bg-warning/15 text-warning",
   trivial: "bg-muted text-muted-foreground",
 }
 
@@ -184,7 +184,7 @@ export function TaskProgress({
         aria-label={`${done} de ${total} hechas`}
       >
         <div
-          className="h-full rounded-full bg-emerald-500 transition-[width]"
+          className="h-full rounded-full bg-success transition-[width]"
           style={{ width: `${percent}%` }}
         />
       </div>

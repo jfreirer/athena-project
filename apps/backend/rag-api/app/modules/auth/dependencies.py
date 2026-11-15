@@ -23,6 +23,8 @@ Use these aliases in routers instead of checking roles by hand:
 - ``SuperadminUser``: the platform superadmin (no organization needed).
 - ``CurrentTenant``: any member of the active organization (or a superadmin).
 - ``AdminTenant``: admin of the active organization (or a superadmin).
+- ``ProjectCreator``: who may create projects, so also plan them: the ``member`` role
+  ("Project Manager" in the UI) and above. Same rule as domain-api.
 - ``ProjectViewer`` / ``ProjectContributor`` / ``ProjectAdmin``: read the
   ``project_id`` path parameter.
 """
@@ -41,7 +43,7 @@ from app.core.dependencies import DBSession
 from app.core.security import decode_jwt
 
 from .repository import AccessRepository, AuthUser
-from .roles import MembershipRole, ProjectRole
+from .roles import MembershipRole, ProjectRole, capped_project_role
 
 # Tokens are issued by domain-api (POST /auth/token there)
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/token", auto_error=True)
@@ -171,17 +173,19 @@ def require_role(minimum: MembershipRole) -> Callable[..., Awaitable[TenantConte
 
 
 AdminTenant = Annotated[TenantContext, Depends(require_role(MembershipRole.ADMIN))]
+# Same rule as ``ProjectCreator`` in domain-api (memberships/dependencies.py): keep both in sync
+ProjectCreator = Annotated[TenantContext, Depends(require_role(MembershipRole.MEMBER))]
 
 
 async def accessible_project_ids(tenant: TenantContext, db: AsyncSession) -> list[uuid.UUID]:
-    """Projects of the active organization the user can see: all of them for
-    organization admins and superadmins, the ones with a project role otherwise.
+    """Projects of the active organization the user can see: all of them for organization
+    admins, superadmins and Project Managers, the ones with a project role otherwise.
 
     It is the permission filter of every search of the index (chunks with
     ``project_id`` null, organization content, are visible to any member).
     """
     repository = AccessRepository(db)
-    if tenant.has_role(MembershipRole.ADMIN):
+    if tenant.has_role(MembershipRole.MEMBER):
         return await repository.list_project_ids(tenant.organization_id)
     return await repository.list_member_project_ids(tenant.user.user_id, tenant.organization_id)
 
@@ -209,11 +213,24 @@ class ProjectContext:
     def is_organization_admin(self) -> bool:
         return self.tenant.has_role(MembershipRole.ADMIN)
 
+    @property
+    def sees_every_project(self) -> bool:
+        """Project Managers (and above) see every project of the organization."""
+        return self.tenant.has_role(MembershipRole.MEMBER)
+
+    @property
+    def effective_role(self) -> ProjectRole | None:
+        """The role in the project, or viewer for a Project Manager that is not a member."""
+        if self.role is None and self.sees_every_project:
+            return ProjectRole.VIEWER
+        return self.role
+
     def has_role(self, minimum: ProjectRole) -> bool:
         """An organization admin has every role in every project of the organization."""
         if self.is_organization_admin:
             return True
-        return self.role is not None and self.role.at_least(minimum)
+        role = self.effective_role
+        return role is not None and role.at_least(minimum)
 
 
 def project_not_found() -> HTTPException:
@@ -231,8 +248,10 @@ async def get_project_context(
     role = await repository.get_project_role(
         project_id, tenant.user.user_id, tenant.organization_id
     )
-    context = ProjectContext(tenant=tenant, project_id=project_id, role=role)
-    if role is None and not context.is_organization_admin:
+    context = ProjectContext(
+        tenant=tenant, project_id=project_id, role=capped_project_role(tenant.role, role)
+    )
+    if role is None and not context.sees_every_project:
         raise project_not_found()
     return context
 

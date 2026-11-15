@@ -20,7 +20,7 @@ export function useProjectPermissions() {
   const { can, canInProject } = usePermissions()
   return {
     can: (permission: ProjectPermission) => canInProject(project.role, permission),
-    /** Organization admin (or superadmin): creates/deletes projects, sees all of them. */
+    /** Organization admin (or superadmin): deletes projects and sees all of them. */
     isOrganizationAdmin: can("projects:manage"),
   }
 }

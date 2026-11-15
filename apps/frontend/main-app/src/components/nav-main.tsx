@@ -28,6 +28,8 @@ export interface NavSubItem {
   to?: RoutePath
   /** Hide the entry unless the user has this permission. */
   permission?: Permission
+  /** Key that follows "G" to go there (G then P: projects). */
+  shortcut?: string
 }
 
 export interface NavItem {
@@ -41,6 +43,8 @@ export interface NavItem {
   defaultOpen?: boolean
   /** Hide the entry (and its sub-items) unless the user has this permission. */
   permission?: Permission
+  /** Key that follows "G" to go there (G then P: projects). */
+  shortcut?: string
 }
 
 export function NavMain({
@@ -105,7 +109,20 @@ export function NavMain({
           ) : item.to ? (
             <SidebarMenuItem key={item.title}>
               <SidebarMenuButton
-                tooltip={item.title}
+                tooltip={
+                  item.shortcut
+                    ? {
+                        children: (
+                          <>
+                            {item.title}
+                            <kbd className="ml-1 rounded border px-1 font-mono text-[0.7rem]">
+                              G {item.shortcut.toUpperCase()}
+                            </kbd>
+                          </>
+                        ),
+                      }
+                    : item.title
+                }
                 // Nested pages (e.g. a project detail) keep their section highlighted
                 isActive={isActive(item.to, item.to !== "/")}
                 render={<Link to={item.to} />}

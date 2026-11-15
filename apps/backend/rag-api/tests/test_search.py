@@ -47,8 +47,8 @@ async def world(db) -> World:
     viewer = await create_user(db, "viewer@acme.test")
     member = await create_user(db, "member@acme.test")
     await add_membership(db, admin, organization_id, "admin")
-    await add_membership(db, viewer, organization_id, "member")
-    await add_membership(db, member, organization_id, "member")
+    await add_membership(db, viewer, organization_id, "contributor")
+    await add_membership(db, member, organization_id, "contributor")
     await add_project_member(db, project_id, viewer, organization_id, "viewer")
     document_id = await insert_returning(
         db,
@@ -130,6 +130,43 @@ async def search(api, world, user: str, **body):
         json={"query": "vacaciones", **body},
         headers=auth_headers(getattr(world, user), world.organization_id),
     )
+
+
+async def test_the_miembro_searches_its_projects_and_the_organization_documents(api, world, db):
+    # organization role contributor ("Miembro"), member of ATH
+    miembro = await create_user(db, "miembro@acme.test")
+    await add_membership(db, miembro, world.organization_id, "contributor")
+    await add_project_member(db, world.project_id, miembro, world.organization_id, "member")
+    await db.commit()
+    response = await api.post(
+        "/search",
+        json={"query": "vacaciones"},
+        headers=auth_headers(miembro, world.organization_id),
+    )
+    assert response.status_code == 200
+    # the organization's document and the task of its project, but not the other project (OPS)
+    assert [hit["content"] for hit in response.json()["results"]] == [
+        "Vacaciones: 23 días",
+        "ATH-1 · tarea · Exportar",
+    ]
+
+
+async def test_the_project_manager_searches_every_project_and_the_documents(api, world, db):
+    # organization role member ("Project Manager"), without a role in any project
+    manager = await create_user(db, "manager@acme.test")
+    await add_membership(db, manager, world.organization_id, "member")
+    await db.commit()
+    response = await api.post(
+        "/search",
+        json={"query": "vacaciones"},
+        headers=auth_headers(manager, world.organization_id),
+    )
+    assert response.status_code == 200
+    assert [hit["content"] for hit in response.json()["results"]] == [
+        "Proyecto OPS",
+        "Vacaciones: 23 días",
+        "ATH-1 · tarea · Exportar",
+    ]
 
 
 async def contents(api, world, user: str, **body) -> list[str]:

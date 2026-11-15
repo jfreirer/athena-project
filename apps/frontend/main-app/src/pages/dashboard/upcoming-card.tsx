@@ -40,7 +40,7 @@ function TaskLink({ task, trailing, late }: { task: HomeTask; trailing: string; 
       <Link
         to="/projects/$projectId/tasks/$taskNumber"
         params={{ projectId: task.project.id, taskNumber: String(task.number) }}
-        className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/60"
+        className="flex items-center gap-2 rounded-xl px-2 py-1.5 hover:bg-muted/60"
       >
         <TaskTypeIcon type={task.type} />
         <span className="shrink-0 font-mono text-xs text-muted-foreground">{task.identifier}</span>

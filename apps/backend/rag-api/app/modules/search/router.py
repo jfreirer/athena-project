@@ -41,7 +41,8 @@ async def search(
 ):
     """The chunks most similar in meaning to ``query``, most similar first. Only
     content the user can see: organization content and the projects where the user
-    has a role (all of them for organization admins)."""
+    has a role (all of them for organization admins). That includes the "Miembro" role
+    (``contributor``): its projects, plus the organization's own documents."""
     if data.project_id is not None and not await ContentAccess(db, tenant).can_read(
         data.project_id
     ):

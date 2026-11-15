@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { KeyIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -61,12 +62,10 @@ export function SettingsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex max-w-2xl flex-col gap-1">
-        <h1 className="text-xl font-semibold">Configuración</h1>
-        <p className="text-sm text-muted-foreground">
-          Ajustes generales de la aplicación. Afectan a todas las organizaciones.
-        </p>
-      </div>
+      <PageHeader
+        title="Configuración"
+        description="Ajustes generales de la aplicación. Afectan a todas las organizaciones."
+      />
 
       {settings.isPending ? (
         <Skeleton className="h-96 max-w-2xl rounded-xl" />

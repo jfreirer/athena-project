@@ -86,8 +86,9 @@ class World:
     other_project_id: uuid.UUID  # same organization, nobody is a member
     foreign_project_id: uuid.UUID  # another organization
     admin: uuid.UUID  # organization admin, no project role
-    member: uuid.UUID  # organization member, no project role
-    viewer: uuid.UUID
+    member: uuid.UUID  # organization member (Project Manager), no project role
+    miembro: uuid.UUID  # organization contributor ("Miembro"), no project role
+    viewer: uuid.UUID  # organization contributor, viewer of the project
     contributor: uuid.UUID
     project_admin: uuid.UUID
     superadmin: uuid.UUID  # no membership anywhere
@@ -107,6 +108,7 @@ async def world(db) -> World:
     for name in (
         "admin",
         "member",
+        "miembro",
         "viewer",
         "contributor",
         "project_admin",
@@ -117,8 +119,10 @@ async def world(db) -> World:
     users["disabled"] = await create_user(db, "off@acme.test", disabled=True)
 
     await add_membership(db, users["admin"], organization_id, "admin")
-    for name in ("member", "viewer", "contributor", "project_admin", "disabled"):
+    for name in ("member", "contributor", "project_admin", "disabled"):
         await add_membership(db, users[name], organization_id, "member")
+    for name in ("miembro", "viewer"):
+        await add_membership(db, users[name], organization_id, "contributor")
     await add_membership(db, users["outsider"], other_organization_id, "admin")
     await add_project_member(db, project_id, users["viewer"], organization_id, "viewer")
     await add_project_member(db, project_id, users["contributor"], organization_id, "member")
@@ -207,6 +211,11 @@ async def test_missing_or_invalid_organization_header(client, world, organizatio
     assert (await client.get("/tenant", headers=request_headers)).status_code == 400
 
 
+async def test_the_tenant_reports_the_contributor_role(client, world):
+    response = await client.get("/tenant", headers=headers(world.miembro, world.organization_id))
+    assert response.json() == {"role": "contributor"}
+
+
 async def test_member_of_the_organization(client, world):
     response = await client.get("/tenant", headers=headers(world.member, world.organization_id))
     assert response.json() == {"role": "member"}
@@ -253,7 +262,9 @@ PROJECT_CASES = [
     ("project_admin", 200, 200, 200),
     ("admin", 200, 200, 200),  # organization admin without project role
     ("superadmin", 200, 200, 200),  # without membership
-    ("member", 404, 404, 404),  # organization member without project role
+    # a Project Manager sees every project (as a viewer) and works only where it has a role
+    ("member", 200, 403, 403),
+    ("miembro", 404, 404, 404),  # organization contributor without project role
 ]
 
 
@@ -294,7 +305,8 @@ async def test_project_of_another_organization_or_missing(client, world, project
         ("admin", ["project_id", "other_project_id"]),
         ("superadmin", ["project_id", "other_project_id"]),
         ("viewer", ["project_id"]),
-        ("member", []),
+        ("member", ["project_id", "other_project_id"]),  # the Project Manager sees every project
+        ("miembro", []),
     ],
 )
 async def test_accessible_projects(client, world, user, expected):

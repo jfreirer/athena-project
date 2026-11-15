@@ -1,10 +1,11 @@
 import { useState } from "react"
 import { CheckCircleIcon } from "@phosphor-icons/react"
 
+import { TabCount } from "@/components/tab-count"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { useHomeTasks } from "@/hooks/queries/home/use-home"
+import { useHomeSummary, useHomeTasks } from "@/hooks/queries/home/use-home"
 import { usePermissions } from "@/hooks/use-permissions"
 import { formatNumber } from "@/lib/format"
 import type { StatusCategory } from "@/services/workflows/workflows.types"
@@ -28,6 +29,12 @@ export function MyTasksCard() {
   const { canInProject } = usePermissions()
   const categories = TABS.find((item) => item.value === tab)!.categories
   const tasks = useHomeTasks({ page: 1, pageSize, statusCategories: categories })
+  const summary = useHomeSummary()
+  const counts: Record<Tab, number | undefined> = {
+    open: summary.data?.openTasks,
+    in_progress: summary.data?.inProgressTasks,
+    todo: summary.data && summary.data.openTasks - summary.data.inProgressTasks,
+  }
 
   const changeTab = (value: Tab) => {
     setTab(value)
@@ -46,6 +53,7 @@ export function MyTasksCard() {
             {TABS.map((item) => (
               <TabsTrigger key={item.value} value={item.value} className="flex-none">
                 {item.label}
+                <TabCount value={counts[item.value]} />
               </TabsTrigger>
             ))}
           </TabsList>
@@ -64,7 +72,7 @@ export function MyTasksCard() {
             No tienes tareas {tab === "open" ? "pendientes" : "en este estado"}.
           </CardEmpty>
         ) : (
-          <ul className="divide-y rounded-lg border">
+          <ul className="divide-y divide-border/50">
             {tasks.data.items.map((task) => (
               <TaskRow
                 key={task.id}

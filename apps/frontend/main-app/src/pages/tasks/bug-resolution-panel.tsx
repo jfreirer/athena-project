@@ -59,7 +59,7 @@ function SimilarBugs({ bugs }: { bugs: SimilarBug[] }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-xs text-muted-foreground">Bugs parecidos resueltos</h3>
-      <ul className="flex flex-col divide-y rounded-lg border">
+      <ul className="flex flex-col divide-y rounded-2xl border">
         {bugs.map((bug) => (
           <li key={bug.taskId} className="flex flex-col gap-1 p-3 text-sm">
             <div className="flex items-baseline justify-between gap-2">
@@ -128,7 +128,7 @@ function SuggestionResult({
         <>
           <ol className="flex flex-col gap-3">
             {suggestion.proposals.map((proposal, index) => (
-              <li key={index} className="flex flex-col gap-2 rounded-lg border p-4">
+              <li key={index} className="flex flex-col gap-2 rounded-2xl border p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-sm font-medium">{proposal.title}</h3>
                   <Badge variant="secondary">{CONFIDENCE_LABELS[proposal.confidence]}</Badge>

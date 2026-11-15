@@ -13,7 +13,9 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { TabCount } from "@/components/tab-count"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -30,6 +32,7 @@ import { formatDate } from "@/lib/format"
 import { ProjectKeyBadge, ProjectRoleBadge } from "./project-badges"
 import { useCurrentProject, useProjectPermissions } from "./project-context"
 import { ProjectFormSheet } from "./project-form-sheet"
+import { useProjectTabCounts } from "./use-project-tab-counts"
 
 const TABS = [
   { value: "backlog", to: "/projects/$projectId", label: "Backlog", icon: ListBulletsIcon },
@@ -67,56 +70,58 @@ export function ProjectOverviewLayout() {
 
   const params = { projectId: project.id }
   const tab = useActiveTab()
+  const counts: Partial<Record<string, number>> = useProjectTabCounts(project.id)
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex min-w-0 items-center gap-2">
+    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+      <PageHeader
+        title={
+          <span className="flex min-w-0 items-center gap-2">
             <ProjectKeyBadge projectKey={project.key} />
-            <h1 className="truncate text-xl font-semibold">{project.name}</h1>
-          </div>
-          {project.description && (
-            <p className="max-w-3xl text-sm text-muted-foreground">{project.description}</p>
-          )}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>Tu rol:</span>
-            <ProjectRoleBadge role={project.role} />
-            <span aria-hidden>·</span>
-            <span>Creado el {formatDate(project.createdAt)}</span>
-          </div>
+            <span className="truncate">{project.name}</span>
+          </span>
+        }
+        description={project.description}
+        actions={
+          can("project:manage") && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="outline" size="icon" aria-label="Acciones del proyecto" />
+                }
+              >
+                <DotsThreeIcon />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-fit">
+                <DropdownMenuGroup>
+                  <DropdownMenuItem onClick={() => setEditing(true)}>
+                    <PencilSimpleIcon />
+                    Editar proyecto
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                {isOrganizationAdmin && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuGroup>
+                      <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+                        <TrashIcon />
+                        Eliminar proyecto
+                      </DropdownMenuItem>
+                    </DropdownMenuGroup>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          <span>Tu rol:</span>
+          <ProjectRoleBadge role={project.role} />
+          <span aria-hidden>·</span>
+          <span>Creado el {formatDate(project.createdAt)}</span>
         </div>
-        {can("project:manage") && (
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button variant="outline" size="icon" aria-label="Acciones del proyecto" />
-              }
-            >
-              <DotsThreeIcon />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-fit">
-              <DropdownMenuGroup>
-                <DropdownMenuItem onClick={() => setEditing(true)}>
-                  <PencilSimpleIcon />
-                  Editar proyecto
-                </DropdownMenuItem>
-              </DropdownMenuGroup>
-              {isOrganizationAdmin && (
-                <>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
-                      <TrashIcon />
-                      Eliminar proyecto
-                    </DropdownMenuItem>
-                  </DropdownMenuGroup>
-                </>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
+      </PageHeader>
 
       {/* Each tab is a route (its own URL and search params): the triggers are links and
           the panel renders the active route */}
@@ -132,6 +137,7 @@ export function ProjectOverviewLayout() {
             >
               <Icon />
               {label}
+              <TabCount value={counts[value]} />
             </TabsTrigger>
           ))}
         </TabsList>

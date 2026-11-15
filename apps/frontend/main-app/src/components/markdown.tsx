@@ -57,7 +57,7 @@ const components: Components = {
   pre: ({ className, ...props }) => (
     <pre
       className={cn(
-        "overflow-x-auto rounded-md border bg-muted/50 p-3 font-mono text-xs leading-relaxed",
+        "overflow-x-auto rounded-xl border bg-muted/50 p-3 font-mono text-xs leading-relaxed",
         className,
       )}
       {...props}

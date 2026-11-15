@@ -35,10 +35,11 @@ La búsqueda de tareas parecidas deja de ser un endpoint HTTP (`/internal/simila
 - **Permisos**: se replican las reglas de `domain-api/app/modules/memberships/dependencies.py` y `projects/dependencies.py`, leyendo en solo lectura `core.memberships`, `core.project_members` y `core.projects`:
   - superadmin (`users.is_superadmin`): todo, en cualquier organización (404 si la organización no existe);
   - admin de organización: todo dentro de su organización, incluidos todos sus proyectos;
-  - miembro: solo los proyectos en los que tiene rol (`viewer`, `member`, `admin`);
+  - `member` («Project Manager»): ve todos los proyectos de la organización, con acceso de visor donde no tiene rol; escribe solo donde lo tiene;
+  - `contributor` («Miembro»): solo los proyectos en los que tiene rol (`viewer`, `member`, `admin`);
   - no miembro: 403 en la organización; proyecto no visible: 404 (sin enumeración).
 - **Dependencias de FastAPI** en `rag-api` (`app/modules/auth/`), con los mismos nombres que en `domain-api`: `CurrentUser`, `CurrentTenant`, `AdminTenant`, `ProjectViewer`, `ProjectContributor`, `ProjectAdmin`.
-- **Proyectos accesibles**: `accessible_project_ids(tenant)` devuelve todos los proyectos de la organización para admins y superadmins, o los de `core.project_members` del usuario. Es la base del filtro de todas las búsquedas vectoriales.
+- **Proyectos accesibles**: `accessible_project_ids(tenant)` devuelve todos los proyectos de la organización para admins, superadmins y Project Managers, o los de `core.project_members` del usuario (rol `contributor`). Es la base del filtro de todas las búsquedas vectoriales.
 - **Tablas de `core` leídas**: se declaran en `app/core/external_tables.py` (ya previsto para las FKs), añadiendo las columnas necesarias para permisos (`users.disabled`, `users.is_superadmin`, `memberships.role`, `project_members.role`). Nunca se escriben.
 
 ### Permisos por funcionalidad
@@ -47,7 +48,9 @@ La búsqueda de tareas parecidas deja de ser un endpoint HTTP (`/internal/simila
 | Ver y buscar documentos | Heredado del alcance: organización → cualquier miembro; proyecto o tarea → `ProjectViewer` |
 | Subir, versionar, mover y borrar documentos; gestionar carpetas | Organización → `AdminTenant`; proyecto o tarea → `ProjectContributor` (implementado en `app/modules/auth/access.py`) |
 | Sugerencia de estimación | `ProjectContributor` del proyecto de la tarea |
-| Planificación de proyecto | `AdminTenant` (los mismos que pueden crear proyectos) |
+| Planificación de proyecto | `ProjectCreator` (los mismos que pueden crear proyectos: rol `member` o superior) |
+| Búsqueda y asistente | `CurrentTenant`: cualquier miembro. Reciben el contenido de la organización y el de los proyectos visibles (`accessible_project_ids`): todos para administradores y Project Managers; solo aquellos con rol para el «Miembro» |
+| Documentos de la organización | Los lee cualquier miembro, «Miembro» incluido; solo los escribe un administrador |
 | Propuestas de resolución de bugs | Pedir: `ProjectContributor` del proyecto del bug. Consultar el historial y valorar: `ProjectViewer` |
 | Asistente conversacional | `CurrentTenant` (miembro de organización). No se guardan conversaciones; la búsqueda se limita a los proyectos que el usuario puede ver |
 

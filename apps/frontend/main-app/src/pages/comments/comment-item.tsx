@@ -38,7 +38,7 @@ export function CommentItem({ projectId, taskNumber, comment, canEdit, canDelete
   return (
     <article className="flex gap-3" aria-label={`Comentario de ${userDisplayName(comment.author)}`}>
       <TaskAssigneeAvatar assignee={comment.author} className="mt-0.5 size-7" />
-      <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-lg border bg-card px-3 py-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border bg-card px-3 py-2">
         <div className="flex items-center gap-2 text-xs">
           <span className="font-medium">{userDisplayName(comment.author)}</span>
           <time dateTime={comment.createdAt} title={formatDateTime(comment.createdAt)} className="text-muted-foreground">

@@ -141,7 +141,7 @@ Se añade a la migración de `rag-api` (o en una migración posterior si las ent
 
 ## Estado de la implementación
 - **domain-api** (`app/modules/planning/` y `app/modules/internal/`):
-  - `POST /projects/from-plan` (`AdminTenant`): crea el proyecto con `ProjectService.create_project` y las épicas y tareas con `TaskService.create_task`, en orden, en una sola transacción (si falla una tarea no queda nada). Límites: 20 épicas y 150 tareas (constantes en `planning/schemas.py`, algo más holgados que los de la propuesta para que el usuario pueda añadir). 409 con los mismos mensajes que `POST /projects`.
+  - `POST /projects/from-plan` (`ProjectCreator`): crea el proyecto con `ProjectService.create_project` y las épicas y tareas con `TaskService.create_task`, en orden, en una sola transacción (si falla una tarea no queda nada). Límites: 20 épicas y 150 tareas (constantes en `planning/schemas.py`, algo más holgados que los de la propuesta para que el usuario pueda añadir). 409 con los mismos mensajes que `POST /projects`.
   - `POST /internal/projects/structure`: por proyecto, épicas con sus tareas y bugs, tareas fuera de épicas (sin subtareas: cuentan en el tiempo de su padre), estimación, horas reales, categoría del estado y totales; textos recortados; máximo 300 elementos por proyecto.
   - Tests en `tests/test_planning.py` (orden y jerarquía, permisos, 409, transacción, límites) y `tests/test_internal.py`.
 - **rag-api** (`app/modules/planning/`):

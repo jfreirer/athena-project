@@ -16,9 +16,10 @@
 | Actor | Hereda de | Descripción |
 |---|---|---|
 | Superadministrador | Administrador de organización | Administra la plataforma y las organizaciones. |
-| Administrador de organización | Miembro de organización | Gestiona la organización: miembros, equipos y proyectos. Tiene rol de administrador en todos sus proyectos. |
-| Miembro de organización | — | Consulta la organización, sus usuarios, equipos y documentación de la organización. |
-| Administrador de proyecto | Miembro de proyecto | Gestiona el proyecto: datos, miembros y flujo de trabajo. |
+| Administrador de organización | Project Manager | Gestiona la organización: miembros, equipos y proyectos. Tiene rol de propietario en todos sus proyectos. |
+| Project Manager | Miembro | Rol `member` de la organización. Crea proyectos (y es propietario de los que crea) y consulta la organización: sus usuarios, equipos y documentación. Ve todos los proyectos de la organización, en modo lectura donde no tiene rol, y la búsqueda y el asistente trabajan sobre todos ellos. |
+| Miembro | — | Rol `contributor` de la organización, el más bajo. Ve su espacio de trabajo (Inicio y los proyectos en los que participa) y crea y edita tareas en ellos. Lee la documentación de la organización y usa la búsqueda y el asistente sobre ella y sobre el contenido de sus proyectos. No crea proyectos, no gestiona personas ni flujos de trabajo de un proyecto y no ve usuarios ni equipos. |
+| Propietario del proyecto | Miembro de proyecto | Gestiona el proyecto: datos, miembros y flujo de trabajo. |
 | Miembro de proyecto | Visor de proyecto | Trabaja en el proyecto: tareas, horas, documentos y propuestas de IA. |
 | Visor de proyecto | — | Consulta el proyecto sin modificarlo. |
 
@@ -34,9 +35,9 @@ En el diagrama, cada actor hereda los casos de uso de su padre. Los casos de uso
 | UC-04 | Gestionar organizaciones | Superadministrador | Implementado | Breve (4.3) |
 | UC-05 | Gestionar miembros de la organización | Administrador de organización (el miembro solo consulta) | Implementado | Ficha F-02 |
 | UC-06 | Gestionar equipos | Administrador de organización (el miembro solo consulta) | Implementado | Variante en F-02 |
-| UC-07 | Gestionar proyectos | Administrador de organización (crea y elimina); administrador de proyecto (edita el suyo) | Implementado | Ficha F-03 |
-| UC-08 | Gestionar miembros del proyecto | Administrador de proyecto | Implementado | Variante en F-02 |
-| UC-09 | Configurar el flujo de trabajo | Administrador de proyecto | Implementado | Ficha F-04 |
+| UC-07 | Gestionar proyectos | Administrador de organización (crea y elimina); Project Manager (crea; el creador queda como propietario del proyecto); propietario del proyecto (edita el suyo) | Implementado | Ficha F-03 |
+| UC-08 | Gestionar miembros del proyecto | Propietario del proyecto | Implementado | Variante en F-02 |
+| UC-09 | Configurar el flujo de trabajo | Propietario del proyecto | Implementado | Ficha F-04 |
 | UC-10 | Crear proyecto con planificación asistida por IA | Administrador de organización | Implementado | Ficha F-05 |
 | UC-11 | Gestionar tareas (épicas, tareas, bugs y subtareas) | Miembro de proyecto | Implementado | Ficha F-06 |
 | UC-12 | Mover tareas en el tablero | Miembro de proyecto | Implementado | Ficha F-07 (incluye cerrar un bug) |
@@ -46,10 +47,10 @@ En el diagrama, cada actor hereda los casos de uso de su padre. Los casos de uso
 | UC-16 | Gestionar comentarios | Visor (lee); miembro de proyecto (escribe) | Implementado | Breve (4.2) |
 | UC-17 | Registrar y gestionar horas | Miembro de proyecto | Implementado | Ficha F-09 |
 | UC-18 | Consultar el informe de horas | Visor de proyecto | Implementado | Breve (4.2) |
-| UC-19 | Gestionar documentos | Miembro de organización (lee los de la organización); administrador de organización (escribe los de la organización); visor (lee los del proyecto); miembro de proyecto (escribe los del proyecto) | Implementado | Ficha F-10 |
+| UC-19 | Gestionar documentos | Miembro y Project Manager (leen los de la organización); administrador de organización (escribe los de la organización); visor (lee los del proyecto); miembro de proyecto (escribe los del proyecto) | Implementado | Ficha F-10 |
 | UC-20 | Gestionar carpetas de documentos | Igual que UC-19 | Implementado | Variante en F-10 |
-| UC-21 | Buscar semánticamente en el contenido de la organización | Miembro de organización | Implementado | Ficha F-11 |
-| UC-22 | Conversar con el asistente sobre el contenido de la organización | Miembro de organización | Implementado | Ficha F-12 |
+| UC-21 | Buscar semánticamente en el contenido de la organización | Administrador, Project Manager (todos los proyectos), Miembro (solo los suyos) | Implementado | Ficha F-11 |
+| UC-22 | Conversar con el asistente sobre el contenido de la organización | Administrador, Project Manager (todos los proyectos), Miembro (solo los suyos) | Implementado | Ficha F-12 |
 
 Total: 22 casos de uso. Fichas completas: 12 (F-01 a F-12).
 
@@ -78,7 +79,7 @@ Se describen aquí porque su flujo es evidente y una ficha no aportaría informa
 |---|---|
 | Dashboard de inicio | Hoy es un marcador de posición sin contenido. Se mencionará como trabajo futuro. |
 | Configuración de la organización como pantalla propia | No existe aún una pantalla funcional propia para la configuración general de la organización. Se recoge en el [anexo](./anexo-incidencias.md) (I-03). |
-| Creación del superadministrador | Se hace por línea de comandos en el servidor, no desde la interfaz. Es una tarea de administración técnica. |
+| Promoción de una cuenta existente a superadministrador | Se hace por línea de comandos en el servidor. Desde la interfaz, un superadministrador solo puede crear cuentas nuevas con ese rol (en «Añadir usuario»); un administrador de organización no puede crear, editar ni quitar a un superadministrador. |
 | Desactivación y borrado de cuentas de usuario | No existen en la aplicación. Se recoge en el [anexo](./anexo-incidencias.md) (I-08). |
 | Indexación y sincronización de la documentación | Son procesos internos. El usuario solo ve los estados «En cola» y «Procesando». |
 | Registro de cambios en el historial | Es un efecto de otros casos de uso, no un caso de uso del usuario. |

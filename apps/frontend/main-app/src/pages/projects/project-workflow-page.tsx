@@ -224,7 +224,7 @@ function TransitionsMatrix({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="overflow-x-auto rounded-xl border">
+      <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">
             Transiciones permitidas: desde el estado de cada fila hacia el de cada columna
@@ -414,7 +414,7 @@ export function ProjectWorkflowPage() {
           </h2>
           <p className="text-xs text-muted-foreground">
             A qué estados puede pasar una tarea desde cada estado. Se aplican a todo el mundo,
-            también a los administradores.
+            también a los propietarios.
           </p>
         </div>
         <TransitionsMatrix

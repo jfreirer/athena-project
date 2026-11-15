@@ -10,6 +10,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -100,12 +101,10 @@ export function TeamsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Equipos</h1>
-        <p className="text-sm text-muted-foreground">
-          Grupos de trabajo de {organization?.name ?? "la organización"}.
-        </p>
-      </div>
+      <PageHeader
+        title="Equipos"
+        description={`Grupos de trabajo de ${organization?.name ?? "la organización"}.`}
+      />
 
       {activeOrganizationId && <TeamStatsCards />}
 
@@ -188,7 +187,7 @@ export function TeamsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               teams.isPlaceholderData && "opacity-60",
             )}
             aria-busy={teams.isPlaceholderData}
@@ -204,6 +203,7 @@ export function TeamsPage() {
                     sorting={sorting}
                     firstOrder="desc"
                     align="right"
+                    className="hidden @lg/main:table-cell"
                   >
                     Miembros
                   </SortableTableHead>
@@ -211,7 +211,7 @@ export function TeamsPage() {
                     field="created_at"
                     sorting={sorting}
                     firstOrder="desc"
-                    className="hidden md:table-cell"
+                    className="hidden @3xl/main:table-cell"
                   >
                     Creado
                   </SortableTableHead>
@@ -239,8 +239,10 @@ export function TeamsPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{team.memberCount}</TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                    <TableCell className="hidden text-right tabular-nums @lg/main:table-cell">
+                      {team.memberCount}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground @3xl/main:table-cell">
                       {formatDate(team.createdAt)}
                     </TableCell>
                     {canManage && (

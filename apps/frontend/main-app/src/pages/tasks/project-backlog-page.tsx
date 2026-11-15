@@ -80,6 +80,21 @@ interface RowContext {
   columns: ReadonlySet<BacklogColumn>
 }
 
+/**
+ * When each optional column of the backlog appears, by how much room the page has (its own
+ * width, not the window's: the assistant panel takes space too). From the first to hide to
+ * the last: progress, type, due date, priority, and the assignee's name. Key, title and
+ * status are always there.
+ */
+const COLUMN_VISIBLE = {
+  progress: "hidden @min-[1040px]/main:table-cell",
+  type: "hidden @5xl/main:table-cell",
+  dueDate: "hidden @4xl/main:table-cell",
+  priority: "hidden @2xl/main:table-cell",
+  assignee: "hidden @lg/main:table-cell",
+  hours: "hidden @4xl/main:table-cell",
+}
+
 function LoadError({ error, onRetry, what }: { error: unknown; onRetry: () => void; what: string }) {
   return (
     <Alert variant="destructive">
@@ -202,14 +217,14 @@ function TaskTableRow({
         </div>
       </TableCell>
       {columns.has("type") && (
-        <TableCell className="hidden w-24 md:table-cell">
+        <TableCell className={cn("w-24", COLUMN_VISIBLE.type)}>
           <span className="inline-flex items-center gap-1.5">
             <TaskTypeIcon type={task.type} className="size-3.5" />
             {TASK_TYPE_LABELS[task.type]}
           </span>
         </TableCell>
       )}
-      <TableCell className="max-w-0 min-w-48">
+      <TableCell className="max-w-0 min-w-40">
         <div className="flex min-w-0 items-center gap-2">
           <div className="flex min-w-0 flex-col">
             <Link
@@ -234,7 +249,7 @@ function TaskTableRow({
         </div>
       </TableCell>
       {columns.has("progress") && (
-        <TableCell className="hidden w-28 lg:table-cell">
+        <TableCell className={cn("w-28", COLUMN_VISIBLE.progress)}>
           <TaskProgress done={task.doneChildCount} total={task.childCount} className="[&>div]:w-10" />
         </TableCell>
       )}
@@ -274,27 +289,32 @@ function TaskTableRow({
         </TableCell>
       )}
       {columns.has("priority") && (
-        <TableCell className="w-24">
+        <TableCell className={cn("w-24", COLUMN_VISIBLE.priority)}>
           <TaskPriorityLabel priority={task.priority} />
         </TableCell>
       )}
       {columns.has("assignee") && (
-        <TableCell className="hidden w-40 md:table-cell">
+        <TableCell className={cn("w-12 @3xl/main:w-40", COLUMN_VISIBLE.assignee)}>
           <span className="flex min-w-0 items-center gap-2">
             <TaskAssigneeAvatar assignee={task.assignee} className="size-5" />
-            <span className={cn("truncate", !task.assignee && "text-muted-foreground")}>
+            <span
+              className={cn(
+                "hidden truncate @3xl/main:inline",
+                !task.assignee && "text-muted-foreground",
+              )}
+            >
               {task.assignee ? userDisplayName(task.assignee) : "Sin asignar"}
             </span>
           </span>
         </TableCell>
       )}
       {columns.has("due_date") && (
-        <TableCell className="hidden w-28 lg:table-cell">
+        <TableCell className={cn("w-28", COLUMN_VISIBLE.dueDate)}>
           <TaskDueDate task={task} />
         </TableCell>
       )}
       {columns.has("estimate") && (
-        <TableCell className="hidden w-24 text-right tabular-nums lg:table-cell">
+        <TableCell className={cn("w-24 text-right tabular-nums", COLUMN_VISIBLE.hours)}>
           {task.totalEstimateMinutes !== null ? (
             <span className={cn(task.type === "epic" && "text-muted-foreground")}>
               {formatDuration(task.totalEstimateMinutes)}
@@ -305,7 +325,7 @@ function TaskTableRow({
         </TableCell>
       )}
       {columns.has("logged") && (
-        <TableCell className="hidden w-24 text-right tabular-nums lg:table-cell">
+        <TableCell className={cn("w-24 text-right tabular-nums", COLUMN_VISIBLE.hours)}>
           {task.loggedMinutes > 0 ? (
             <span
               className={cn(
@@ -399,7 +419,7 @@ function BacklogTableHeader({
           Clave
         </SortableTableHead>
         {columns.has("type") && (
-          <SortableTableHead field="type" sorting={sorting} className="hidden w-24 md:table-cell">
+          <SortableTableHead field="type" sorting={sorting} className={cn("w-24", COLUMN_VISIBLE.type)}>
             Tipo
           </SortableTableHead>
         )}
@@ -407,7 +427,9 @@ function BacklogTableHeader({
           Título
         </SortableTableHead>
         {columns.has("progress") && (
-          <TableHead className="hidden w-28 text-muted-foreground lg:table-cell">Progreso</TableHead>
+          <TableHead className={cn("w-28 text-muted-foreground", COLUMN_VISIBLE.progress)}>
+            Progreso
+          </TableHead>
         )}
         {columns.has("status") && (
           <SortableTableHead field="status" sorting={sorting} className="w-36">
@@ -415,7 +437,12 @@ function BacklogTableHeader({
           </SortableTableHead>
         )}
         {columns.has("priority") && (
-          <SortableTableHead field="priority" sorting={sorting} firstOrder="desc" className="w-24">
+          <SortableTableHead
+            field="priority"
+            sorting={sorting}
+            firstOrder="desc"
+            className={cn("w-24", COLUMN_VISIBLE.priority)}
+          >
             Prioridad
           </SortableTableHead>
         )}
@@ -423,16 +450,17 @@ function BacklogTableHeader({
           <SortableTableHead
             field="assignee"
             sorting={sorting}
-            className="hidden w-40 md:table-cell"
+            className={cn("w-12 @3xl/main:w-40", COLUMN_VISIBLE.assignee)}
           >
-            Responsable
+            <span className="@3xl/main:hidden">Resp.</span>
+            <span className="hidden @3xl/main:inline">Responsable</span>
           </SortableTableHead>
         )}
         {columns.has("due_date") && (
           <SortableTableHead
             field="due_date"
             sorting={sorting}
-            className="hidden w-28 lg:table-cell"
+            className={cn("w-28", COLUMN_VISIBLE.dueDate)}
           >
             Fecha límite
           </SortableTableHead>
@@ -443,7 +471,7 @@ function BacklogTableHeader({
             sorting={sorting}
             firstOrder="desc"
             align="right"
-            className="hidden w-24 lg:table-cell"
+            className={cn("w-24", COLUMN_VISIBLE.hours)}
           >
             Estimado
           </SortableTableHead>
@@ -454,7 +482,7 @@ function BacklogTableHeader({
             sorting={sorting}
             firstOrder="desc"
             align="right"
-            className="hidden w-24 lg:table-cell"
+            className={cn("w-24", COLUMN_VISIBLE.hours)}
           >
             Registrado
           </SortableTableHead>
@@ -485,7 +513,7 @@ function BacklogPagination({ data, label }: { data: Page<Task>; label: string })
 
 function TableFrame({ busy, children }: { busy?: boolean; children: ReactNode }) {
   return (
-    <div className={cn("rounded-xl border transition-opacity", busy && "opacity-60")} aria-busy={busy}>
+    <div className={cn("transition-opacity", busy && "opacity-60")} aria-busy={busy}>
       <Table>{children}</Table>
     </div>
   )

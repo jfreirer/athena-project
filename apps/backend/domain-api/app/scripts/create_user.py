@@ -9,8 +9,10 @@ User and membership are created in a single transaction: if the membership
 fails, the user is not created either.
 
 ``--superadmin`` grants the platform role (full control over every
-organization). It is the only way, together with ``app.scripts.set_superadmin``,
-to create a superadmin: the API never grants it.
+organization). The API also creates superadmin accounts, but only for a superadmin
+(``POST /members`` with ``is_superadmin``); this script, together with
+``app.scripts.set_superadmin``, is how the first one is made and how an existing
+account is promoted or demoted: the API never changes the role of an existing user.
 
 The password is prompted interactively (twice). For automation, pass
 ``--password-stdin`` and pipe the password through standard input.

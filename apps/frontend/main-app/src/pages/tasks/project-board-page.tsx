@@ -96,7 +96,7 @@ function TaskCard({
         onDragEnd()
       }}
       className={cn(
-        "group/card flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
+        "group/card flex flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
         editable && "cursor-grab active:cursor-grabbing",
         (dragging || moving) && "opacity-50",
       )}
@@ -247,14 +247,14 @@ function BoardColumn({
       </header>
       {isPending ? (
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-20 rounded-lg" />
-          <Skeleton className="h-20 rounded-lg" />
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-20 rounded-2xl" />
         </div>
       ) : (
         <ul className="flex min-h-24 flex-col gap-2">
           {tasks?.map(renderCard)}
           {tasks?.length === 0 && (
-            <li className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+            <li className="rounded-2xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
               {editable ? "Arrastra tareas aquí" : "Sin tareas"}
             </li>
           )}

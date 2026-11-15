@@ -166,7 +166,7 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
           <FormSheetDescription>
             {isEdit
               ? "Cambia el nombre o la descripción del proyecto."
-              : "Serás su primer administrador y podrás añadir a otras personas de la organización."}
+              : "Serás su propietario y podrás añadir a otras personas de la organización."}
           </FormSheetDescription>
         </FormSheetHeader>
         <FormSheetForm onSubmit={onSubmit}>
@@ -326,7 +326,7 @@ const DRAFT_STATE: Record<"generating" | "ready" | "failed", string> = {
 function PendingDrafts({ drafts, onOpen }: { drafts: Draft[]; onOpen: () => void }) {
   return (
     <Alert>
-      <SparkleIcon />
+      <SparkleIcon className="text-ai" />
       <AlertTitle>
         {drafts.length === 1
           ? "Tienes una propuesta de planificación sin terminar"

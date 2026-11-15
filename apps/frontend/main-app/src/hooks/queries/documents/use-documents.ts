@@ -14,6 +14,8 @@ const documentsKeys = {
   all: (organizationId: string | null) => ['organizations', organizationId, 'documents'] as const,
   list: (organizationId: string | null, container: DocumentContainer, filters: DocumentFilters) =>
     [...documentsKeys.all(organizationId), 'list', container, filters] as const,
+  count: (organizationId: string | null, container: DocumentContainer | null) =>
+    [...documentsKeys.all(organizationId), 'count', container] as const,
   versions: (organizationId: string | null, documentId: string) =>
     [...documentsKeys.all(organizationId), 'versions', documentId] as const,
   folders: (organizationId: string | null, projectId: string | null) =>
@@ -27,6 +29,19 @@ export function useDocuments(container: DocumentContainer, filters: DocumentFilt
     queryKey: documentsKeys.list(organizationId, container, filters),
     queryFn: () => documentsService.list(container, filters),
     refetchInterval: (query) => (query.state.data?.items.some(isProcessing) ? 5000 : false),
+  })
+}
+
+/**
+ * How many documents a container has, whatever the folder: the counter of its tab.
+ * `null`: the container is not known yet (nothing is requested).
+ */
+export function useDocumentCount(container: DocumentContainer | null) {
+  const organizationId = useActiveOrganizationId()
+  return useQuery({
+    queryKey: documentsKeys.count(organizationId, container),
+    queryFn: () => documentsService.count(container!),
+    enabled: !!organizationId && container !== null,
   })
 }
 

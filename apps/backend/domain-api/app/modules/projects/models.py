@@ -18,6 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 from app.core.models import OrganizationScopedMixin, audit_user_column
+from app.modules.memberships.models import MembershipRole
 
 # Project key: uppercase letter followed by 1-9 uppercase letters or digits (ATH, WEB2...).
 # Prefix of the task identifiers (ATH-1, ATH-2...), so it never changes after creation.
@@ -45,6 +46,16 @@ class ProjectRole(StrEnum):
 
     def at_least(self, minimum: "ProjectRole") -> bool:
         return self.level >= minimum.level
+
+
+def capped_project_role(
+    organization_role: MembershipRole | None, role: ProjectRole | None
+) -> ProjectRole | None:
+    """The project role a user really has: a ``contributor`` of the organization works on the
+    projects it belongs to but never manages them, whatever role it was given in them."""
+    if organization_role == MembershipRole.CONTRIBUTOR and role == ProjectRole.ADMIN:
+        return ProjectRole.MEMBER
+    return role
 
 
 # Role hierarchy: higher value = more privileges

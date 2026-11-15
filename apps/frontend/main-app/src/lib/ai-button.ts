@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 export const aiButtonClassName = (enabled: boolean, className?: string) =>
   cn(
     enabled &&
-      "border-transparent bg-amber-400 text-amber-950 hover:bg-amber-400/90 aria-expanded:bg-amber-400 aria-expanded:text-amber-950 dark:bg-amber-400 dark:hover:bg-amber-400/90",
+      // `outline` sets its own dark background and hover text, so both need overriding here
+      "border-transparent bg-ai text-ai-foreground hover:bg-ai/90 hover:text-ai-foreground aria-expanded:bg-ai aria-expanded:text-ai-foreground dark:bg-ai dark:hover:bg-ai/90",
     className,
   )

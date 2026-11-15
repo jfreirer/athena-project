@@ -309,7 +309,7 @@ export function VersionsDialog({
         ) : versions.isError ? (
           <ErrorAlert message={getDocumentErrorMessage(versions.error)} />
         ) : (
-          <ul className="flex max-h-80 flex-col divide-y overflow-y-auto rounded-lg border">
+          <ul className="flex max-h-80 flex-col divide-y overflow-y-auto rounded-2xl border">
             {versions.data.map((version) => (
               <li key={version.id} className="flex items-center gap-3 p-3 text-sm">
                 <span className="font-mono text-muted-foreground">v{version.number}</span>

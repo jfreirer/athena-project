@@ -2,7 +2,8 @@
  * Role of the user inside one organization (`MembershipRole` in the domain API).
  * Platform-wide control is not an organization role: see `User.isSuperadmin`.
  */
-export type OrganizationRole = 'admin' | 'member'
+/** `member` is shown as "Project Manager" and `contributor` as "Miembro" (the lowest one). */
+export type OrganizationRole = 'admin' | 'member' | 'contributor'
 
 /** `MyOrganizationRead` in the domain API. */
 export interface OrganizationDto {

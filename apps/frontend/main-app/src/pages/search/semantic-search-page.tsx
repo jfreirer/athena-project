@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PageHeader } from "@/components/page-header"
 import { MagnifyingGlassIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { Link } from '@tanstack/react-router'
 
@@ -126,14 +127,12 @@ export function SemanticSearchPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <header className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Busqueda semantica</h1>
-        <p className="text-sm text-muted-foreground">
-          Encuentra fragmentos relevantes en documentos, tareas, comentarios y proyectos de tu organizacion.
-        </p>
-      </header>
+      <PageHeader
+        title="Búsqueda semántica"
+        description="Encuentra fragmentos relevantes en documentos, tareas, comentarios y proyectos de tu organización."
+      />
 
-      <section className="grid gap-3 rounded-lg border p-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
+      <section className="grid gap-3 rounded-2xl border p-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="relative">
           <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -242,7 +241,7 @@ export function SemanticSearchPage() {
       ) : (
         <ul className="flex flex-col gap-2">
           {search.data.results.map((result) => (
-            <li key={result.chunkId} className="rounded-lg border p-3">
+            <li key={result.chunkId} className="rounded-2xl border p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="outline">{sourceBadgeLabel(result.sourceType)}</Badge>
                 <Badge variant="secondary">{Math.round(result.similarity * 100)}%</Badge>

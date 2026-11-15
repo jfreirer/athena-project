@@ -74,12 +74,24 @@ async def test_disabled_superadmin_is_rejected(client, factory, world: World):
     assert response.status_code == 400
 
 
-async def test_superadmin_cannot_be_granted_through_the_api(client, world: World):
-    # No endpoint accepts is_superadmin: adding a member with it is ignored
+async def test_an_organization_admin_cannot_create_a_superadmin_through_the_api(client, world: World):
+    # Only a superadmin may ask for the platform role: an admin gets 403 and nothing is created
     response = await client.post(
         "/members",
         headers=auth(world.admin_a, world.org_a),
         json={"email": "new@a.example.com", "password": "a-long-password", "is_superadmin": True},
+    )
+    assert response.status_code == 403
+    login = await client.post(
+        "/auth/token", data={"username": "new@a.example.com", "password": "a-long-password"}
+    )
+    assert login.status_code == 401
+
+    # Without the flag the same admin creates an ordinary account
+    response = await client.post(
+        "/members",
+        headers=auth(world.admin_a, world.org_a),
+        json={"email": "new@a.example.com", "password": "a-long-password"},
     )
     assert response.status_code == 201
     token = (

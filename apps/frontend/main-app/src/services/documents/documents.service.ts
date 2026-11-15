@@ -76,6 +76,15 @@ export const documentsService = {
     return { items: page.items.map(toDocument), total: page.total }
   },
 
+  /** Every document of a container, folders included (for the counter of a tab). */
+  async count(container: DocumentContainer) {
+    const params: Record<string, string | number> = { scope: container.scope, page_size: 1 }
+    if (container.scope !== 'organization') params.project_id = container.projectId
+    if (container.scope === 'task') params.task_id = container.taskId
+    const page = await ragApiClient.get<PageDto<DocumentDto>>('/documents', { params })
+    return page.total
+  },
+
   async upload(container: DocumentContainer, input: DocumentUploadInput) {
     const form = new FormData()
     form.append('file', input.file)

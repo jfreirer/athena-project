@@ -18,7 +18,7 @@ function ProjectTile({ project }: { project: HomeProject }) {
     <Link
       to="/projects/$projectId"
       params={{ projectId: project.id }}
-      className="flex flex-col gap-3 rounded-lg border p-3 transition-colors hover:bg-muted/40"
+      className="flex flex-col gap-3 rounded-2xl border p-3 transition-colors hover:bg-muted/40"
     >
       <div className="flex items-center gap-2">
         <ProjectKeyBadge projectKey={project.key} />
@@ -34,7 +34,7 @@ function ProjectTile({ project }: { project: HomeProject }) {
           aria-valuenow={project.doneTasks}
           aria-label={`${project.doneTasks} de ${project.totalTasks} tareas hechas`}
         >
-          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${percent}%` }} />
+          <div className="h-full rounded-full bg-success transition-[width] duration-500 ease-out" style={{ width: `${percent}%` }} />
         </div>
         <div className="flex justify-between text-muted-foreground">
           <span>
@@ -81,7 +81,7 @@ export function MyProjectsCard() {
         {projects.isPending ? (
           <div className="grid gap-3 @3xl/main:grid-cols-2" aria-hidden>
             {Array.from({ length: 4 }, (_, index) => (
-              <Skeleton key={index} className="h-28 rounded-lg" />
+              <Skeleton key={index} className="h-28 rounded-2xl" />
             ))}
           </div>
         ) : projects.isError ? (

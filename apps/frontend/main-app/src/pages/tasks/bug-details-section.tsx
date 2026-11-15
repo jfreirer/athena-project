@@ -106,7 +106,7 @@ function BugTexts({ bug, editable, update, saving }: BugDetailsSectionProps) {
           )}
         </div>
         {bug.stepsToReproduce ? (
-          <pre className="rounded-lg bg-muted/50 p-3 font-mono text-xs whitespace-pre-wrap">
+          <pre className="rounded-2xl bg-muted/50 p-3 font-mono text-xs whitespace-pre-wrap">
             {bug.stepsToReproduce}
           </pre>
         ) : (

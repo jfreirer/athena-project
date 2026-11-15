@@ -1,6 +1,7 @@
 import { BuildingsIcon, IdentificationCardIcon, ShieldCheckIcon } from "@phosphor-icons/react"
 
 import { RoleBadge } from "@/components/role-badge"
+import { TabCount } from "@/components/tab-count"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -24,6 +25,9 @@ import { PROFILE_TABS } from "./profile-tabs"
 export function ProfilePage() {
   const { data: user } = useCurrentUser()
   const [tab, setTab] = useUrlTab(PROFILE_TABS)
+  const organizations = useOrganizations()
+  // A superadmin gets every organization; only the ones it belongs to are memberships
+  const organizationCount = organizations.data?.filter((item) => item.role !== null).length
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
@@ -55,6 +59,7 @@ export function ProfilePage() {
           <TabsTrigger value="organizations" className="flex-none">
             <BuildingsIcon />
             Organizaciones
+            <TabCount value={organizationCount} />
           </TabsTrigger>
         </TabsList>
         <TabsContent value="details" className="max-w-2xl">
@@ -104,7 +109,7 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
             {memberships.map((organization) => (
               <li key={organization.id} className="flex items-center justify-between gap-4 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-md border">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
                     <BuildingsIcon className="size-4" />
                   </div>
                   <div className="flex min-w-0 flex-col">

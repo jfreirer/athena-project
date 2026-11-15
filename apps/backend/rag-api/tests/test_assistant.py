@@ -46,8 +46,8 @@ async def world(db) -> World:
     other_task_id = await create_task(db, organization_id, other_project_id, number=1)
     viewer = await create_user(db, "viewer@acme.test")
     member = await create_user(db, "member@acme.test")
-    await add_membership(db, viewer, organization_id, "member")
-    await add_membership(db, member, organization_id, "member")
+    await add_membership(db, viewer, organization_id, "contributor")
+    await add_membership(db, member, organization_id, "contributor")
     await add_project_member(db, project_id, viewer, organization_id, "viewer")
 
     document_id = await insert_returning(
@@ -129,6 +129,41 @@ def llm() -> FakeLLM:
 async def api(db, embedder, llm):
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client
+
+
+async def test_the_miembro_asks_from_its_projects_and_the_organization_documents(api, world, db):
+    miembro = await create_user(db, "miembro@acme.test")
+    await add_membership(db, miembro, world.organization_id, "contributor")
+    await add_project_member(db, world.project_id, miembro, world.organization_id, "member")
+    await db.commit()
+    response = await api.post(
+        "/assistant/query",
+        json={"query": "Hola"},
+        headers=auth_headers(miembro, world.organization_id),
+    )
+    assert response.status_code == 200, response.text
+    # the organization's "Manual" and the task of its project; never the other project's task
+    assert [source["content"] for source in response.json()["sources"]] == [
+        "Manual de vacaciones",
+        "ATH-1 · tarea visible",
+    ]
+
+
+async def test_the_project_manager_asks_over_every_project_and_the_documents(api, world, db):
+    manager = await create_user(db, "manager@acme.test")
+    await add_membership(db, manager, world.organization_id, "member")
+    await db.commit()
+    response = await api.post(
+        "/assistant/query",
+        json={"query": "Hola"},
+        headers=auth_headers(manager, world.organization_id),
+    )
+    assert response.status_code == 200, response.text
+    contents = [source["content"] for source in response.json()["sources"]]
+    # the organization's "Manual" and the tasks of every project, with or without a role
+    assert "Manual de vacaciones" in contents
+    assert "ATH-1 · tarea visible" in contents
+    assert len(contents) > 2
 
 
 async def test_query_answers_without_storing_anything(api, world, llm):

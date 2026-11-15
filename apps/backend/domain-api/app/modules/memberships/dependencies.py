@@ -2,9 +2,17 @@
 
 Access model:
 - superadmin (``User.is_superadmin``): everything, in every organization, even
-  without a membership.
-- admin (membership role): everything inside the organizations it belongs to.
-- member (membership role): limited access inside its organizations.
+  without a membership. The only one who creates superadmin accounts and who can edit
+  or remove them.
+- admin (membership role): the same, but only inside the organizations it belongs to,
+  and never over a superadmin account (creating, editing or removing it).
+- member (membership role, shown as "Project Manager"): creates projects and manages the
+  ones it creates (it becomes their project admin); sees every project of the organization
+  (as a viewer where it has no role in it) and reads the rest of its organization.
+- contributor (membership role, shown as "Miembro"): its own workspace only. It works on
+  the projects it belongs to (creating tasks) but never manages them (its project role is
+  capped at member), and it does not create projects nor read members, teams or the
+  organization's documents.
 
 rag-api replicates these rules (rag-api: app/modules/auth/dependencies.py):
 any change here must be made there too.
@@ -12,6 +20,12 @@ any change here must be made there too.
 Use these aliases in routers instead of checking roles by hand:
 - ``CurrentTenant``: any member of the active organization (or a superadmin).
 - ``AdminTenant``: admin of the active organization (or a superadmin).
+- ``OrganizationReader``: who reads the organization itself (members, teams): the ``member``
+  role ("Project Manager") and above. The ``contributor`` ("Miembro") only has its own
+  workspace: the projects it belongs to and their tasks.
+- ``ProjectCreator``: who may create projects (and plan them): the ``member`` role,
+  shown as "Project Manager", and above. Deleting projects and managing the ones
+  it did not create stay with the admin.
 - ``SuperAdmin``: superadmin; not tied to an organization.
 """
 
@@ -122,4 +136,8 @@ async def require_superadmin(current_user: CurrentUser) -> User:
 
 
 AdminTenant = Annotated[TenantContext, Depends(require_role(MembershipRole.ADMIN))]
+# Named apart from ``CurrentTenant`` so the permission to create projects can be tightened
+# (a new, lower organization role) without touching the routers
+ProjectCreator = Annotated[TenantContext, Depends(require_role(MembershipRole.MEMBER))]
+OrganizationReader = Annotated[TenantContext, Depends(require_role(MembershipRole.MEMBER))]
 SuperAdmin = Annotated[User, Depends(require_superadmin)]

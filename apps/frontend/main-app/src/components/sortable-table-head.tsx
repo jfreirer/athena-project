@@ -37,7 +37,7 @@ export function SortableTableHead<S extends string>({
         type="button"
         onClick={() => sorting.toggle(field, firstOrder)}
         className={cn(
-          "-mx-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30",
+          "-mx-1 inline-flex items-center gap-1 rounded-full px-1 py-0.5 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30",
           align === "right" && "flex-row-reverse",
           active ? "text-foreground" : "text-muted-foreground",
         )}

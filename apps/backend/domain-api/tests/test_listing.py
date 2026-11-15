@@ -196,8 +196,21 @@ async def test_projects_search_and_sorting(client, world: World, projects, param
     assert keys == expected
 
 
-async def test_projects_search_only_within_visible_projects(client, world: World, projects):
+async def test_projects_search_only_within_visible_projects(client, world: World, projects, db):
+    # as a "Miembro", member_a only finds the projects it belongs to (ATH and DATA, not WEB)
+    await db.execute(
+        update(Membership)
+        .where(Membership.user_id == world.member_a.user_id)
+        .values(role=MembershipRole.CONTRIBUTOR)
+    )
+    await db.commit()
     headers = auth(world.member_a, world.org_a)
     assert await listed(client, "/projects", headers, "key", search="e") == ["ATH", "DATA"]
     response = await client.get("/projects", headers=headers, params={"search": "website"})
     assert response.json()["total"] == 0
+
+
+async def test_a_project_manager_searches_every_project(client, world: World, projects):
+    headers = auth(world.member_a, world.org_a)
+    response = await client.get("/projects", headers=headers, params={"search": "website"})
+    assert [p["key"] for p in response.json()["items"]] == ["WEB"]

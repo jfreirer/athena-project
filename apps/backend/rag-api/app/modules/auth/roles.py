@@ -13,6 +13,7 @@ class MembershipRole(StrEnum):
 
     ADMIN = "admin"
     MEMBER = "member"
+    CONTRIBUTOR = "contributor"
 
     @property
     def level(self) -> int:
@@ -23,6 +24,7 @@ class MembershipRole(StrEnum):
 
 
 _MEMBERSHIP_LEVELS: dict[MembershipRole, int] = {
+    MembershipRole.CONTRIBUTOR: 5,
     MembershipRole.MEMBER: 10,
     MembershipRole.ADMIN: 20,
 }
@@ -49,3 +51,13 @@ _PROJECT_LEVELS: dict[ProjectRole, int] = {
     ProjectRole.MEMBER: 20,
     ProjectRole.ADMIN: 30,
 }
+
+
+def capped_project_role(
+    organization_role: MembershipRole | None, role: ProjectRole | None
+) -> ProjectRole | None:
+    """Same rule as domain-api (projects/models.py): a ``contributor`` of the organization
+    works on its projects but never manages them, whatever role it was given in them."""
+    if organization_role == MembershipRole.CONTRIBUTOR and role == ProjectRole.ADMIN:
+        return ProjectRole.MEMBER
+    return role

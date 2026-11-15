@@ -81,7 +81,7 @@ const TYPE_ICONS = {
 function TypeBadge({ type }: { type: IndexSourceType }) {
   const Icon = TYPE_ICONS[type]
   return (
-    <Badge variant="outline" className="gap-1">
+    <Badge variant="secondary" className="gap-1">
       <Icon />
       {SOURCE_TYPE_NAMES[type]}
     </Badge>
@@ -197,7 +197,7 @@ export function IndexItemsTable({
 
   return (
     <>
-      <div className="overflow-hidden rounded-xl border">
+      <div className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -209,11 +209,11 @@ export function IndexItemsTable({
                   aria-label="Seleccionar todos los elementos de la página"
                 />
               </TableHead>
-              <TableHead>Tipo</TableHead>
+              <TableHead className="hidden @xl/main:table-cell">Tipo</TableHead>
               <TableHead>Elemento</TableHead>
               <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Fragmentos</TableHead>
-              <TableHead>Última indexación</TableHead>
+              <TableHead className="hidden text-right @3xl/main:table-cell">Fragmentos</TableHead>
+              <TableHead className="hidden @4xl/main:table-cell">Última indexación</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">Acciones</span>
               </TableHead>
@@ -234,10 +234,10 @@ export function IndexItemsTable({
                       aria-label={`Seleccionar ${item.title}`}
                     />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden @xl/main:table-cell">
                     <TypeBadge type={item.sourceType} />
                   </TableCell>
-                  <TableCell className="max-w-0 min-w-56">
+                  <TableCell className="max-w-0 min-w-40">
                     <div className="flex flex-col gap-0.5">
                       <span className="truncate font-medium" title={item.title}>
                         {item.title}
@@ -250,10 +250,10 @@ export function IndexItemsTable({
                   <TableCell>
                     <StatusBadge item={item} />
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
+                  <TableCell className="hidden text-right tabular-nums @3xl/main:table-cell">
                     {item.chunkCount > 0 ? formatNumber(item.chunkCount) : "—"}
                   </TableCell>
-                  <TableCell className="text-muted-foreground">
+                  <TableCell className="hidden text-muted-foreground @4xl/main:table-cell">
                     {item.indexedAt ? (
                       <time dateTime={item.indexedAt} title={formatDateTime(item.indexedAt)}>
                         {formatRelative(item.indexedAt)}

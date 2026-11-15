@@ -42,7 +42,7 @@ function toKpis(stats: MemberStats): Kpi[] {
               icon: WarningIcon,
               tone: "warning",
             }
-          : { text: plural(stats.members, "miembro", "miembros"), icon: UsersThreeIcon },
+          : { text: plural(stats.members, "Project Manager", "Project Managers"), icon: UsersThreeIcon },
       detail: "Control total de la organización",
     },
   ]

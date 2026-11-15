@@ -10,6 +10,7 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { ListPagination } from "@/components/list-pagination"
 import { ListSearchInput } from "@/components/list-search-input"
 import { NoSearchResults } from "@/components/no-search-results"
@@ -98,21 +99,18 @@ export function OrganizationsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Organizaciones</h1>
-          <p className="text-sm text-muted-foreground">
-            Todas las organizaciones de la plataforma. Como superadmin tienes control total sobre
-            todas ellas.
-          </p>
-        </div>
+      <PageHeader
+        title="Organizaciones"
+        description="Todas las organizaciones de la plataforma. Como superadmin tienes control total sobre todas ellas."
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o dominio…" />
         <Button onClick={() => setCreating(true)}>
           <PlusIcon data-icon="inline-start" />
           Nueva organización
         </Button>
       </div>
-
-      <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o dominio…" />
 
       {organizations.isPending ? (
         <div className="flex flex-col gap-3 rounded-xl border p-4">
@@ -147,7 +145,7 @@ export function OrganizationsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               organizations.isPlaceholderData && "opacity-60",
             )}
             aria-busy={organizations.isPlaceholderData}

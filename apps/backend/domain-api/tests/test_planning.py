@@ -65,9 +65,22 @@ async def test_creates_project_epics_and_tasks_in_order(client, world: World, db
     )
 
 
-async def test_only_organization_admins(client, world: World):
+async def test_a_project_manager_applies_a_plan_and_becomes_its_admin(client, world: World):
     response = await client.post(
         "/projects/from-plan", json=PLAN, headers=auth(world.member_a, world.org_a)
+    )
+    assert response.status_code == 201, response.text
+    project = response.json()
+    assert (project["key"], project["role"], project["created_by"]) == (
+        "NEW",
+        "admin",
+        str(world.member_a.user_id),
+    )
+
+
+async def test_only_organization_members_apply_a_plan(client, world: World):
+    response = await client.post(
+        "/projects/from-plan", json=PLAN, headers=auth(world.outsider, world.org_a)
     )
     assert response.status_code == 403
 

@@ -182,7 +182,7 @@ export function TaskTimeTab({ projectId, task, editable, canManageAll }: TaskTim
           )}
         </Empty>
       ) : (
-        <div className="rounded-xl border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">

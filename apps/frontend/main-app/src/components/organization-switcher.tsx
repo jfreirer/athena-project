@@ -95,7 +95,7 @@ export function OrganizationSwitcher() {
               onClick={() => switchOrganization(organization.id)}
               className="gap-2 p-2"
             >
-              <div className="flex size-6 items-center justify-center rounded-md border">
+              <div className="flex size-6 items-center justify-center rounded-full border">
                 {organization.logo}
               </div>
               <div className="grid flex-1 leading-tight">
@@ -105,7 +105,7 @@ export function OrganizationSwitcher() {
                 </span>
               </div>
               {organization.id === activeOrganization.id ? (
-                <span className="rounded-full bg-violet-500/15 px-2 py-0.5 text-xs font-medium text-violet-700 dark:text-violet-300">
+                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary dark:bg-primary/25 dark:text-foreground">
                   Activa
                 </span>
               ) : (

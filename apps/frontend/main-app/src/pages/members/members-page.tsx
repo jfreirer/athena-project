@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { WarningCircleIcon, UsersIcon } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
@@ -63,10 +64,7 @@ export function MembersPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Usuarios</h1>
-        <p className="text-sm text-muted-foreground">Personas con acceso a {organizationName}.</p>
-      </div>
+      <PageHeader title="Usuarios" description={`Personas con acceso a ${organizationName}.`} />
 
       {activeOrganizationId && <MemberStatsCards />}
 
@@ -128,7 +126,7 @@ export function MembersPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               members.isPlaceholderData && "opacity-60",
             )}
             aria-busy={members.isPlaceholderData}
@@ -146,7 +144,7 @@ export function MembersPage() {
                     field="joined_at"
                     sorting={sorting}
                     firstOrder="desc"
-                    className="hidden md:table-cell"
+                    className="hidden @2xl/main:table-cell"
                   >
                     Alta
                   </SortableTableHead>
@@ -173,7 +171,7 @@ export function MembersPage() {
                               {member.fullName?.trim() || member.email}
                             </Link>
                             {isSelf && <span className="text-muted-foreground">(tú)</span>}
-                            {member.disabled && <Badge variant="outline">Desactivado</Badge>}
+                            {member.disabled && <Badge variant="secondary">Desactivado</Badge>}
                           </span>
                           <span className="truncate text-xs text-muted-foreground">
                             {member.email}
@@ -181,19 +179,25 @@ export function MembersPage() {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <RoleBadge role={member.role} />
+                        <span className="flex items-center gap-1.5">
+                          <RoleBadge role={member.role} />
+                          {member.isSuperadmin && <RoleBadge role="superadmin" />}
+                        </span>
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                      <TableCell className="hidden text-muted-foreground @2xl/main:table-cell">
                         {formatDate(member.joinedAt)}
                       </TableCell>
                       {canManage && (
                         <TableCell className="text-right">
-                          <MemberActions
-                            member={member}
-                            isSelf={isSelf}
-                            organizationName={organizationName}
-                            showDetailLink
-                          />
+                          {/* A superadmin account is only managed by a superadmin */}
+                          {(!member.isSuperadmin || can("superadmins:manage")) && (
+                            <MemberActions
+                              member={member}
+                              isSelf={isSelf}
+                              organizationName={organizationName}
+                              showDetailLink
+                            />
+                          )}
                         </TableCell>
                       )}
                     </TableRow>

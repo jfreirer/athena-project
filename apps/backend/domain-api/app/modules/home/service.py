@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.comments.service import comment_read, user_ref
 from app.modules.memberships.dependencies import TenantContext
 from app.modules.memberships.models import MembershipRole
-from app.modules.projects.models import Project
+from app.modules.projects.models import Project, capped_project_role
 from app.modules.projects.repository import ProjectRepository
 from app.modules.tasks.models import Task
 from app.modules.tasks.repository import AssignedFilters, TaskRepository
@@ -108,7 +108,9 @@ class HomeService:
             read = task_read(project.key, task_row)
             items.append(
                 HomeTaskRead(
-                    **read.model_dump(), project=_project_ref(project), project_role=role
+                    **read.model_dump(),
+                    project=_project_ref(project),
+                    project_role=capped_project_role(tenant.role, role),
                 )
             )
         return items, total
@@ -126,7 +128,7 @@ class HomeService:
                 key=project.key,
                 name=project.name,
                 description=project.description,
-                role=role,
+                role=capped_project_role(tenant.role, role),
                 member_count=member_count,
                 total_tasks=total_tasks,
                 done_tasks=done_tasks,
@@ -139,8 +141,10 @@ class HomeService:
     async def list_activity(
         self, tenant: TenantContext, *, limit: int, offset: int
     ) -> tuple[list[HomeActivityRead], int]:
-        """Comments and history of the projects the user can see (every project of the
-        organization for its admins, their own for everybody else), newest first."""
+        """Comments and history of the projects the user belongs to (every project of the
+        organization only for its admins), newest first. Like the rest of Inicio, it is
+        about the user's own work: a Project Manager sees every project in the project
+        list, but not its activity here."""
         organization_id = tenant.organization_id
         visible = self.projects.visible_project_ids(
             organization_id,

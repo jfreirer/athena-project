@@ -319,7 +319,7 @@ export function TaskFormSheet({
               />
 
               {type === "bug" && (
-                <FieldSet className="rounded-lg border p-3">
+                <FieldSet className="rounded-2xl border p-3">
                   <FieldLegend variant="label">Datos del bug</FieldLegend>
                   <FieldGroup className="gap-4">
                     <Controller

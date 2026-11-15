@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
+import { PageHeader } from "@/components/page-header"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -134,7 +135,7 @@ function References({ references }: { references: ReferenceProject[] }) {
       </h2>
       <ul className="grid gap-2 sm:grid-cols-2">
         {references.map((reference) => (
-          <li key={reference.projectId} className="flex flex-col gap-1 rounded-lg border p-3 text-sm">
+          <li key={reference.projectId} className="flex flex-col gap-1 rounded-2xl border p-3 text-sm">
             <Link
               to="/projects/$projectId"
               params={{ projectId: reference.projectId }}
@@ -174,7 +175,7 @@ function TaskEditor({
   const proposed = task.proposed
   const items = epics.map((epic) => ({ value: epic.id, label: epic.title || "Épica sin título" }))
   return (
-    <li className="flex flex-col gap-2 rounded-lg border p-3">
+    <li className="flex flex-col gap-2 rounded-2xl border p-3">
       <div className="flex flex-wrap items-start gap-2">
         <Input
           value={task.title}
@@ -533,11 +534,10 @@ export function ProjectPlanPage({ draftId }: { draftId: string }) {
           <ArrowLeftIcon data-icon="inline-start" />
           Proyectos
         </Button>
-        <h1 className="text-xl font-semibold">Planificación del nuevo proyecto</h1>
-        <p className="text-sm text-muted-foreground">
-          Propuesta con IA a partir de proyectos parecidos de la organización. Revísala y cámbiala
-          antes de crear el proyecto: no se crea nada hasta que lo confirmes.
-        </p>
+        <PageHeader
+          title="Planificación del nuevo proyecto"
+          description="Propuesta con IA a partir de proyectos parecidos de la organización. Revísala y cámbiala antes de crear el proyecto: no se crea nada hasta que lo confirmes."
+        />
       </div>
 
       {draft.isPending ? (

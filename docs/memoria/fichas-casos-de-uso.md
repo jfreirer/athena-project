@@ -81,12 +81,12 @@
 
 **Casos de uso:** UC-05 (miembros de la organización), UC-06 (equipos) y UC-08 (miembros del proyecto). Los tres comparten la misma forma de trabajo: buscar, asignar y quitar.
 
-**Actores:** administrador de organización (gestiona); miembro de organización (consulta). Administrador de proyecto (gestiona los miembros del proyecto).
+**Actores:** administrador de organización (gestiona); miembro de organización (consulta). Propietario del proyecto (gestiona los miembros del proyecto).
 
 **Objetivo:** dar acceso a la organización o al proyecto a las personas adecuadas, con el rol correcto, y retirarlo cuando ya no proceda.
 
 **Precondiciones**
-- El usuario tiene rol de administrador en la organización (UC-05 y UC-06) o en el proyecto (UC-08).
+- El usuario tiene rol de administrador en la organización (UC-05 y UC-06) o de propietario en el proyecto (UC-08).
 
 **Postcondiciones**
 - La persona aparece en la lista correspondiente con su rol.
@@ -99,7 +99,7 @@
 | Pantalla | N | Campo | Obligatorio | Reglas |
 |---|---|---|---|---|
 | PANT-05 | 1 | Correo electrónico | Sí | Formato de correo válido. |
-| PANT-05 | 2 | Rol | Sí | Administrador o Miembro. Por defecto, Miembro. |
+| PANT-05 | 2 | Rol | Sí | Administrador, Project Manager o Miembro. Por defecto, Project Manager. |
 | PANT-06 | 1 | Correo electrónico | Sí | Igual que en PANT-05. |
 | PANT-06 | 2 | Rol | Sí | Igual que en PANT-05. |
 | PANT-06 | 3 | Nombre completo | No | Hasta 255 caracteres. |
@@ -154,7 +154,7 @@
 | PANT-16 | 2 | Buscar usuarios | No | Búsqueda de personas de la organización. |
 
 **Flujo principal**
-1. El administrador de proyecto abre **Miembros** del proyecto (PANT-15) y pulsa **Añadir miembros**.
+1. El propietario del proyecto abre **Miembros** del proyecto (PANT-15) y pulsa **Añadir miembros**.
 2. Elige el rol (PANT-16 (1)), busca a la persona (2) y pulsa **Añadir**.
 3. Para cambiar un rol, usa el menú **Rol en el proyecto** de la fila del miembro. La aplicación confirma «Rol actualizado».
 4. Para quitar a un miembro, confirma en el diálogo «¿Quitar a {nombre} del proyecto?». Sus tareas quedan sin asignar.
@@ -166,12 +166,12 @@
 
 ## F-03 Gestionar proyectos
 
-**Caso de uso:** UC-07 · **Actores:** administrador de organización (crea y elimina); administrador de proyecto (edita el suyo).
+**Caso de uso:** UC-07 · **Actores:** administrador de organización (crea y elimina); propietario del proyecto (edita el suyo).
 
 **Objetivo:** crear, actualizar y eliminar proyectos dentro de la organización.
 
 **Precondiciones**
-- El usuario es administrador de la organización (para crear o eliminar) o administrador del proyecto (para editar).
+- El usuario es administrador de la organización (para crear o eliminar) o propietario del proyecto (para editar).
 
 **Postcondiciones**
 - El proyecto aparece en la lista de proyectos con su clave, nombre y descripción.
@@ -186,12 +186,12 @@
 | PANT-13 | 3 | Descripción | No | Hasta 2000 caracteres. |
 
 **Flujo principal: crear proyecto**
-1. El administrador abre **Proyectos** (PANT-12) y pulsa **Nuevo proyecto**.
+1. El administrador de la organización o un Project Manager abre **Proyectos** (PANT-12) y pulsa **Nuevo proyecto**. Quien lo crea queda como propietario del proyecto.
 2. Introduce nombre (1), clave (2) y descripción (3).
 3. Pulsa **Crear**. La aplicación confirma «Proyecto creado» y muestra el mensaje «Ya puedes añadir miembros a {nombre}».
 
 **Flujo principal: editar proyecto**
-1. El administrador del proyecto abre la edición del proyecto y cambia el nombre (1) o la descripción (3).
+1. El propietario del proyecto abre la edición del proyecto y cambia el nombre (1) o la descripción (3).
 2. La clave no se puede modificar: aparece deshabilitada con el texto «identifica las tareas del proyecto».
 3. Pulsa **Guardar**. La aplicación confirma «Proyecto actualizado».
 
@@ -203,18 +203,18 @@
 **Flujos alternativos**
 - **A1. Clave repetida:** «Ya hay un proyecto con esa clave», junto al campo 2.
 - **A2. Nombre repetido:** «Ya hay un proyecto con ese nombre», junto al campo 1.
-- **A3. Administrador de proyecto que intenta eliminar:** la operación no está permitida. Solo el administrador de la organización puede eliminar proyectos.
+- **A3. Propietario del proyecto que intenta eliminar:** la operación no está permitida. Solo el administrador de la organización puede eliminar proyectos.
 
 ---
 
 ## F-04 Configurar el flujo de trabajo
 
-**Caso de uso:** UC-09 · **Actor:** administrador de proyecto.
+**Caso de uso:** UC-09 · **Actor:** propietario del proyecto.
 
 **Objetivo:** definir qué estados tienen las tareas del proyecto, en qué orden aparecen como columnas, y qué cambios de estado están permitidos.
 
 **Precondiciones**
-- El usuario es administrador del proyecto.
+- El usuario es propietario del proyecto.
 
 **Postcondiciones**
 - El tablero muestra los estados en el orden definido.
@@ -308,7 +308,7 @@
 
 ## F-06 Gestionar tareas
 
-**Caso de uso:** UC-11 · **Actor:** miembro de proyecto (y administrador de proyecto).
+**Caso de uso:** UC-11 · **Actor:** miembro de proyecto (y propietario del proyecto).
 **Variante:** UC-15 Sugerir estimación.
 
 **Objetivo:** registrar el trabajo del proyecto como épicas, tareas, bugs y subtareas, con sus datos, y mantenerlo actualizado.
@@ -467,7 +467,7 @@
 
 **Postcondiciones**
 - El registro aparece en la pestaña **Tiempo** de la tarea, en el informe de horas del proyecto (UC-18) y en la estimación frente a lo realizado.
-- Solo el autor del registro o un administrador del proyecto puede editarlo o eliminarlo.
+- Solo el autor del registro o un propietario del proyecto puede editarlo o eliminarlo.
 
 **Datos que introduce el usuario**
 
@@ -490,7 +490,7 @@
 **Flujos alternativos**
 - **A1. Tiempo fuera de rango:** «Máximo 24 horas por registro», o «Escribe una duración como 1h 30m, 1.5h o 90m».
 - **A2. Día futuro:** «No se pueden registrar horas en días futuros».
-- **A3. Registro de otra persona:** la aplicación indica que solo su autor o un administrador del proyecto puede cambiarlo.
+- **A3. Registro de otra persona:** la aplicación indica que solo su autor o un propietario del proyecto puede cambiarlo.
 - **A4. Épica:** la opción **Registrar horas** no aparece.
 
 ---

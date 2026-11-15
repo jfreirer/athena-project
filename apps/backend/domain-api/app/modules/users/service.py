@@ -29,7 +29,7 @@ class UserService:
     async def get_by_email(self, email: str) -> User | None:
         return await self.repository.get_by_email(normalize_email(email))
 
-    async def create_user(self, data: UserCreate) -> User:
+    async def create_user(self, data: UserCreate, *, is_superadmin: bool = False) -> User:
         email = normalize_email(data.email)
 
         if await self.repository.get_by_email(email) is not None:
@@ -38,7 +38,12 @@ class UserService:
         # Argon2 is CPU-bound: keep it off the event loop
         hashed_password = await to_thread.run_sync(hash_password, data.password)
 
-        user = User(email=email, full_name=data.full_name, hashed_password=hashed_password)
+        user = User(
+            email=email,
+            full_name=data.full_name,
+            hashed_password=hashed_password,
+            is_superadmin=is_superadmin,
+        )
         try:
             # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
             async with self.db.begin_nested():
@@ -95,6 +100,8 @@ class UserService:
         await self.db.flush()
 
     async def set_superadmin(self, user: User, value: bool) -> None:
-        """Grant/revoke the platform role. Only reachable from the CLI, never from the API."""
+        """Grant/revoke the platform role of an existing account. Only reachable from the CLI:
+        the API can create a superadmin account (``MemberAdd.is_superadmin``, superadmin only)
+        but never promotes or demotes an existing one."""
         user.is_superadmin = value
         await self.db.flush()

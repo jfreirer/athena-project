@@ -10,6 +10,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -161,7 +162,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
       <div>
         <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link to="/teams" />}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -169,19 +170,11 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate text-xl font-semibold">{team.data.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {team.data.description ?? "Sin descripción"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {members.data ? `${plural(members.data.length, "miembro", "miembros")} · ` : ""}
-            Creado el {formatDate(team.data.createdAt)}
-          </p>
-        </div>
-        <Can permission="teams:manage">
-          <div className="flex items-center gap-2">
+      <PageHeader
+        title={<span className="truncate">{team.data.name}</span>}
+        description={team.data.description ?? "Sin descripción"}
+        actions={
+          <Can permission="teams:manage">
             <AddTeamMembersSheet teamId={teamId} teamName={team.data.name} memberIds={memberIds} />
             <DropdownMenu>
               <DropdownMenuTrigger
@@ -205,9 +198,14 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </Can>
-      </div>
+          </Can>
+        }
+      >
+        <p className="text-xs text-muted-foreground">
+          {members.data ? `${plural(members.data.length, "miembro", "miembros")} · ` : ""}
+          Creado el {formatDate(team.data.createdAt)}
+        </p>
+      </PageHeader>
 
       {members.isPending ? (
         <div className="flex flex-col gap-3 rounded-xl border p-4">
@@ -244,7 +242,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="rounded-xl border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>

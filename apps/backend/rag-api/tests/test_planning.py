@@ -45,6 +45,7 @@ class World:
     admin: uuid.UUID
     other_admin: uuid.UUID
     member: uuid.UUID
+    outsider: uuid.UUID  # no membership in the organization
 
 
 @pytest.fixture
@@ -55,7 +56,7 @@ async def world(db) -> World:
     task = await create_task(db, organization_id, similar, number=1)
     users = {
         name: await create_user(db, f"{name}@acme.test")
-        for name in ("admin", "other_admin", "member")
+        for name in ("admin", "other_admin", "member", "outsider")
     }
     await add_membership(db, users["admin"], organization_id, "admin")
     await add_membership(db, users["other_admin"], organization_id, "admin")
@@ -207,8 +208,16 @@ async def test_create_draft(api, world, db):
     )
 
 
-async def test_only_organization_admins(api, world):
-    assert (await create_draft(api, world, user="member")).status_code == 403
+async def test_a_project_manager_can_ask_for_a_plan(api, world, db):
+    response = await create_draft(api, world, user="member")
+    assert response.status_code == 202, response.text
+    # it only plans from what it can see: the projects it belongs to, not every project
+    allowed = set((await stored(db)).allowed_project_ids)
+    assert allowed <= {world.similar_project, world.other_project}
+
+
+async def test_only_organization_members_can_ask_for_a_plan(api, world):
+    assert (await create_draft(api, world, user="outsider")).status_code == 403
 
 
 async def test_description_must_say_something(api, world):
@@ -388,7 +397,12 @@ async def test_open_drafts_of_the_user(api, world, db):
     assert [draft["project_plan_draft_id"] for draft in response.json()] == [
         second["project_plan_draft_id"]
     ]
+    # a Project Manager only lists its own drafts: none of the admins'
     member = await api.get(
         "/project-plan-drafts", headers=auth_headers(world.member, world.organization_id)
     )
-    assert member.status_code == 403
+    assert (member.status_code, member.json()) == (200, [])
+    outsider = await api.get(
+        "/project-plan-drafts", headers=auth_headers(world.outsider, world.organization_id)
+    )
+    assert outsider.status_code == 403

@@ -1,8 +1,9 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import {
   ArrowLeftIcon,
   InfoIcon,
+  PencilSimpleIcon,
   UserCircleMinusIcon,
   UsersThreeIcon,
   WarningCircleIcon,
@@ -10,6 +11,7 @@ import {
 
 import { Forbidden } from "@/components/forbidden"
 import { RoleBadge } from "@/components/role-badge"
+import { TabCount } from "@/components/tab-count"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -39,6 +41,7 @@ import {
   ORGANIZATION_ROLE_LABELS,
 } from "@/services/organizations/organizations.mappers"
 import { MemberActions } from "./member-actions"
+import { MemberEditSheet } from "./member-edit-sheet"
 import { MEMBER_TABS } from "./member-tabs"
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
@@ -52,6 +55,7 @@ function initials(name: string) {
 /** A member of the active organization, in tabs: its data and the teams it belongs to. */
 export function MemberDetailPage({ userId }: { userId: string }) {
   const navigate = useNavigate()
+  const [editing, setEditing] = useState(false)
   const [tab, setTab] = useUrlTab(MEMBER_TABS)
   const { data: currentUser } = useCurrentUser()
   const { data: organization } = useCurrentOrganization()
@@ -143,18 +147,32 @@ export function MemberDetailPage({ userId }: { userId: string }) {
               <span className="truncate">{name}</span>
               {isSelf && <span className="text-base font-normal text-muted-foreground">(tú)</span>}
               <RoleBadge role={data.role} />
+              {data.isSuperadmin && <RoleBadge role="superadmin" />}
               {data.disabled && <Badge variant="outline">Desactivado</Badge>}
             </h1>
             <p className="truncate text-sm text-muted-foreground">{data.email}</p>
           </div>
         </div>
-        {can("members:manage") && (
-          <MemberActions
-            member={data}
-            isSelf={isSelf}
-            organizationName={organizationName}
-            onRemoved={() => void navigate({ to: "/members" })}
-          />
+        {/* A superadmin account is only managed by a superadmin */}
+        {can("members:manage") && (!data.isSuperadmin || can("superadmins:manage")) && (
+          <div className="flex items-center gap-2">
+            <Button variant="outline" onClick={() => setEditing(true)}>
+              <PencilSimpleIcon data-icon="inline-start" />
+              Editar usuario
+            </Button>
+            <MemberActions
+              member={data}
+              isSelf={isSelf}
+              organizationName={organizationName}
+              onRemoved={() => void navigate({ to: "/members" })}
+            />
+            <MemberEditSheet
+              open={editing}
+              onOpenChange={setEditing}
+              member={data}
+              organizationName={organizationName}
+            />
+          </div>
         )}
       </div>
 
@@ -167,9 +185,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
           <TabsTrigger value="teams" className="flex-none">
             <UsersThreeIcon />
             Equipos
-            <Badge variant="secondary" className="ml-0.5 tabular-nums">
-              {data.teams.length}
-            </Badge>
+            <TabCount value={data.teams.length} />
           </TabsTrigger>
         </TabsList>
         <TabsContent value="info" className="max-w-2xl">
@@ -241,7 +257,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
                   {data.teams.map((team) => (
                     <li key={team.id} className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-md border">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
                           <UsersThreeIcon className="size-4" />
                         </div>
                         <div className="flex min-w-0 flex-col">

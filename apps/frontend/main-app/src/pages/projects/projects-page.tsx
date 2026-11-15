@@ -10,6 +10,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -80,6 +81,8 @@ export function ProjectsPage() {
   useClampPage(page, projects.data?.pages, projects.isPlaceholderData, setPage)
   const { can, canInProject } = usePermissions()
   const isOrganizationAdmin = can("projects:manage")
+  const seesEveryProject = can("projects:read-all")
+  const canCreate = can("projects:create")
   const navigate = useNavigate()
   const deleteProject = useDeleteProject()
 
@@ -107,14 +110,14 @@ export function ProjectsPage() {
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold">Proyectos</h1>
-        <p className="text-sm text-muted-foreground">
-          {isOrganizationAdmin
+      <PageHeader
+        title="Proyectos"
+        description={
+          seesEveryProject
             ? `Todos los proyectos de ${organizationName}.`
-            : `Proyectos de ${organizationName} en los que participas.`}
-        </p>
-      </div>
+            : `Proyectos de ${organizationName} en los que participas.`
+        }
+      />
 
       {activeOrganizationId && (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -122,7 +125,7 @@ export function ProjectsPage() {
             label="Buscar proyectos"
             placeholder="Buscar por nombre, clave o descripción…"
           />
-          <Can permission="projects:manage">
+          <Can permission="projects:create">
             <Button onClick={() => setCreating(true)}>
               <PlusIcon data-icon="inline-start" />
               Nuevo proyecto
@@ -181,14 +184,18 @@ export function ProjectsPage() {
             <EmptyMedia variant="icon">
               <KanbanIcon />
             </EmptyMedia>
-            <EmptyTitle>{isOrganizationAdmin ? "Sin proyectos" : "Aún no participas en ningún proyecto"}</EmptyTitle>
+            <EmptyTitle>{seesEveryProject ? "Sin proyectos" : "Aún no participas en ningún proyecto"}</EmptyTitle>
             <EmptyDescription>
-              {isOrganizationAdmin
-                ? "Crea el primer proyecto de la organización y añade a las personas que trabajarán en él."
-                : "Cuando un administrador te añada a un proyecto, aparecerá aquí."}
+              {seesEveryProject
+                ? canCreate
+                  ? "Crea el primer proyecto de la organización y añade a las personas que trabajarán en él."
+                  : "Todavía no hay proyectos en la organización."
+                : canCreate
+                  ? "Crea uno nuevo o, cuando te añadan a un proyecto, aparecerá aquí."
+                  : "Cuando alguien te añada a un proyecto, aparecerá aquí."}
             </EmptyDescription>
           </EmptyHeader>
-          {isOrganizationAdmin && (
+          {canCreate && (
             <EmptyContent>
               <Button onClick={() => setCreating(true)}>
                 <PlusIcon data-icon="inline-start" />
@@ -201,7 +208,7 @@ export function ProjectsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               projects.isPlaceholderData && "opacity-60",
             )}
             aria-busy={projects.isPlaceholderData}
@@ -215,12 +222,13 @@ export function ProjectsPage() {
                   <SortableTableHead field="name" sorting={sorting}>
                     Proyecto
                   </SortableTableHead>
-                  <TableHead>Tu rol</TableHead>
+                  <TableHead className="hidden @xl/main:table-cell">Tu rol</TableHead>
                   <SortableTableHead
                     field="member_count"
                     sorting={sorting}
                     firstOrder="desc"
                     align="right"
+                    className="hidden @lg/main:table-cell"
                   >
                     Miembros
                   </SortableTableHead>
@@ -228,7 +236,7 @@ export function ProjectsPage() {
                     field="created_at"
                     sorting={sorting}
                     firstOrder="desc"
-                    className="hidden md:table-cell"
+                    className="hidden @3xl/main:table-cell"
                   >
                     Creado
                   </SortableTableHead>
@@ -245,8 +253,8 @@ export function ProjectsPage() {
                     <TableCell>
                       <ProjectKeyBadge projectKey={project.key} />
                     </TableCell>
-                    <TableCell>
-                      <div className="flex max-w-xl min-w-0 flex-col">
+                    <TableCell className="w-full max-w-0 min-w-40">
+                      <div className="flex min-w-0 flex-col">
                         <Link
                           to="/projects/$projectId"
                           params={{ projectId: project.id }}
@@ -259,13 +267,13 @@ export function ProjectsPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden @xl/main:table-cell">
                       <ProjectRoleBadge role={project.role} />
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="hidden text-right tabular-nums @lg/main:table-cell">
                       {project.memberCount}
                     </TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                    <TableCell className="hidden text-muted-foreground @3xl/main:table-cell">
                       {formatDate(project.createdAt)}
                     </TableCell>
                     {showActions && (

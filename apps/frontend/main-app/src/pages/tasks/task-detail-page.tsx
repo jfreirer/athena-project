@@ -20,7 +20,9 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { DatePicker } from "@/components/date-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { TabCount } from "@/components/tab-count"
+import { useResolutionSuggestions } from "@/hooks/queries/bug-resolution/use-bug-resolution"
+import { useDocumentCount } from "@/hooks/queries/documents/use-documents"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -116,7 +118,7 @@ function TaskTitle({ task, editable, update, saving }: {
         {editable ? (
           <button
             type="button"
-            className="-mx-1 rounded-md px-1 text-left hover:bg-muted/60"
+            className="-mx-1 rounded-xl px-1 text-left hover:bg-muted/60"
             onClick={() => setDraft(task.title)}
             title="Editar título"
           >
@@ -219,7 +221,7 @@ function TaskDescription({ task, editable, update, saving }: {
         <button
           type="button"
           onClick={() => setDraft("")}
-          className="rounded-lg border border-dashed px-3 py-4 text-left text-sm text-muted-foreground hover:bg-muted/40"
+          className="rounded-2xl border border-dashed px-3 py-4 text-left text-sm text-muted-foreground hover:bg-muted/40"
         >
           Añade una descripción…
         </button>
@@ -589,6 +591,13 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   const deleteTask = useDeleteTask(projectId)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [tab, setTab] = useUrlTab(TASK_TABS)
+  // The proposals of the AI for a bug: the panel of its tab reads the same query
+  const proposals = useResolutionSuggestions(projectId, number ?? 0, {
+    enabled: number !== null && !!task.data?.bug,
+  })
+  const documentCount = useDocumentCount(
+    task.data ? { scope: "task", projectId, taskId: task.data.id } : null,
+  )
 
   const backToBacklog = (
     <Button
@@ -743,7 +752,7 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         : `${loggedNote.trim()} Esta acción no se puede deshacer.`.trim()
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
       <div>{backToBacklog}</div>
 
       <div className="flex items-center justify-between gap-4">
@@ -791,40 +800,32 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
           )}
           {current.bug && (
             <TabsTrigger value="proposals" className="flex-none">
-              <SparkleIcon />
+              <SparkleIcon className="text-ai" />
               Propuestas
+              <TabCount value={proposals.data?.length} />
             </TabsTrigger>
           )}
           {hasChildren && (
             <TabsTrigger value="children" className="flex-none">
               <ListChecksIcon />
               {current.type === "epic" ? "Tareas y bugs" : "Subtareas"}
-              <Badge variant="secondary" className="ml-0.5 tabular-nums">
-                {current.childCount}
-              </Badge>
+              <TabCount value={current.childCount} />
             </TabsTrigger>
           )}
           <TabsTrigger value="activity" className="flex-none">
             <ChatCircleIcon />
             Actividad
-            {current.commentCount > 0 && (
-              <Badge variant="secondary" className="ml-0.5 tabular-nums">
-                {current.commentCount}
-              </Badge>
-            )}
+            <TabCount value={current.commentCount} />
           </TabsTrigger>
           <TabsTrigger value="time" className="flex-none">
             <ClockIcon />
             Horas
-            {current.loggedMinutes > 0 && (
-              <Badge variant="secondary" className="ml-0.5 tabular-nums">
-                {formatDuration(current.loggedMinutes)}
-              </Badge>
-            )}
+            <TabCount value={current.loggedMinutes}>{formatDuration(current.loggedMinutes)}</TabCount>
           </TabsTrigger>
           <TabsTrigger value="documents" className="flex-none">
             <FilesIcon />
             Documentos
+            <TabCount value={documentCount.data} />
           </TabsTrigger>
         </TabsList>
         {/* Keep the page's font size (the panel defaults to text-xs) */}
