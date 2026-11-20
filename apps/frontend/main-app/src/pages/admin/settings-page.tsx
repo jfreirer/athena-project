@@ -61,7 +61,7 @@ export function SettingsPage() {
   const settings = useSettings()
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Configuración"
         description="Ajustes generales de la aplicación. Afectan a todas las organizaciones."
@@ -144,7 +144,7 @@ function SettingsForm({ settings }: { settings: Settings }) {
   return (
     <>
       <form onSubmit={onSubmit} noValidate className="max-w-2xl">
-        <Card>
+        <Card variant="flat">
           <CardHeader>
             <CardTitle>Indexación e IA</CardTitle>
             <CardDescription>

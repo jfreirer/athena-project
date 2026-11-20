@@ -46,6 +46,7 @@ export function ListSearchInput({ placeholder, label, className }: ListSearchInp
     <div className={cn("relative w-full sm:w-72", className)}>
       <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
       <Input
+        variant="pill"
         type="search"
         value={text}
         onChange={(event) => onChange(event.target.value)}

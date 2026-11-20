@@ -5,14 +5,16 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  FormSheet,
+  FormSheetBody,
+  FormSheetClose,
+  FormSheetContent,
+  FormSheetDescription,
+  FormSheetFooter,
+  FormSheetForm,
+  FormSheetHeader,
+  FormSheetTitle,
+} from "@/components/form-sheet"
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -126,17 +128,18 @@ export function UploadDocumentDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Subir documento</DialogTitle>
-            <DialogDescription>
+    <FormSheet open={open} onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+            <FormSheetTitle>Subir documento</FormSheetTitle>
+            <FormSheetDescription>
               Se procesa en segundo plano para que la búsqueda y la IA puedan usarlo.
-            </DialogDescription>
-          </DialogHeader>
-          {!!error && <ErrorAlert message={getDocumentErrorMessage(error)} />}
-          <FieldGroup className="gap-3">
+            </FormSheetDescription>
+          </FormSheetHeader>
+        <FormSheetForm onSubmit={onSubmit}>
+          <FormSheetBody>
+            {!!error && <ErrorAlert message={getDocumentErrorMessage(error)} />}
+            <FieldGroup className="gap-3">
             <Field data-invalid={tooLarge || undefined}>
               <FieldLabel htmlFor="document-file">Fichero</FieldLabel>
               <Input
@@ -184,18 +187,19 @@ export function UploadDocumentDialog({
               </Field>
             )}
           </FieldGroup>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" disabled={pending} />}>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" type="button" disabled={pending} />}>
               Cancelar
-            </DialogClose>
+            </FormSheetClose>
             <Button type="submit" disabled={!file || tooLarge || pending}>
               {pending && <Spinner data-icon="inline-start" />}
               Subir
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
   )
 }
 
@@ -231,14 +235,15 @@ export function EditDocumentDialog({
   }
 
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <form onSubmit={onSubmit} className="flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>Editar documento</DialogTitle>
-          </DialogHeader>
-          {!!error && <ErrorAlert message={getDocumentErrorMessage(error)} />}
-          <FieldGroup className="gap-3">
+    <FormSheet open onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+            <FormSheetTitle>Editar documento</FormSheetTitle>
+          </FormSheetHeader>
+        <FormSheetForm onSubmit={onSubmit}>
+          <FormSheetBody>
+            {!!error && <ErrorAlert message={getDocumentErrorMessage(error)} />}
+            <FieldGroup className="gap-3">
             <Field>
               <FieldLabel htmlFor="edit-document-title">Título</FieldLabel>
               <Input
@@ -269,18 +274,19 @@ export function EditDocumentDialog({
               </Field>
             )}
           </FieldGroup>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" disabled={pending} />}>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" type="button" disabled={pending} />}>
               Cancelar
-            </DialogClose>
+            </FormSheetClose>
             <Button type="submit" disabled={!title.trim() || pending}>
               {pending && <Spinner data-icon="inline-start" />}
               Guardar
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
   )
 }
 
@@ -296,49 +302,51 @@ export function VersionsDialog({
 }) {
   const versions = useDocumentVersions(document.id)
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Versiones de {document.title}</DialogTitle>
-          <DialogDescription>
+    <FormSheet open onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+          <FormSheetTitle>Versiones de {document.title}</FormSheetTitle>
+          <FormSheetDescription>
             La búsqueda usa la última versión procesada correctamente.
-          </DialogDescription>
-        </DialogHeader>
-        {versions.isPending ? (
-          <Skeleton className="h-24 w-full" />
-        ) : versions.isError ? (
-          <ErrorAlert message={getDocumentErrorMessage(versions.error)} />
-        ) : (
-          <ul className="flex max-h-80 flex-col divide-y overflow-y-auto rounded-2xl border">
-            {versions.data.map((version) => (
-              <li key={version.id} className="flex items-center gap-3 p-3 text-sm">
-                <span className="font-mono text-muted-foreground">v{version.number}</span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate">{version.filename}</span>
-                  <span className="text-xs text-muted-foreground">
-                    {formatBytes(version.sizeBytes)} · {formatRelative(version.createdAt)}
-                    {version.createdBy && ` · ${version.createdBy}`}
-                  </span>
-                </div>
-                {version.id === document.indexedVersionId ? (
-                  <Badge variant="secondary">En búsqueda</Badge>
-                ) : version.status === "failed" ? (
-                  <Badge variant="destructive">{VERSION_STATUS_LABELS.failed}</Badge>
-                ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Descargar la versión ${version.number}`}
-                  onClick={() => onDownload(version.id)}
-                >
-                  <DownloadSimpleIcon />
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </DialogContent>
-    </Dialog>
+          </FormSheetDescription>
+        </FormSheetHeader>
+        <FormSheetBody>
+          {versions.isPending ? (
+            <Skeleton className="h-24 w-full" />
+          ) : versions.isError ? (
+            <ErrorAlert message={getDocumentErrorMessage(versions.error)} />
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {versions.data.map((version) => (
+                <li key={version.id} className="flex items-center gap-3 p-3 text-sm">
+                  <span className="font-mono text-muted-foreground">v{version.number}</span>
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate">{version.filename}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {formatBytes(version.sizeBytes)} · {formatRelative(version.createdAt)}
+                      {version.createdBy && ` · ${version.createdBy}`}
+                    </span>
+                  </div>
+                  {version.id === document.indexedVersionId ? (
+                    <Badge variant="secondary">En búsqueda</Badge>
+                  ) : version.status === "failed" ? (
+                    <Badge variant="destructive">{VERSION_STATUS_LABELS.failed}</Badge>
+                  ) : null}
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Descargar la versión ${version.number}`}
+                    onClick={() => onDownload(version.id)}
+                  >
+                    <DownloadSimpleIcon />
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </FormSheetBody>
+      </FormSheetContent>
+    </FormSheet>
   )
 }
 
@@ -360,20 +368,20 @@ export function FolderNameDialog({
 }) {
   const [name, setName] = useState(initialName)
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <form
+    <FormSheet open onOpenChange={onOpenChange}>
+      <FormSheetContent>
+        <FormSheetHeader>
+            <FormSheetTitle>{title}</FormSheetTitle>
+          </FormSheetHeader>
+        <FormSheetForm
           onSubmit={(event) => {
             event.preventDefault()
             if (name.trim()) onSave(name.trim(), () => onOpenChange(false))
           }}
-          className="flex flex-col gap-4"
         >
-          <DialogHeader>
-            <DialogTitle>{title}</DialogTitle>
-          </DialogHeader>
-          {!!error && <ErrorAlert message={getFolderErrorMessage(error)} />}
-          <Field>
+          <FormSheetBody>
+            {!!error && <ErrorAlert message={getFolderErrorMessage(error)} />}
+            <Field>
             <FieldLabel htmlFor="folder-name">Nombre</FieldLabel>
             <Input
               id="folder-name"
@@ -383,17 +391,18 @@ export function FolderNameDialog({
               onChange={(event) => setName(event.target.value)}
             />
           </Field>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" type="button" disabled={pending} />}>
+          </FormSheetBody>
+          <FormSheetFooter>
+            <FormSheetClose render={<Button variant="outline" type="button" disabled={pending} />}>
               Cancelar
-            </DialogClose>
+            </FormSheetClose>
             <Button type="submit" disabled={!name.trim() || pending}>
               {pending && <Spinner data-icon="inline-start" />}
               Guardar
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </FormSheetFooter>
+        </FormSheetForm>
+      </FormSheetContent>
+    </FormSheet>
   )
 }

@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { Forbidden } from "@/components/forbidden"
+import { HEADER_MARK } from "@/components/page-header"
 import { RoleBadge } from "@/components/role-badge"
 import { TabCount } from "@/components/tab-count"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -34,6 +35,7 @@ import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDate, plural } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/http/api-error"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import {
@@ -129,7 +131,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
   const organizationName = organization?.name ?? "la organización"
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <div>
         <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link to="/members" />}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -142,7 +144,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
           <Avatar className="size-14">
             <AvatarFallback className="text-lg">{initials(name)}</AvatarFallback>
           </Avatar>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
             <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
               <span className="truncate">{name}</span>
               {isSelf && <span className="text-base font-normal text-muted-foreground">(tú)</span>}
@@ -177,7 +179,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value)} className="gap-4">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList variant="line" className="w-full justify-start">
           <TabsTrigger value="info" className="flex-none">
             <InfoIcon />
             Información
@@ -189,7 +191,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="info" className="max-w-2xl">
-          <Card>
+          <Card variant="flat">
             <CardHeader>
               <CardTitle>Información</CardTitle>
               <CardDescription>Su cuenta en {organizationName}.</CardDescription>
@@ -221,7 +223,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
         </TabsContent>
 
         <TabsContent value="teams" className="max-w-2xl">
-          <Card>
+          <Card variant="flat">
             <CardHeader>
               <CardTitle>Equipos</CardTitle>
               <CardDescription>
@@ -232,7 +234,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
             </CardHeader>
             <CardContent>
               {data.teams.length === 0 ? (
-                <Empty className="border p-6">
+                <Empty>
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
                       <UsersThreeIcon />

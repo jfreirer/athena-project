@@ -168,7 +168,7 @@ export function BugSeverityField({
  */
 export function BugDetailsSection(props: BugDetailsSectionProps) {
   return (
-    <section className="flex flex-col gap-3 rounded-xl border p-4" aria-labelledby="bug-details-title">
+    <section className="flex flex-col gap-3" aria-labelledby="bug-details-title">
       <h2 id="bug-details-title" className="text-sm font-medium">
         Datos del bug
       </h2>

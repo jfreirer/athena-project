@@ -11,6 +11,7 @@
         try {
           var stored = localStorage.getItem("theme");
           if (stored !== "light") document.documentElement.classList.add("dark");
+          if (localStorage.getItem("density") === "compact") document.documentElement.classList.add("density-compact");
         } catch (e) {
           document.documentElement.classList.add("dark");
         }

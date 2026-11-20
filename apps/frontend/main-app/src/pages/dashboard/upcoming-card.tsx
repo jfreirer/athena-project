@@ -74,7 +74,7 @@ export function UpcomingCard() {
   }
 
   return (
-    <Card className="min-w-0">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base">Próximos vencimientos</CardTitle>
         <CardDescription>Lo que se te ha pasado y lo que vence en la próxima semana.</CardDescription>

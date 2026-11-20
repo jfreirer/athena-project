@@ -59,7 +59,7 @@ function SimilarBugs({ bugs }: { bugs: SimilarBug[] }) {
   return (
     <div className="flex flex-col gap-2">
       <h3 className="text-xs text-muted-foreground">Bugs parecidos resueltos</h3>
-      <ul className="flex flex-col divide-y rounded-2xl border">
+      <ul className="flex flex-col divide-y">
         {bugs.map((bug) => (
           <li key={bug.taskId} className="flex flex-col gap-1 p-3 text-sm">
             <div className="flex items-baseline justify-between gap-2">

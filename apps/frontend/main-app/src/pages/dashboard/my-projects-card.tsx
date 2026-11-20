@@ -67,7 +67,7 @@ export function MyProjectsCard() {
   const projects = useHomeProjects({ page: 1, pageSize: SHOWN })
 
   return (
-    <Card className="min-w-0">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base">Mis proyectos</CardTitle>
         <CardDescription>Donde tienes más trabajo pendiente, primero.</CardDescription>

@@ -56,7 +56,7 @@ export function IndexIssuesChart({ types }: { types: TypeSummary[] | undefined }
   const excludedNote = excluded > 0 ? ` ${plural(excluded, "excluido", "excluidos")} a propósito.` : ""
 
   return (
-    <Card className="h-full">
+    <Card variant="flat" className="h-full">
       <CardHeader>
         <CardTitle>Elementos sin indexar y excluidos</CardTitle>
         <CardDescription>

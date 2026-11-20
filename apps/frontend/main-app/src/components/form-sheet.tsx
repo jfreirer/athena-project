@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { HEADER_MARK } from "@/components/page-header"
 import { cn } from "@/lib/utils"
 
 /**
@@ -35,19 +36,26 @@ export const FormSheet = Sheet
 export const FormSheetTrigger = SheetTrigger
 export const FormSheetClose = SheetClose
 
-/** 384px wide on larger screens, full width on phones. */
+/** 384px wide on larger screens, full width on phones; floating, with rounded corners. */
 export function FormSheetContent({ className, ...props }: ComponentProps<typeof SheetContent>) {
   return (
     <SheetContent
       side="right"
       showCloseButton={false}
-      className={cn("gap-0 data-[side=right]:w-full", className)}
+      className={cn(
+        // Floating panel with rounded corners, like the inset content of the app
+        "gap-0 overflow-hidden rounded-2xl data-[side=right]:inset-y-2 data-[side=right]:right-2 data-[side=right]:h-[calc(100%-1rem)] data-[side=right]:w-[calc(100%-1rem)] data-[side=right]:border-l-0 data-[side=right]:sm:w-96",
+        className
+      )}
       {...props}
     />
   )
 }
 
-/** Title and description, with the close button (hide it with `showCloseButton={false}`). */
+/**
+ * Title and description, marked as a header (the bar of `HEADER_MARK`), with the close button
+ * (hide it with `showCloseButton={false}`).
+ */
 export function FormSheetHeader({
   children,
   showCloseButton = true,
@@ -56,8 +64,8 @@ export function FormSheetHeader({
   showCloseButton?: boolean
 }) {
   return (
-    <div className="flex items-start gap-3 border-b p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
+    <div className="flex items-start gap-3 p-4">
+      <div className={cn("flex min-w-0 flex-1 flex-col gap-1", HEADER_MARK)}>{children}</div>
       {showCloseButton && (
         <SheetClose
           render={<Button variant="ghost" size="icon-sm" className="-mt-1 -mr-1" aria-label="Cerrar" />}
@@ -92,5 +100,5 @@ export function FormSheetBody({ className, ...props }: ComponentProps<"div">) {
 }
 
 export function FormSheetFooter({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cn("flex justify-end gap-2 border-t p-4", className)} {...props} />
+  return <div className={cn("flex justify-end gap-2 p-4", className)} {...props} />
 }

@@ -96,7 +96,7 @@ function TaskCard({
         onDragEnd()
       }}
       className={cn(
-        "group/card flex flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
+        "group/card flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
         editable && "cursor-grab active:cursor-grabbing",
         (dragging || moving) && "opacity-50",
       )}
@@ -151,14 +151,15 @@ function TaskCard({
           <span className="truncate">{task.parent.title}</span>
         </span>
       )}
-      <div className="flex items-center gap-2">
+      {/* The fields wrap onto a second line instead of overflowing the card */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <TaskTypeIcon type={task.type} className="size-3.5" />
         <span className="font-mono text-xs text-muted-foreground">{task.identifier}</span>
         <TaskPriorityIcon priority={task.priority} />
         {task.bug && <BugSeverityBadge severity={task.bug.severity} />}
         <TaskProgress done={task.doneChildCount} total={task.childCount} className="[&>div]:w-8" />
         <TaskCommentCount count={task.commentCount} />
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex shrink-0 items-center gap-2">
           <TaskDueDate task={task} />
           <TaskAssigneeAvatar assignee={task.assignee} />
         </span>

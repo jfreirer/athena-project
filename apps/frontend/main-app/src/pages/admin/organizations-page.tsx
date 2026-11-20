@@ -98,7 +98,7 @@ export function OrganizationsPage() {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Organizaciones"
         description="Todas las organizaciones de la plataforma. Como superadmin tienes control total sobre todas ellas."
@@ -113,7 +113,7 @@ export function OrganizationsPage() {
       </div>
 
       {organizations.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-6 w-full" />
           ))}
@@ -132,7 +132,7 @@ export function OrganizationsPage() {
       ) : organizations.data.total === 0 && query ? (
         <NoSearchResults nothing="Ninguna organización" />
       ) : organizations.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <BuildingsIcon />

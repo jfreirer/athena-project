@@ -49,6 +49,8 @@ interface FieldSelectProps<T> {
   "aria-label"?: string
   className?: string
   size?: "sm" | "default"
+  /** `pill` inside dense rows (tables, lists); the underline of forms by default. */
+  variant?: "underline" | "pill"
 }
 
 function OptionsSelect<T extends string>({
@@ -59,6 +61,7 @@ function OptionsSelect<T extends string>({
   id,
   className,
   size,
+  variant,
   "aria-label": ariaLabel,
 }: FieldSelectProps<T> & { items: { value: T; label: ReactNode }[] }) {
   return (
@@ -68,7 +71,13 @@ function OptionsSelect<T extends string>({
       onValueChange={(next) => next !== null && onChange(next)}
       disabled={disabled}
     >
-      <SelectTrigger id={id} size={size} className={className ?? "w-full"} aria-label={ariaLabel}>
+      <SelectTrigger
+        id={id}
+        size={size}
+        variant={variant}
+        className={className ?? "w-full"}
+        aria-label={ariaLabel}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

@@ -185,7 +185,7 @@ export function IndexingPage() {
   }, [organizationId, navigate])
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Indexación"
         description="Contenido de la organización que la búsqueda y el agente pueden usar. Reindexa lo que falte o excluye lo que no quieras que se consulte."
@@ -240,7 +240,7 @@ export function IndexingPage() {
                 setSearch({ type: value === "all" ? undefined : (value as IndexSourceType) })
               }
             >
-              <SelectTrigger className="w-48" aria-label="Filtrar por tipo">
+              <SelectTrigger variant="pill" className="w-48" aria-label="Filtrar por tipo">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -260,7 +260,7 @@ export function IndexingPage() {
                 setSearch({ status: value === "all" ? undefined : (value as IndexItemStatus) })
               }
             >
-              <SelectTrigger className="w-44" aria-label="Filtrar por estado">
+              <SelectTrigger variant="pill" className="w-44" aria-label="Filtrar por estado">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -303,7 +303,7 @@ export function IndexingPage() {
           </div>
 
           {items.isPending ? (
-            <div className="flex flex-col gap-3 rounded-xl border p-4">
+            <div className="flex flex-col gap-3">
               {Array.from({ length: 5 }, (_, index) => (
                 <div key={index} className="flex items-center justify-between gap-4">
                   <div className="flex flex-1 flex-col gap-1.5">
@@ -328,7 +328,7 @@ export function IndexingPage() {
           ) : items.data.total === 0 && (query || search.status) ? (
             <NoSearchResults nothing="Ningún elemento" />
           ) : items.data.total === 0 ? (
-            <Empty className="border">
+            <Empty>
               <EmptyHeader>
                 <EmptyMedia variant="icon">
                   <DatabaseIcon />

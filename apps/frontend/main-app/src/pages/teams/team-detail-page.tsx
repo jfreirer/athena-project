@@ -162,7 +162,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <div>
         <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link to="/teams" />}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -208,7 +208,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
       </PageHeader>
 
       {members.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="flex flex-col gap-1.5">
               <Skeleton className="h-4 w-40" />
@@ -228,7 +228,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
           </AlertDescription>
         </Alert>
       ) : members.data.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />

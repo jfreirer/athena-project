@@ -81,7 +81,7 @@ export function TimeProgress({
           aria-label={`${formatDuration(logged)} de ${formatDuration(estimate)} estimadas`}
         >
           <div
-            className={cn("h-full rounded-full", over ? "bg-destructive" : "bg-primary")}
+            className={cn("h-full rounded-full", over ? "bg-destructive" : "bg-foreground/70")}
             style={{ width: `${Math.min(100, (logged / estimate) * 100)}%` }}
           />
         </div>
@@ -142,7 +142,7 @@ export function TaskTimeTab({ projectId, task, editable, canManageAll }: TaskTim
       </div>
 
       {time.isPending ? (
-        <div className="flex flex-col gap-2 rounded-xl border p-4">
+        <div className="flex flex-col gap-2">
           <Skeleton className="h-5 w-full" />
           <Skeleton className="h-5 w-2/3" />
         </div>
@@ -158,7 +158,7 @@ export function TaskTimeTab({ projectId, task, editable, canManageAll }: TaskTim
           </AlertDescription>
         </Alert>
       ) : time.data.entries.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ClockIcon />

@@ -16,7 +16,7 @@ const ORGANIZATION = { scope: "organization" } as const
 export function DocumentsPage() {
   const { can } = usePermissions()
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Documentación"
         description="Documentos de toda la organización. Los de un proyecto o una tarea están en su página."

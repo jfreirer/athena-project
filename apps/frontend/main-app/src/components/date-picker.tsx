@@ -31,7 +31,7 @@ interface DatePickerProps {
 }
 
 /**
- * A day picker: a button showing the date ("15 oct 2026") that opens a calendar in
+ * A day picker: a field (underlined, like the inputs of forms) showing the date ("15 oct 2026") that opens a calendar in
  * Spanish (weeks start on Monday).
  */
 export function DatePicker({
@@ -67,7 +67,8 @@ export function DatePicker({
             aria-invalid={ariaInvalid}
             aria-label={ariaLabel}
             className={cn(
-              "w-full justify-start font-normal",
+              // The underline of the form fields (see `Input`)
+              "w-full justify-start rounded-none border-0 border-b border-muted-foreground/40 bg-transparent px-0 font-normal hover:bg-transparent focus-visible:border-ring focus-visible:shadow-[0_1px_0_0_var(--color-ring)] focus-visible:ring-0 aria-invalid:border-destructive aria-invalid:shadow-[0_1px_0_0_var(--color-destructive)] aria-invalid:ring-0 has-data-[icon=inline-start]:pl-0 dark:bg-transparent dark:hover:bg-transparent",
               !value && "text-muted-foreground",
               className,
             )}

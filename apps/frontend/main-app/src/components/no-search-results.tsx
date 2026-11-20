@@ -18,7 +18,7 @@ import { useListSearch } from "@/hooks/use-list-search"
 export function NoSearchResults({ nothing }: { nothing: string }) {
   const { query, setQuery } = useListSearch()
   return (
-    <Empty className="border">
+    <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <MagnifyingGlassIcon />

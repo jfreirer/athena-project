@@ -259,6 +259,7 @@ function TaskTableRow({
             <TaskStatusSelect
               projectId={projectId}
               size="sm"
+              variant="pill"
               current={task.status}
               value={task.status.id}
               onChange={changeStatus}
@@ -607,7 +608,7 @@ function FilteredResults({
   }
   if (results.data?.total === 0) {
     return (
-      <Empty className="border">
+      <Empty>
         <EmptyHeader>
           <EmptyTitle>Sin resultados</EmptyTitle>
           <EmptyDescription>Ninguna tarea coincide con los filtros.</EmptyDescription>
@@ -666,7 +667,7 @@ export function ProjectBacklogPage() {
   }
 
   const empty = (
-    <Empty className="border">
+    <Empty>
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <ListBulletsIcon />
@@ -680,7 +681,7 @@ export function ProjectBacklogPage() {
       </EmptyHeader>
       {editable && (
         <EmptyContent>
-          <NewTaskMenu onSelect={(type) => create({ type })} />
+          <NewTaskMenu variant="outline" onSelect={(type) => create({ type })} />
         </EmptyContent>
       )}
     </Empty>

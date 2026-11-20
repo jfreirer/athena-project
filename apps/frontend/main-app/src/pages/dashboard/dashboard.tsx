@@ -35,7 +35,7 @@ export default function Dashboard() {
   const name = user.fullName?.trim().split(/\s+/)[0] ?? user.email
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title={`Hola de nuevo, ${name}`}
         description={
@@ -47,7 +47,7 @@ export default function Dashboard() {
       />
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <KanbanIcon />
@@ -61,15 +61,13 @@ export default function Dashboard() {
       ) : (
         <>
           <HomeKpis />
-          <div className="grid items-start gap-4 @5xl/main:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="flex min-w-0 flex-col gap-4">
+          <div className="grid items-start gap-6 @5xl/main:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex min-w-0 flex-col gap-6">
               <MyTasksCard />
+              <UpcomingCard />
               <MyProjectsCard />
             </div>
-            <div className="flex min-w-0 flex-col gap-4">
-              <UpcomingCard />
-              <RecentActivityCard />
-            </div>
+            <RecentActivityCard />
           </div>
         </>
       )}

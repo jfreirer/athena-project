@@ -144,7 +144,7 @@ export function BugSeverityBadge({
   return (
     <span
       className={cn(
-        "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[0.625rem] font-medium whitespace-nowrap",
+        "inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-[0.6875rem] font-medium whitespace-nowrap",
         SEVERITY_STYLES[severity],
         className,
       )}
@@ -224,7 +224,7 @@ export function TaskAssigneeAvatar({
   const name = userDisplayName(assignee)
   return (
     <Avatar size="sm" className={className} title={name} aria-label={name} role="img">
-      <AvatarFallback className="text-[0.625rem] font-medium">{initials(assignee)}</AvatarFallback>
+      <AvatarFallback className="text-[0.6875rem] font-medium">{initials(assignee)}</AvatarFallback>
     </Avatar>
   )
 }

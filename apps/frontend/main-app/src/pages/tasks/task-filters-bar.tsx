@@ -42,7 +42,7 @@ function FilterSelect({ label, value, onChange, items, extraItems = [], classNam
       value={value}
       onValueChange={(next) => next !== null && onChange(next)}
     >
-      <SelectTrigger aria-label={label} className={className}>
+      <SelectTrigger variant="pill" aria-label={label} className={className}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start">
@@ -120,6 +120,7 @@ export function TaskFiltersBar({ projectId, showStatus, showEpic, children }: Ta
       <div className="relative w-full sm:w-56">
         <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
+          variant="pill"
           value={text}
           onChange={(event) => onTextChange(event.target.value)}
           placeholder="Buscar por título o número…"

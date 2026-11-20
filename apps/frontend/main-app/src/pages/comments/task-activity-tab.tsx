@@ -84,7 +84,7 @@ export function TaskActivityTab({
           </AlertDescription>
         </Alert>
       ) : items.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ChatCircleIcon />

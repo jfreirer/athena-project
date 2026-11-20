@@ -72,7 +72,7 @@ export function RecentActivityCard() {
   const activity = useHomeActivity({ page: 1, pageSize: SHOWN })
 
   return (
-    <Card className="min-w-0">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base">Actividad reciente</CardTitle>
         <CardDescription>Comentarios y cambios en los proyectos que puedes ver.</CardDescription>

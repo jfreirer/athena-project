@@ -20,6 +20,7 @@ import {
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { DatePicker } from "@/components/date-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { HEADER_MARK } from "@/components/page-header"
 import { TabCount } from "@/components/tab-count"
 import { useResolutionSuggestions } from "@/hooks/queries/bug-resolution/use-bug-resolution"
 import { useDocumentCount } from "@/hooks/queries/documents/use-documents"
@@ -261,7 +262,7 @@ function QuickAddSubtask({ projectId, task }: { projectId: string; task: Task })
           aria-label={`Nueva subtarea de ${task.identifier}`}
           maxLength={255}
           disabled={createTask.isPending}
-          className="h-8 border-transparent bg-transparent shadow-none focus-visible:border-input dark:bg-transparent"
+          className="h-8"
         />
         {createTask.isPending && <Spinner />}
       </div>
@@ -298,7 +299,7 @@ function TaskChildren({ projectId, task, editable }: { projectId: string; task: 
           </Button>
         )}
       </div>
-      <div className="rounded-xl border">
+      <div>
         {children.isPending ? (
           <div className="flex flex-col gap-2 p-3">
             <Skeleton className="h-6 w-full" />
@@ -701,15 +702,17 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
 
   /** Title, description and properties (status, priority, dates...), in one card. */
   const general = (
-    <Card className="max-w-4xl">
+    <Card variant="flat" className="max-w-4xl">
       <CardContent className="flex flex-col gap-6">
         <div className="flex flex-col gap-3">
-          <TaskTitle
-            task={current}
-            editable={editable}
-            update={update}
-            saving={updateTask.isPending}
-          />
+          <div className={HEADER_MARK}>
+            <TaskTitle
+              task={current}
+              editable={editable}
+              update={update}
+              saving={updateTask.isPending}
+            />
+          </div>
           {current.bug && (
             <BugSeverityField bug={current.bug} editable={editable} update={update} />
           )}
@@ -752,7 +755,7 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         : `${loggedNote.trim()} Esta acción no se puede deshacer.`.trim()
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <div>{backToBacklog}</div>
 
       <div className="flex items-center justify-between gap-4">
@@ -787,7 +790,7 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
       </div>
 
       <Tabs value={activeTab} onValueChange={(value) => setTab(value)} className="gap-4">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList variant="line" className="w-full justify-start">
           <TabsTrigger value="info" className="flex-none">
             <InfoIcon />
             Información general

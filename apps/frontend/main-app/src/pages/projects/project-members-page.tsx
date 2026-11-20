@@ -98,7 +98,7 @@ export function ProjectMembersPage() {
       </div>
 
       {members.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="flex flex-col gap-1.5">
               <Skeleton className="h-4 w-40" />
@@ -118,7 +118,7 @@ export function ProjectMembersPage() {
           </AlertDescription>
         </Alert>
       ) : members.data.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />

@@ -100,7 +100,7 @@ export function TeamsPage() {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Equipos"
         description={`Grupos de trabajo de ${organization?.name ?? "la organización"}.`}
@@ -121,7 +121,7 @@ export function TeamsPage() {
       )}
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />
@@ -133,7 +133,7 @@ export function TeamsPage() {
           </EmptyHeader>
         </Empty>
       ) : teams.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="flex items-center justify-between gap-4">
               <div className="flex flex-1 flex-col gap-1.5">
@@ -162,7 +162,7 @@ export function TeamsPage() {
       ) : teams.data.total === 0 && query ? (
         <NoSearchResults nothing="Ningún equipo" />
       ) : teams.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />
@@ -176,7 +176,7 @@ export function TeamsPage() {
           </EmptyHeader>
           {canManage && (
             <EmptyContent>
-              <Button onClick={() => setCreating(true)}>
+              <Button variant="outline" onClick={() => setCreating(true)}>
                 <PlusIcon data-icon="inline-start" />
                 Nuevo equipo
               </Button>

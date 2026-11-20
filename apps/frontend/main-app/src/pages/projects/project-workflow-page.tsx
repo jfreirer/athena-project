@@ -66,7 +66,7 @@ function StatusList({ projectId, workflow, editable, onEdit, onDelete }: StatusL
   }
 
   return (
-    <ol className="divide-y rounded-xl border">
+    <ol className="divide-y">
       {statuses.map((status, index) => (
         <li key={status.id} className="flex items-center gap-3 px-3 py-2">
           <span className="w-5 text-right text-xs text-muted-foreground tabular-nums">

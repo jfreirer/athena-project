@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { MoonIcon, SignOutIcon, SunIcon, UserIcon } from "@phosphor-icons/react"
+import { MoonIcon, RowsIcon, SignOutIcon, SunIcon, UserIcon } from "@phosphor-icons/react"
 
 import { RoleBadge } from "@/components/role-badge"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -15,6 +15,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useLogout } from "@/hooks/queries/auth/use-logout"
+import { useDensity } from "@/hooks/use-density"
 import { useTheme } from "@/hooks/use-theme"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 
@@ -23,6 +24,7 @@ export function UserMenu() {
   const { data: user } = useCurrentUser()
   const logout = useLogout()
   const { theme, toggleTheme } = useTheme()
+  const { density, toggleDensity } = useDensity()
   const name = getUserDisplayName(user)
   const initials = getUserInitials(user)
 
@@ -77,6 +79,10 @@ export function UserMenu() {
           <DropdownMenuItem closeOnClick={false} onClick={toggleTheme}>
             {theme === "dark" ? <SunIcon /> : <MoonIcon />}
             {theme === "dark" ? "Modo claro" : "Modo oscuro"}
+          </DropdownMenuItem>
+          <DropdownMenuItem closeOnClick={false} onClick={toggleDensity}>
+            <RowsIcon />
+            {density === "compact" ? "Tablas cómodas" : "Tablas compactas"}
           </DropdownMenuItem>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />

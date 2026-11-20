@@ -13,6 +13,7 @@ import {
   AssistantSidebar,
   AssistantTrigger,
 } from "@/components/assistant-sidebar"
+import { Separator } from "@/components/ui/separator"
 import { UserMenu } from "@/components/user-menu"
 import { useGoToShortcuts } from "@/hooks/use-go-to-shortcuts"
 import { usePermissions } from "@/hooks/use-permissions"
@@ -74,13 +75,19 @@ export function AppLayout() {
             </div>
             <div className="flex items-center gap-1.5 px-4">
               <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
+              <Separator orientation="vertical" className="mx-1.5 h-6 data-vertical:self-center" />
               <OrganizationSwitcher />
               <UserMenu />
               {canUseAssistant && (
-                <AssistantTrigger
-                  open={assistantOpen}
-                  onToggle={() => setAssistantOpen((open) => !open)}
-                />
+                <>
+                  {/* Optical spacing: the user's badge sticks out 4px to its right and the halo has
+                      its own 4px margin, so the margins differ to leave 12px on both sides */}
+                  <Separator orientation="vertical" className="ml-2.5 mr-0.5 h-6 data-vertical:self-center" />
+                  <AssistantTrigger
+                    open={assistantOpen}
+                    onToggle={() => setAssistantOpen((open) => !open)}
+                  />
+                </>
               )}
             </div>
           </header>

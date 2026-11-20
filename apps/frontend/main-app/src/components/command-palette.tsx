@@ -46,6 +46,7 @@ const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
 
 /** Button of the header that opens the palette: it also shows that the shortcut exists. */
 export function CommandPaletteTrigger({ onOpen }: { onOpen: () => void }) {
+  // The handler accepts Cmd and Ctrl on every platform: each one is shown its own key
   const shortcut = isMac() ? "Meta+K" : "Control+K"
   // Sized by the header's own width (`@container/header`): with a panel open there is little room
   return (
@@ -65,11 +66,11 @@ export function CommandPaletteTrigger({ onOpen }: { onOpen: () => void }) {
         onClick={onOpen}
         aria-keyshortcuts={shortcut}
         aria-label="Ir a una página o ejecutar un comando"
-        className="hidden h-10 w-56 justify-start gap-2 rounded-full px-3.5 font-normal text-muted-foreground @3xl/header:inline-flex"
+        className="hidden h-10 w-36 justify-start gap-2 rounded-full px-3.5 font-normal text-muted-foreground @3xl/header:inline-flex"
       >
         <LightningIcon data-icon="inline-start" />
         <span>Ir a…</span>
-        <kbd className="ml-auto rounded border bg-muted px-1.5 font-mono text-[0.65rem]">
+        <kbd className="ml-auto rounded border bg-muted px-1.5 font-mono text-[0.6875rem]">
           {isMac() ? "⌘K" : "Ctrl K"}
         </kbd>
       </Button>

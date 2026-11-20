@@ -2,6 +2,13 @@ import type { ReactNode } from "react"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * The mark of a page header: a thick vertical bar, in the theme colour (a lighter one in dark mode), on the left of its
+ * title and description. It is as tall as the text it marks. Used by every page title.
+ */
+export const HEADER_MARK =
+  "relative pl-4 before:absolute before:inset-y-0.5 before:left-0 before:w-1 before:rounded-full before:bg-primary dark:before:bg-ring"
+
 interface PageHeaderProps {
   title: ReactNode
   description?: ReactNode
@@ -14,13 +21,13 @@ interface PageHeaderProps {
 }
 
 /**
- * Title of a page: the same size, spacing and place of the actions everywhere, so moving
+ * Title of a page: the same size, spacing, mark and place of the actions everywhere, so moving
  * between pages doesn't shift the content.
  */
 export function PageHeader({ title, description, actions, children, className }: PageHeaderProps) {
   return (
     <header className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
         <h1 className="text-xl font-semibold tracking-tight break-words">{title}</h1>
         {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
         {children}

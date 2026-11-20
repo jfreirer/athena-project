@@ -22,6 +22,16 @@ type RoutePath = NonNullable<LinkOptions["to"]>
 
 const COMING_SOON = "Próximamente"
 
+/** The "G + key" shortcut of an entry, shown at its end while the entry is hovered or focused. */
+function ShortcutHint({ shortcut }: { shortcut?: string }) {
+  if (!shortcut) return null
+  return (
+    <kbd className="ml-auto font-mono text-[0.6875rem] text-muted-foreground opacity-0 transition-opacity group-hover/nav-entry:opacity-100 group-focus-within/nav-entry:opacity-100 group-data-[collapsible=icon]:hidden">
+      G {shortcut.toUpperCase()}
+    </kbd>
+  )
+}
+
 export interface NavSubItem {
   title: string
   /** Omit it while the page doesn't exist yet: the entry is shown disabled. */
@@ -87,6 +97,7 @@ export function NavMain({
                   {item.items.map((subItem) => (
                     <SidebarMenuSubItem
                       key={subItem.title}
+                      className="group/nav-entry"
                       title={subItem.to ? undefined : `${subItem.title} · ${COMING_SOON}`}
                     >
                       {subItem.to ? (
@@ -95,6 +106,7 @@ export function NavMain({
                           render={<Link to={subItem.to} />}
                         >
                           <span>{subItem.title}</span>
+                          <ShortcutHint shortcut={subItem.shortcut} />
                         </SidebarMenuSubButton>
                       ) : (
                         <SidebarMenuSubButton aria-disabled="true">
@@ -107,7 +119,7 @@ export function NavMain({
               </CollapsibleContent>
             </Collapsible>
           ) : item.to ? (
-            <SidebarMenuItem key={item.title}>
+            <SidebarMenuItem key={item.title} className="group/nav-entry">
               <SidebarMenuButton
                 tooltip={
                   item.shortcut
@@ -129,6 +141,7 @@ export function NavMain({
               >
                 {item.icon}
                 <span>{item.title}</span>
+                <ShortcutHint shortcut={item.shortcut} />
               </SidebarMenuButton>
             </SidebarMenuItem>
           ) : (

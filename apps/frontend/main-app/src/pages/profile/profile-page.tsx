@@ -1,5 +1,6 @@
 import { BuildingsIcon, IdentificationCardIcon, ShieldCheckIcon } from "@phosphor-icons/react"
 
+import { HEADER_MARK } from "@/components/page-header"
 import { RoleBadge } from "@/components/role-badge"
 import { TabCount } from "@/components/tab-count"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -12,6 +13,7 @@ import { useOrganizations } from "@/hooks/queries/organizations/use-organization
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 import { EmailCard } from "./email-card"
 import { PasswordCard } from "./password-card"
@@ -35,7 +37,7 @@ export function ProfilePage() {
         <Avatar className="size-14">
           <AvatarFallback className="text-lg">{getUserInitials(user)}</AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
           <h1 className="flex items-center gap-2 truncate text-xl font-semibold">
             {getUserDisplayName(user)}
             {user.isSuperadmin && <RoleBadge role="superadmin" />}
@@ -47,7 +49,7 @@ export function ProfilePage() {
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value)} className="gap-4">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList variant="line" className="w-full justify-start">
           <TabsTrigger value="details" className="flex-none">
             <IdentificationCardIcon />
             Datos personales
@@ -85,7 +87,7 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
   const memberships = organizations.data?.filter((organization) => organization.role !== null)
 
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle>Tus organizaciones</CardTitle>
         <CardDescription>

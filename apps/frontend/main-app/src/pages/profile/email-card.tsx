@@ -76,7 +76,7 @@ export function EmailCard({ user }: { user: User }) {
     updateProfile.error instanceof ApiError && [400, 409].includes(updateProfile.error.status)
 
   return (
-    <Card>
+    <Card variant="flat">
       <form onSubmit={onSubmit} noValidate className="contents">
         <CardHeader>
           <CardTitle>Correo electrónico</CardTitle>

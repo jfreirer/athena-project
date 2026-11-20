@@ -42,14 +42,14 @@ export function MyTasksCard() {
   }
 
   return (
-    <Card className="min-w-0">
+    <Card variant="flat" className="min-w-0">
       <CardHeader>
         <CardTitle className="text-base">Mis tareas</CardTitle>
         <CardDescription>Asignadas a ti en todos tus proyectos, por fecha límite.</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <Tabs value={tab} onValueChange={(value) => changeTab(value as Tab)}>
-          <TabsList variant="line" className="w-full justify-start border-b">
+          <TabsList variant="line" className="w-full justify-start">
             {TABS.map((item) => (
               <TabsTrigger key={item.value} value={item.value} className="flex-none">
                 {item.label}

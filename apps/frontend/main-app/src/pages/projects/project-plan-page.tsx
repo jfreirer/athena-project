@@ -175,7 +175,7 @@ function TaskEditor({
   const proposed = task.proposed
   const items = epics.map((epic) => ({ value: epic.id, label: epic.title || "Épica sin título" }))
   return (
-    <li className="flex flex-col gap-2 rounded-2xl border p-3">
+    <li className="flex flex-col gap-2 border-b pb-3 last:border-b-0">
       <div className="flex flex-wrap items-start gap-2">
         <Input
           value={task.title}
@@ -344,7 +344,7 @@ function PlanEditor({ draft }: { draft: Draft }) {
   const error = apply.error ?? createProject.error
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3 rounded-xl border p-4" aria-label="Proyecto">
+      <section className="flex flex-col gap-3" aria-label="Proyecto">
         <FieldGroup className="gap-3">
           <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
             <Field data-invalid={conflict === "name" || !name.trim()}>
@@ -394,7 +394,7 @@ function PlanEditor({ draft }: { draft: Draft }) {
           </p>
         </div>
         {epics.map((epic) => (
-          <div key={epic.id} className="flex flex-col gap-3 rounded-xl border p-4">
+          <div key={epic.id} className="flex flex-col gap-3 border-t pt-4">
             <div className="flex items-start gap-2">
               <Input
                 value={epic.title}
@@ -548,7 +548,7 @@ export function ProjectPlanPage({ draftId }: { draftId: string }) {
           <AlertDescription>{getPlanErrorMessage(draft.error)}</AlertDescription>
         </Alert>
       ) : isGenerating(draft.data) ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           <p className="text-sm font-medium">
             {draft.data.name} · <span className="font-mono">{draft.data.key}</span>
           </p>

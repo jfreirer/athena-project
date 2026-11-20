@@ -56,7 +56,7 @@ export function IndexRadialChart({ types }: { types: TypeSummary[] | undefined }
   const overall = totalExpected > 0 ? Math.round((totalIndexed / totalExpected) * 100) : 100
 
   return (
-    <Card className="h-full">
+    <Card variant="flat" className="h-full">
       <CardHeader>
         <CardTitle>Nivel de indexación</CardTitle>
         <CardDescription>
@@ -99,7 +99,7 @@ export function IndexRadialChart({ types }: { types: TypeSummary[] | undefined }
               <LabelList
                 dataKey="label"
                 position="insideStart"
-                className="fill-white text-[10px] font-medium"
+                className="fill-white text-[0.6875rem] font-medium"
               />
             </RadialBar>
             <PolarRadiusAxis tick={false} tickLine={false} axisLine={false} domain={[0, 100]}>
@@ -118,7 +118,7 @@ export function IndexRadialChart({ types }: { types: TypeSummary[] | undefined }
                       <tspan
                         x={viewBox.cx}
                         y={(viewBox.cy ?? 0) + 18}
-                        className="fill-muted-foreground text-[10px]"
+                        className="fill-muted-foreground text-[0.6875rem]"
                       >
                         indexado
                       </tspan>

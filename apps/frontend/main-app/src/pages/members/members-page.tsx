@@ -63,7 +63,7 @@ export function MembersPage() {
   const organizationName = organization?.name ?? "la organización"
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader title="Usuarios" description={`Personas con acceso a ${organizationName}.`} />
 
       {activeOrganizationId && <MemberStatsCards />}
@@ -78,7 +78,7 @@ export function MembersPage() {
       )}
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersIcon />
@@ -109,7 +109,7 @@ export function MembersPage() {
       ) : members.data.total === 0 && query ? (
         <NoSearchResults nothing="Ningún usuario" />
       ) : members.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersIcon />
@@ -223,7 +223,7 @@ export function MembersPage() {
 
 function MembersTableSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border p-4">
+    <div className="flex flex-col gap-3">
       {Array.from({ length: 4 }, (_, index) => (
         <div key={index} className="flex items-center justify-between gap-4">
           <div className="flex flex-1 flex-col gap-1.5">

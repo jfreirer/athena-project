@@ -103,7 +103,7 @@ function RangeFilter() {
           } else update({ range: range === "all" ? undefined : range, from: undefined, to: undefined })
         }}
       >
-        <SelectTrigger aria-label="Periodo" className="w-48">
+        <SelectTrigger variant="pill" aria-label="Periodo" className="w-48">
           <CalendarBlankIcon />
           <SelectValue />
         </SelectTrigger>
@@ -180,7 +180,7 @@ function WeeksChart({ report }: { report: TimeReport }) {
     hours: toHours(week.minutes),
   }))
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle>Horas por semana</CardTitle>
         <CardDescription>Semanas de lunes a domingo</CardDescription>
@@ -222,7 +222,7 @@ function WeeksChart({ report }: { report: TimeReport }) {
 
 function EpicsTable({ projectId, report }: { projectId: string; report: TimeReport }) {
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle>Por épica</CardTitle>
         <CardDescription>
@@ -297,7 +297,7 @@ function EpicsTable({ projectId, report }: { projectId: string; report: TimeRepo
 
 function PeopleTable({ report }: { report: TimeReport }) {
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle>Por persona</CardTitle>
         <CardDescription>Quién ha registrado tiempo en el periodo</CardDescription>
@@ -349,7 +349,7 @@ export function ProjectTimePage() {
   const report = useTimeReport(project.id, invalidRange ? {} : range)
 
   return (
-    <div className="@container/main flex flex-col gap-4">
+    <div className="@container/main flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <RangeFilter />
         {range.from && range.to && !invalidRange && (
@@ -377,7 +377,7 @@ export function ProjectTimePage() {
           </AlertDescription>
         </Alert>
       ) : report.data && report.data.totalMinutes === 0 && report.data.estimateMinutes === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ClockIcon />

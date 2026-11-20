@@ -57,7 +57,7 @@ export function CardEmpty({
   children?: ReactNode
 }) {
   return (
-    <Empty className="border py-8">
+    <Empty className="py-8">
       <EmptyHeader>
         <EmptyMedia variant="icon">
           <EmptyIcon />

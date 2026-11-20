@@ -85,7 +85,7 @@ export function ListPagination({
             value={pageSize}
             onValueChange={(value) => value && onPageSizeChange(value)}
           >
-            <SelectTrigger id={pageSizeId} size="sm">
+            <SelectTrigger id={pageSizeId} size="sm" variant="pill">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

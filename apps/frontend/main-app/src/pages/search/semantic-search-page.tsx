@@ -126,16 +126,17 @@ export function SemanticSearchPage() {
   })
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title="Búsqueda semántica"
         description="Encuentra fragmentos relevantes en documentos, tareas, comentarios y proyectos de tu organización."
       />
 
-      <section className="grid gap-3 rounded-2xl border p-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
+      <section className="grid gap-3 md:grid-cols-[2fr_1fr_1fr_1fr]">
         <div className="relative">
           <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
+            variant="pill"
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="Buscar por significado..."
@@ -149,7 +150,7 @@ export function SemanticSearchPage() {
           value={sourceType}
           onValueChange={(value) => setSourceType((value as SemanticSourceType | 'all') || 'all')}
         >
-          <SelectTrigger aria-label="Tipo de origen">
+          <SelectTrigger variant="pill" aria-label="Tipo de origen">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -170,7 +171,7 @@ export function SemanticSearchPage() {
             setProjectId(value === '__all__' ? null : (value as string))
           }}
         >
-          <SelectTrigger aria-label="Proyecto">
+          <SelectTrigger variant="pill" aria-label="Proyecto">
             <SelectValue placeholder={projects.isPending ? 'Cargando proyectos...' : 'Toda la organizacion'} />
           </SelectTrigger>
           <SelectContent>
@@ -189,7 +190,7 @@ export function SemanticSearchPage() {
           value={String(limit)}
           onValueChange={(value) => setLimit(Number(value) || 10)}
         >
-          <SelectTrigger aria-label="Numero de resultados">
+          <SelectTrigger variant="pill" aria-label="Numero de resultados">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -205,7 +206,7 @@ export function SemanticSearchPage() {
       </section>
 
       {!query.trim() ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <MagnifyingGlassIcon />
@@ -229,7 +230,7 @@ export function SemanticSearchPage() {
           <AlertDescription>{getSearchErrorMessage(search.error)}</AlertDescription>
         </Alert>
       ) : search.data.results.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <MagnifyingGlassIcon />

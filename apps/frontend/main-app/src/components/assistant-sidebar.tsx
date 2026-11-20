@@ -435,7 +435,7 @@ export function AssistantSidebar() {
               {error}
             </p>
           )}
-          <InputGroup className="has-[[data-slot=input-group-control]:focus-visible]:border-ai has-[[data-slot=input-group-control]:focus-visible]:ring-ai/30">
+          <InputGroup variant="pill" className="bg-background dark:bg-background has-[[data-slot=input-group-control]:focus-visible]:border-ai has-[[data-slot=input-group-control]:focus-visible]:ring-ai/30">
             <InputGroupTextarea
               value={draft}
               onChange={(event) => setDraft(event.target.value)}

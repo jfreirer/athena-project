@@ -87,7 +87,7 @@ export function PasswordCard() {
   const wrongPassword = changePassword.error instanceof ApiError && changePassword.error.status === 400
 
   return (
-    <Card>
+    <Card variant="flat">
       <form onSubmit={onSubmit} noValidate className="contents">
         <CardHeader>
           <CardTitle>Contraseña</CardTitle>

@@ -73,7 +73,7 @@ export function ProjectOverviewLayout() {
   const counts: Partial<Record<string, number>> = useProjectTabCounts(project.id)
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <PageHeader
         title={
           <span className="flex min-w-0 items-center gap-2">
@@ -126,7 +126,7 @@ export function ProjectOverviewLayout() {
       {/* Each tab is a route (its own URL and search params): the triggers are links and
           the panel renders the active route */}
       <Tabs value={tab} className="flex-1 gap-4">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList variant="line" className="w-full justify-start">
           {TABS.map(({ value, to, label, icon: Icon }) => (
             <TabsTrigger
               key={value}
@@ -142,7 +142,7 @@ export function ProjectOverviewLayout() {
           ))}
         </TabsList>
         {/* Keep the page's font size (the panel defaults to text-xs) and let the board grow */}
-        <TabsContent value={tab} className="flex flex-col [font-size:inherit] [line-height:inherit]">
+        <TabsContent key={tab} value={tab} className="flex flex-col [font-size:inherit] [line-height:inherit]">
           <Outlet />
         </TabsContent>
       </Tabs>

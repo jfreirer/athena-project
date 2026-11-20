@@ -101,6 +101,7 @@ export function TaskRow({
           <TaskStatusSelect
             projectId={projectId}
             size="sm"
+            variant="pill"
             current={task.status}
             value={task.status.id}
             onChange={(statusId) =>

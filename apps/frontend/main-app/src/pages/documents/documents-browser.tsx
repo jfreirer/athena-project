@@ -214,6 +214,7 @@ export function DocumentsBrowser({
         <div className="relative min-w-56 flex-1">
           <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
+            variant="pill"
             value={text}
             onChange={(event) => setText(event.target.value)}
             placeholder="Buscar por título o descripción"
@@ -270,7 +271,7 @@ export function DocumentsBrowser({
           <Skeleton className="h-12 w-full" />
         </div>
       ) : empty ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <FileIcon />
@@ -286,7 +287,7 @@ export function DocumentsBrowser({
           </EmptyHeader>
         </Empty>
       ) : (
-        <ul className="flex flex-col divide-y rounded-2xl border">
+        <ul className="flex flex-col divide-y">
           {subfolders.map((folder) => (
             <li key={folder.id} className="flex items-center gap-3 px-3 py-2">
               <FolderIcon className="size-5 shrink-0 text-muted-foreground" weight="fill" />
