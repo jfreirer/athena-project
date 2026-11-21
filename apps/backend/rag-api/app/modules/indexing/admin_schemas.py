@@ -37,6 +37,9 @@ class IndexItem(BaseModel):
     title: str
     subtitle: str | None
     project_id: uuid.UUID | None
+    # Codes of where it lives ("ATH", "ATH-12"): none for what is not in a project (or task)
+    project_key: str | None
+    task_identifier: str | None
     status: ItemStatus
     chunk_count: int
     indexed_at: datetime.datetime | None

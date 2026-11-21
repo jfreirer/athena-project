@@ -15,6 +15,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -86,6 +87,7 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
+    mode: "onTouched",
     defaultValues: { key: "", name: "", description: "" },
   })
   const key = useWatch({ control: form.control, name: "key" })
@@ -159,7 +161,7 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar proyecto" : "Nuevo proyecto"}</FormSheetTitle>
@@ -262,18 +264,20 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="project-description">Descripción</FieldLabel>
+                    <FieldLabel htmlFor="project-description" optional>
+                      Descripción
+                    </FieldLabel>
                     <Textarea
                       {...field}
                       id="project-description"
                       placeholder="Plataforma de gestión de proyectos y documentación"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>
-                      {isEdit
-                        ? "Opcional."
-                        : `Opcional. Con al menos ${MIN_PLAN_DESCRIPTION} caracteres puedes pedir una planificación en épicas y tareas basada en proyectos parecidos.`}
-                    </FieldDescription>
+                    {!isEdit && (
+                      <FieldDescription>
+                        {`Con al menos ${MIN_PLAN_DESCRIPTION} caracteres puedes pedir una planificación en épicas y tareas basada en proyectos parecidos.`}
+                      </FieldDescription>
+                    )}
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -308,6 +312,7 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
             <Button type="submit" disabled={mutation.isPending || createDraft.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

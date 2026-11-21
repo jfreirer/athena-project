@@ -84,7 +84,6 @@ interface PageTarget {
   /** Section it belongs to ("Personas" for "Usuarios"). */
   group?: string
   icon?: ReactNode
-  shortcut?: string
 }
 
 interface CommandPaletteProps {
@@ -150,11 +149,10 @@ function PaletteContent({
               to: sub.to,
               group: item.title,
               icon: item.icon,
-              shortcut: sub.shortcut,
             })
         }
       } else if (item.to) {
-        targets.push({ title: item.title, to: item.to, icon: item.icon, shortcut: item.shortcut })
+        targets.push({ title: item.title, to: item.to, icon: item.icon })
       }
     }
     return targets
@@ -203,7 +201,6 @@ function PaletteContent({
               {page.icon}
               {page.title}
               {page.group && <span className="text-muted-foreground">{page.group}</span>}
-              {page.shortcut && <CommandShortcut>G {page.shortcut.toUpperCase()}</CommandShortcut>}
             </CommandItem>
           ))}
         </CommandGroup>

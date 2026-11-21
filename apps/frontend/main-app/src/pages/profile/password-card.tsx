@@ -59,6 +59,7 @@ export function PasswordCard() {
   const changePassword = useChangePassword()
   const form = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
+    mode: "onTouched",
     defaultValues: EMPTY,
   })
 

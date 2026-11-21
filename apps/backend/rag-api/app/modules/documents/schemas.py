@@ -51,6 +51,9 @@ class DocumentRead(BaseModel):
     scope: DocumentScope
     project_id: uuid.UUID | None
     task_id: uuid.UUID | None
+    # Codes of where it lives ("ATH", "ATH-12"): none for what is not in a project (or task)
+    project_key: str | None
+    task_identifier: str | None
     folder_id: uuid.UUID | None
     title: str
     description: str | None
@@ -64,6 +67,40 @@ class DocumentRead(BaseModel):
     updated_by: UserRefRead | None
     created_at: datetime.datetime
     updated_at: datetime.datetime
+
+
+class DocumentStatsRead(BaseModel):
+    """Figures of the documents the user can see (optionally of one scope or project)."""
+
+    documents: int
+    folders: int
+    # Latest version of every document
+    size_bytes: int
+    # Versions kept in the history, the latest ones included
+    versions: int
+    # By processing status of the latest version
+    indexed: int
+    not_indexed: int
+    in_progress: int
+    failed: int
+    # Kept out of the index by an admin (itself, its task or its project)
+    excluded: int
+    # Uploaded in the last ``recent_days`` days
+    recent: int
+    recent_days: int
+    last_updated_at: datetime.datetime | None
+
+
+class DocumentCountsRead(BaseModel):
+    """How many documents the user sees, to label the nodes of the tree of the page."""
+
+    total: int
+    # Of the organization (neither project nor task)
+    organization: int
+    # By project, the documents of its tasks included
+    projects: dict[uuid.UUID, int]
+    # By folder, only what is directly in it
+    folders: dict[uuid.UUID, int]
 
 
 class DocumentCreate(BaseModel):

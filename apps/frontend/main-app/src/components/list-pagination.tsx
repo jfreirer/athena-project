@@ -51,6 +51,11 @@ interface ListPaginationProps {
   /** Items on the current page. */
   count: number
   onPageSizeChange: (pageSize: number) => void
+  /**
+   * Controlled mode: the page lives in the state of the caller and the links become buttons.
+   * Without it, the page is a `?page=` of the URL.
+   */
+  onPageChange?: (page: number) => void
 }
 
 /** Range, page size selector and page links of a paginated list (state lives in the URL). */
@@ -62,6 +67,7 @@ export function ListPagination({
   total,
   count,
   onPageSizeChange,
+  onPageChange,
 }: ListPaginationProps) {
   const first = total === 0 ? 0 : (page - 1) * pageSize + 1
   const last = (page - 1) * pageSize + count
@@ -105,15 +111,28 @@ export function ListPagination({
         <Pagination aria-label={label} className="mx-0 w-auto">
           <PaginationContent>
             <PaginationItem>
-              <PreviousLink
-                to="."
-                search={(previous: ListSearch) => ({ ...previous, page: page - 1 })}
-                text="Anterior"
-                aria-label="Página anterior"
-                aria-disabled={isFirst}
-                tabIndex={isFirst ? -1 : undefined}
-                className={cn(isFirst && disabledLink)}
-              />
+              {onPageChange ? (
+                <PaginationPrevious
+                  role="button"
+                  tabIndex={isFirst ? -1 : 0}
+                  text="Anterior"
+                  aria-label="Página anterior"
+                  aria-disabled={isFirst}
+                  className={cn("cursor-pointer", isFirst && disabledLink)}
+                  onClick={() => !isFirst && onPageChange(page - 1)}
+                  onKeyDown={(event) => event.key === "Enter" && !isFirst && onPageChange(page - 1)}
+                />
+              ) : (
+                <PreviousLink
+                  to="."
+                  search={(previous: ListSearch) => ({ ...previous, page: page - 1 })}
+                  text="Anterior"
+                  aria-label="Página anterior"
+                  aria-disabled={isFirst}
+                  tabIndex={isFirst ? -1 : undefined}
+                  className={cn(isFirst && disabledLink)}
+                />
+              )}
             </PaginationItem>
             {pageWindow(page, pages).map((item, index) =>
               item === "gap" ? (
@@ -122,27 +141,54 @@ export function ListPagination({
                 </PaginationItem>
               ) : (
                 <PaginationItem key={item}>
-                  <PageLink
-                    to="."
-                    search={(previous: ListSearch) => ({ ...previous, page: item })}
-                    isActive={item === page}
-                    aria-label={`Página ${item}`}
-                  >
-                    {item}
-                  </PageLink>
+                  {onPageChange ? (
+                    <PaginationLink
+                      role="button"
+                      tabIndex={0}
+                      isActive={item === page}
+                      aria-label={`Página ${item}`}
+                      className="cursor-pointer"
+                      onClick={() => onPageChange(item)}
+                      onKeyDown={(event) => event.key === "Enter" && onPageChange(item)}
+                    >
+                      {item}
+                    </PaginationLink>
+                  ) : (
+                    <PageLink
+                      to="."
+                      search={(previous: ListSearch) => ({ ...previous, page: item })}
+                      isActive={item === page}
+                      aria-label={`Página ${item}`}
+                    >
+                      {item}
+                    </PageLink>
+                  )}
                 </PaginationItem>
               ),
             )}
             <PaginationItem>
-              <NextLink
-                to="."
-                search={(previous: ListSearch) => ({ ...previous, page: page + 1 })}
-                text="Siguiente"
-                aria-label="Página siguiente"
-                aria-disabled={isLast}
-                tabIndex={isLast ? -1 : undefined}
-                className={cn(isLast && disabledLink)}
-              />
+              {onPageChange ? (
+                <PaginationNext
+                  role="button"
+                  tabIndex={isLast ? -1 : 0}
+                  text="Siguiente"
+                  aria-label="Página siguiente"
+                  aria-disabled={isLast}
+                  className={cn("cursor-pointer", isLast && disabledLink)}
+                  onClick={() => !isLast && onPageChange(page + 1)}
+                  onKeyDown={(event) => event.key === "Enter" && !isLast && onPageChange(page + 1)}
+                />
+              ) : (
+                <NextLink
+                  to="."
+                  search={(previous: ListSearch) => ({ ...previous, page: page + 1 })}
+                  text="Siguiente"
+                  aria-label="Página siguiente"
+                  aria-disabled={isLast}
+                  tabIndex={isLast ? -1 : undefined}
+                  className={cn(isLast && disabledLink)}
+                />
+              )}
             </PaginationItem>
           </PaginationContent>
         </Pagination>

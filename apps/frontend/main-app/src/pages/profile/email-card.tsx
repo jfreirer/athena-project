@@ -39,6 +39,7 @@ export function EmailCard({ user }: { user: User }) {
   const updateProfile = useUpdateProfile()
   const form = useForm<EmailValues>({
     resolver: zodResolver(emailSchema),
+    mode: "onTouched",
     defaultValues: { email: user.email, currentPassword: "" },
   })
 

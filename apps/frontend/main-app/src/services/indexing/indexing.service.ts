@@ -20,6 +20,8 @@ const toItem = (dto: IndexItemDto): IndexItem => ({
   title: dto.title,
   subtitle: dto.subtitle,
   projectId: dto.project_id,
+  projectKey: dto.project_key,
+  taskIdentifier: dto.task_identifier,
   status: dto.status,
   chunkCount: dto.chunk_count,
   indexedAt: dto.indexed_at,

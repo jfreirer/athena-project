@@ -14,6 +14,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -84,6 +85,7 @@ export function StatusFormSheet({ projectId, open, onOpenChange, status }: Statu
 
   const form = useForm<StatusFormValues>({
     resolver: zodResolver(statusSchema),
+    mode: "onTouched",
     defaultValues: { name: "", category: "in_progress", isInitial: false, connectAll: true },
   })
   const category = useWatch({ control: form.control, name: "category" })
@@ -128,7 +130,7 @@ export function StatusFormSheet({ projectId, open, onOpenChange, status }: Statu
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar estado" : "Nuevo estado"}</FormSheetTitle>
@@ -253,6 +255,7 @@ export function StatusFormSheet({ projectId, open, onOpenChange, status }: Statu
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

@@ -17,6 +17,8 @@ export interface IndexItemDto {
   title: string
   subtitle: string | null
   project_id: string | null
+  project_key: string | null
+  task_identifier: string | null
   status: IndexItemStatus
   chunk_count: number
   indexed_at: string | null
@@ -49,6 +51,9 @@ export interface IndexItem {
   title: string
   subtitle: string | null
   projectId: string | null
+  /** Code of its project ("ATH") and of its task ("ATH-12"): none when it has none. */
+  projectKey: string | null
+  taskIdentifier: string | null
   status: IndexItemStatus
   chunkCount: number
   indexedAt: string | null

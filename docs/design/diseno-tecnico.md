@@ -623,7 +623,9 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/documents` | org (+ lectura del contenedor) | Documentos (filtros, búsqueda, orden, paginado) |
+| GET | `/documents` | org (+ lectura del contenedor) | Documentos (filtros, búsqueda, orden, paginado). `search` busca en título, descripción, nombre de fichero y código de proyecto o de tarea; `folder_id` con `subfolders=true` incluye las carpetas de debajo (un nodo del árbol lista todo lo que contiene); `scope` es repetible (`scope=project&scope=task`); sin él devuelve los de la organización, los de los proyectos y los de las tareas que el usuario puede ver; cada uno con `project_key` y `task_identifier`. Con `project_id` y `root_only` incluye los documentos de las tareas del proyecto, que no tienen carpeta |
+| GET | `/documents/stats` | org (+ lectura del contenedor) | Cifras de los documentos visibles (`scope`, `project_id`): total, carpetas, tamaño, versiones, por estado de procesamiento, excluidos y altas de los últimos 30 días. Admite los mismos filtros de nodo (`project_id`, `folder_id`, `root_only`, `subfolders`) |
+| GET | `/documents/counts` | org (+ lectura del contenedor) | Cuántos documentos ve el usuario: total, de la organización, por proyecto (con los de sus tareas) y por carpeta (solo lo directo), para los contadores del árbol |
 | POST | `/documents` | org (+ escritura del contenedor) | Subir documento (multipart) → 201 |
 | GET, PATCH, DELETE | `/documents/{id}` | lectura / escritura | Detalle, editar, borrar |
 | GET, POST | `/documents/{id}/versions` | lectura / escritura | Historial de versiones, subir versión (409 si es el mismo fichero) |

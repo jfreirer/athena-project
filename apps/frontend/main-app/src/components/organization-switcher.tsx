@@ -7,7 +7,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
@@ -19,7 +18,7 @@ import { toOrganizationSwitcherItem } from "@/services/organizations/organizatio
 
 /** Same look as the user's avatar next to it: a 40 px circle with a primary border. */
 const BUTTON_CLASS =
-  "flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-primary bg-muted text-muted-foreground [&_svg]:size-5"
+  "flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-muted text-muted-foreground [&_svg]:size-5"
 
 /**
  * Organization selector of the header: a circle with the active organization that opens the
@@ -75,7 +74,7 @@ export function OrganizationSwitcher() {
           {/* Hints that it is a selector: there is a list behind it */}
           <span
             aria-hidden
-            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-primary bg-background text-foreground"
+            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-border bg-background text-foreground"
           >
             <CaretUpDownIcon weight="bold" className="size-2.5!" />
           </span>
@@ -89,7 +88,7 @@ export function OrganizationSwitcher() {
           <DropdownMenuLabel className="text-xs text-muted-foreground">
             Organizaciones
           </DropdownMenuLabel>
-          {organizations.map((organization, index) => (
+          {organizations.map((organization) => (
             <DropdownMenuItem
               key={organization.id}
               onClick={() => switchOrganization(organization.id)}
@@ -104,12 +103,10 @@ export function OrganizationSwitcher() {
                   {organization.description}
                 </span>
               </div>
-              {organization.id === activeOrganization.id ? (
+              {organization.id === activeOrganization.id && (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary dark:bg-primary/25 dark:text-foreground">
                   Activa
                 </span>
-              ) : (
-                <DropdownMenuShortcut>⌘{index + 1}</DropdownMenuShortcut>
               )}
             </DropdownMenuItem>
           ))}

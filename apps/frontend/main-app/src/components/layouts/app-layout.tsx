@@ -15,7 +15,6 @@ import {
 } from "@/components/assistant-sidebar"
 import { Separator } from "@/components/ui/separator"
 import { UserMenu } from "@/components/user-menu"
-import { useGoToShortcuts } from "@/hooks/use-go-to-shortcuts"
 import { usePermissions } from "@/hooks/use-permissions"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
 import {
@@ -38,7 +37,6 @@ export function AppLayout() {
   const [assistantOpen, setAssistantOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const canUseAssistant = usePermissions().can("organization:read")
-  useGoToShortcuts()
 
   // Ctrl+J (Cmd+J on Mac) shows and hides the assistant; Ctrl+K (Cmd+K) the command palette
   useEffect(() => {

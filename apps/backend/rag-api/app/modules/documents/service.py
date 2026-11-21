@@ -8,7 +8,9 @@ object left behind by a failure is removed by the orphan collector.
 """
 
 import asyncio
+import datetime
 import uuid
+from collections.abc import Sequence
 from pathlib import PurePath
 from typing import BinaryIO, Protocol
 
@@ -48,9 +50,11 @@ from .models import (
 )
 from .repository import DocumentRepository
 from .schemas import (
+    DocumentCountsRead,
     DocumentCreate,
     DocumentRead,
     DocumentSort,
+    DocumentStatsRead,
     DocumentUpdate,
     DocumentVersionRead,
     DownloadLink,
@@ -59,6 +63,10 @@ from .schemas import (
     FolderUpdate,
     UserRefRead,
 )
+
+
+# "Recent" for the figures of the documents
+RECENT_DAYS = 30
 
 
 class Upload(Protocol):
@@ -140,12 +148,15 @@ class DocumentService:
             ]
         )
         excluded = await excluded_documents(self.db, documents)
+        keys, identifiers = await self.repository.get_codes(documents)
         return [
             DocumentRead(
                 document_id=document.document_id,
                 scope=document.scope,
                 project_id=document.project_id,
                 task_id=document.task_id,
+                project_key=keys.get(document.project_id) if document.project_id else None,
+                task_identifier=identifiers.get(document.task_id) if document.task_id else None,
                 folder_id=document.folder_id,
                 title=document.title,
                 description=document.description,
@@ -197,6 +208,52 @@ class DocumentService:
             **filters,
         )
         return await self._reads(list(documents)), total
+
+    async def stats(
+        self,
+        *,
+        visible_project_ids: list[uuid.UUID],
+        scope: Sequence[DocumentScope] | None,
+        project_id: uuid.UUID | None,
+        folder_id: uuid.UUID | None = None,
+        root_only: bool = False,
+        subfolders: bool = False,
+    ) -> DocumentStatsRead:
+        row, versions, folders = await self.repository.stats(
+            self.organization_id,
+            visible_project_ids=None if self.access.is_organization_admin else visible_project_ids,
+            scope=scope,
+            project_id=project_id,
+            folder_id=folder_id,
+            root_only=root_only,
+            subfolders=subfolders,
+            recent_since=datetime.datetime.now(datetime.UTC)
+            - datetime.timedelta(days=RECENT_DAYS),
+        )
+        (documents, size, indexed, not_indexed, in_progress, failed, excluded, recent, last) = row
+        return DocumentStatsRead(
+            documents=documents,
+            folders=folders,
+            size_bytes=size,
+            versions=versions,
+            indexed=indexed,
+            not_indexed=not_indexed,
+            in_progress=in_progress,
+            failed=failed,
+            excluded=excluded,
+            recent=recent,
+            recent_days=RECENT_DAYS,
+            last_updated_at=last,
+        )
+
+    async def counts(self, *, visible_project_ids: list[uuid.UUID]) -> DocumentCountsRead:
+        total, organization, projects, folders = await self.repository.counts(
+            self.organization_id,
+            visible_project_ids=None if self.access.is_organization_admin else visible_project_ids,
+        )
+        return DocumentCountsRead(
+            total=total, organization=organization, projects=projects, folders=folders
+        )
 
     async def get(self, document_id: uuid.UUID) -> DocumentRead:
         return await self._read(await self._visible(document_id))

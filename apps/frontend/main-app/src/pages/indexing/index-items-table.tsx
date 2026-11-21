@@ -42,6 +42,7 @@ import {
   useReindexItem,
 } from "@/hooks/queries/indexing/use-indexing"
 import { formatDateTime, formatNumber, formatRelative, plural } from "@/lib/format"
+import { ItemScope } from "@/components/item-scope"
 import { getIndexingErrorMessage } from "@/services/indexing/indexing.service"
 import {
   ITEM_STATUS_LABELS,
@@ -211,6 +212,7 @@ export function IndexItemsTable({
               </TableHead>
               <TableHead className="hidden @xl/main:table-cell">Tipo</TableHead>
               <TableHead>Elemento</TableHead>
+              <TableHead className="hidden @2xl/main:table-cell">Ámbito</TableHead>
               <TableHead>Estado</TableHead>
               <TableHead className="hidden text-right @3xl/main:table-cell">Fragmentos</TableHead>
               <TableHead className="hidden @4xl/main:table-cell">Última indexación</TableHead>
@@ -238,14 +240,17 @@ export function IndexItemsTable({
                     <TypeBadge type={item.sourceType} />
                   </TableCell>
                   <TableCell className="max-w-0 min-w-40">
-                    <div className="flex flex-col gap-0.5">
-                      <span className="truncate font-medium" title={item.title}>
-                        {item.title}
-                      </span>
-                      {item.subtitle && (
-                        <span className="truncate text-xs text-muted-foreground">{item.subtitle}</span>
-                      )}
-                    </div>
+                    <span className="block truncate font-medium" title={item.title}>
+                      {item.title}
+                    </span>
+                  </TableCell>
+                  <TableCell className="hidden @2xl/main:table-cell">
+                    <ItemScope
+                      projectKey={item.projectKey}
+                      taskIdentifier={item.taskIdentifier}
+                      projectName={item.subtitle}
+                      isDocument={item.sourceType === "document"}
+                    />
                   </TableCell>
                   <TableCell>
                     <StatusBadge item={item} />

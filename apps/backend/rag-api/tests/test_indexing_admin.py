@@ -195,12 +195,51 @@ async def test_list_items_filters_and_searches(api, db, world, embedder):
 
     found = await items(api, world, "task", search="tarjeta")
     assert [item["item_id"] for item in found] == [str(world.task_id)]
-    assert found[0]["title"].startswith("ATH-1 · ")
+    assert found[0]["project_key"] == "ATH"
+    assert found[0]["task_identifier"] == "ATH-1"
+    assert not found[0]["title"].startswith("ATH-1")
 
     assert await items(api, world, "task", status="failed") == []
     comments = await items(api, world, "comment")
     assert comments[0]["title"] == "Un comentario"
-    assert comments[0]["subtitle"] == "ATH-1"
+    assert comments[0]["task_identifier"] == "ATH-1"
+    assert comments[0]["project_key"] == "ATH"
+
+
+async def test_documents_tell_their_project_and_task_by_code(api, world, storage):
+    organization = await upload_document(api, world)
+    in_project = await upload_document(api, world, world.project_id)
+    response = await api.post(
+        "/documents",
+        data={"scope": "task", "task_id": str(world.other_task_id)},
+        files={"file": ("tarea.pdf", pdf_with_pages("De una tarea"), "application/pdf")},
+        headers=headers(world),
+    )
+    assert response.status_code == 201, response.text
+    in_task = response.json()["document_id"]
+
+    documents = {item["item_id"]: item for item in await items(api, world, "document")}
+    codes = lambda document_id: (  # noqa: E731
+        documents[document_id]["project_key"],
+        documents[document_id]["task_identifier"],
+    )
+    # Organization: neither; project: its key; task: the key of its project and the task code
+    assert codes(organization) == (None, None)
+    assert codes(in_project) == ("ATH", None)
+    assert codes(in_task) == ("OPS", "OPS-1")
+
+    # The codes are searchable too
+    for term, expected in (("ATH", {in_project}), ("OPS-1", {in_task}), ("ops", {in_task})):
+        found = await items(api, world, "document", search=term)
+        assert {item["item_id"] for item in found} == expected, term
+
+    # Every type together keeps working (the columns line up in the UNION)
+    everything = await api.get("/indexing/items", params={"page_size": 100}, headers=headers(world))
+    by_id = {item["item_id"]: item for item in everything.json()["items"]}
+    assert by_id[str(world.task_id)]["project_key"] == "ATH"
+    assert by_id[str(world.task_id)]["task_identifier"] == "ATH-1"
+    assert by_id[str(world.comment_id)]["task_identifier"] == "ATH-1"
+    assert by_id[str(world.project_id)]["task_identifier"] is None
 
 
 async def test_list_every_type_together(api, db, world, embedder):
@@ -222,9 +261,9 @@ async def test_list_every_type_together(api, db, world, embedder):
         headers=headers(world),
     )
     excluded = await api.get("/indexing/items", params={"status": "excluded"}, headers=headers(world))
-    assert {(i["source_type"], i["title"][:5]) for i in excluded.json()["items"]} == {
+    assert {(i["source_type"], i["task_identifier"]) for i in excluded.json()["items"]} == {
         ("task", "ATH-1"),
-        ("comment", "Un co"),
+        ("comment", "ATH-1"),
     }
     found = await api.get("/indexing/items", params={"search": "ATH"}, headers=headers(world))
     assert {i["source_type"] for i in found.json()["items"]} >= {"project", "task"}

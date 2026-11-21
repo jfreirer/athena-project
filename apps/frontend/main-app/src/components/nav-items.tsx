@@ -15,13 +15,11 @@ export const workspaceNavItems: NavItem[] = [
   {
     title: "Inicio",
     to: "/",
-    shortcut: "i",
     icon: <SquaresFourIcon />,
   },
   {
     title: "Proyectos",
     to: "/projects",
-    shortcut: "p",
     icon: <KanbanIcon />,
     permission: "projects:read",
   },
@@ -35,9 +33,9 @@ export const organizationNavItems: NavItem[] = [
     permission: "organization:read",
     defaultOpen: true,
     items: [
-      { title: "Documentación", to: "/documents", permission: "organization:read", shortcut: "d" },
-      { title: "Búsqueda", to: "/search", permission: "organization:read", shortcut: "s" },
-      { title: "Indexación", to: "/indexing", permission: "indexing:manage", shortcut: "x" },
+      { title: "Documentación", to: "/documents", permission: "organization:read" },
+      { title: "Búsqueda", to: "/search", permission: "organization:read" },
+      { title: "Indexación", to: "/indexing", permission: "indexing:manage" },
     ],
   },
   {
@@ -45,8 +43,8 @@ export const organizationNavItems: NavItem[] = [
     icon: <UsersIcon />,
     defaultOpen: true,
     items: [
-      { title: "Usuarios", to: "/members", permission: "members:read", shortcut: "u" },
-      { title: "Equipos", to: "/teams", permission: "teams:read", shortcut: "t" },
+      { title: "Usuarios", to: "/members", permission: "members:read" },
+      { title: "Equipos", to: "/teams", permission: "teams:read" },
     ],
   },
 ]
@@ -56,14 +54,12 @@ export const adminNavItems: NavItem[] = [
   {
     title: "Organizaciones",
     to: "/admin/organizations",
-    shortcut: "o",
     icon: <BuildingsIcon />,
     permission: "organizations:list-all",
   },
   {
     title: "Configuración",
     to: "/admin/settings",
-    shortcut: "c",
     icon: <GearSixIcon />,
     permission: "settings:manage",
   },

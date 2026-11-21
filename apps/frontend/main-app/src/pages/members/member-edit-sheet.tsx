@@ -14,6 +14,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -73,6 +74,7 @@ export function MemberEditSheet({
   const updateMember = useUpdateMember()
   const form = useForm<EditFormValues>({
     resolver: zodResolver(editSchema),
+    mode: "onTouched",
     defaultValues: { fullName: "", role: "member" },
   })
   const role = form.watch("role")
@@ -107,7 +109,7 @@ export function MemberEditSheet({
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>Editar usuario</FormSheetTitle>
@@ -196,6 +198,7 @@ export function MemberEditSheet({
             <Button type="submit" disabled={updateMember.isPending}>
               {updateMember.isPending && <Spinner data-icon="inline-start" />}
               Guardar
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

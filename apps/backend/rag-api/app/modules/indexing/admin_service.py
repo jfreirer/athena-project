@@ -114,19 +114,23 @@ class IndexAdminService:
         if source_type is SourceType.PROJECT:
             return select(
                 projects.c.project_id.label("item_id"),
-                (projects.c.key + literal(" · ") + projects.c.name).label("title"),
+                projects.c.name.label("title"),
                 cast(literal(None), SAString).label("subtitle"),
                 projects.c.project_id.label("project_id"),
                 cast(literal(None), PG_UUID).label("task_id"),
+                projects.c.key.label("project_key"),
+                cast(literal(None), SAString).label("task_identifier"),
                 projects.c.updated_at.label("source_updated_at"),
             ).where(projects.c.organization_id == org)
 
         if source_type in (SourceType.TASK, SourceType.TASK_HISTORY):
+            # The codes (project key, task identifier) are their own fields: the title is
+            # only the name, so the page shows them once
             identifier = projects.c.key + literal("-") + cast(tasks.c.number, SAString)
             title = (
-                identifier + literal(" · ") + tasks.c.title
+                tasks.c.title
                 if source_type is SourceType.TASK
-                else literal("Historial de ") + identifier + literal(" · ") + tasks.c.title
+                else literal("Historial de ") + tasks.c.title
             )
             query = (
                 select(
@@ -135,6 +139,8 @@ class IndexAdminService:
                     projects.c.name.label("subtitle"),
                     tasks.c.project_id.label("project_id"),
                     tasks.c.task_id.label("task_id"),
+                    projects.c.key.label("project_key"),
+                    identifier.label("task_identifier"),
                     tasks.c.updated_at.label("source_updated_at"),
                 )
                 .join(projects, projects.c.project_id == tasks.c.project_id)
@@ -151,15 +157,17 @@ class IndexAdminService:
                 select(
                     comments.c.comment_id.label("item_id"),
                     func.left(func.replace(comments.c.body, "\n", " "), 100).label("title"),
+                    projects.c.name.label("subtitle"),
+                    comments.c.project_id.label("project_id"),
+                    comments.c.task_id.label("task_id"),
+                    projects.c.key.label("project_key"),
                     case(
                         (
                             tasks.c.task_id.is_not(None),
                             projects.c.key + literal("-") + cast(tasks.c.number, SAString),
                         ),
-                        else_=projects.c.name,
-                    ).label("subtitle"),
-                    comments.c.project_id.label("project_id"),
-                    comments.c.task_id.label("task_id"),
+                        else_=None,
+                    ).label("task_identifier"),
                     comments.c.updated_at.label("source_updated_at"),
                 )
                 .join(projects, projects.c.project_id == comments.c.project_id)
@@ -174,9 +182,18 @@ class IndexAdminService:
                 func.coalesce(projects.c.name, literal("Organización")).label("subtitle"),
                 Document.project_id.label("project_id"),
                 Document.task_id.label("task_id"),
+                projects.c.key.label("project_key"),
+                case(
+                    (
+                        tasks.c.task_id.is_not(None),
+                        projects.c.key + literal("-") + cast(tasks.c.number, SAString),
+                    ),
+                    else_=None,
+                ).label("task_identifier"),
                 Document.updated_at.label("source_updated_at"),
             )
             .outerjoin(projects, projects.c.project_id == Document.project_id)
+            .outerjoin(tasks, tasks.c.task_id == Document.task_id)
             .where(Document.organization_id == org)
         )
 
@@ -234,6 +251,8 @@ class IndexAdminService:
                 entities.c.subtitle,
                 entities.c.project_id,
                 entities.c.task_id,
+                entities.c.project_key,
+                entities.c.task_identifier,
                 entities.c.source_updated_at,
                 chunk_count.label("chunk_count"),
                 indexed_chunks.label("indexed_chunks"),
@@ -328,7 +347,15 @@ class IndexAdminService:
             if len(parts) == 1
             else union_all(*(select(part) for part in parts)).subquery("all_types")
         )
-        where = [contains(search, statuses.c.title, statuses.c.subtitle)]
+        where = [
+            contains(
+                search,
+                statuses.c.title,
+                statuses.c.subtitle,
+                statuses.c.project_key,
+                statuses.c.task_identifier,
+            )
+        ]
         if status is not None:
             where.append(statuses.c.status == status.value)
 
@@ -358,6 +385,8 @@ class IndexAdminService:
                     title=row.title,
                     subtitle=row.subtitle,
                     project_id=row.project_id,
+                    project_key=row.project_key,
+                    task_identifier=row.task_identifier,
                     status=ItemStatus(row.status),
                     chunk_count=row.chunk_count,
                     indexed_at=row.indexed_at,

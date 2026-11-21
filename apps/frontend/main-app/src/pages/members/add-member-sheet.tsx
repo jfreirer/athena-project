@@ -14,6 +14,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
   FormSheetTrigger,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -100,6 +101,7 @@ export function AddMemberSheet() {
 
   const form = useForm<AddMemberFormValues>({
     resolver: zodResolver(addMemberSchema),
+    mode: "onTouched",
     defaultValues: DEFAULT_VALUES,
   })
   const createAccount = form.watch("createAccount")
@@ -146,7 +148,7 @@ export function AddMemberSheet() {
   const showError = addMember.isError && !isUnknownUserError(addMember.error)
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetTrigger render={<Button />}>
         <UserPlusIcon data-icon="inline-start" />
         Añadir usuario
@@ -295,6 +297,7 @@ export function AddMemberSheet() {
             <Button type="submit" disabled={addMember.isPending}>
               {addMember.isPending && <Spinner data-icon="inline-start" />}
               {createAccount ? "Crear cuenta y añadir" : "Añadir"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

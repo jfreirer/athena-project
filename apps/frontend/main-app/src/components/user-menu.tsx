@@ -39,13 +39,13 @@ export function UserMenu() {
             />
           }
         >
-          <Avatar size="lg" className="after:border-[1.5px] after:border-primary after:mix-blend-normal">
+          <Avatar size="lg" className="after:border-[1.5px] after:border-border after:mix-blend-normal">
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
           {/* Hints that it opens a menu (profile, log out) */}
           <span
             aria-hidden
-            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-primary bg-background text-foreground"
+            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-border bg-background text-foreground"
           >
             <UserIcon weight="bold" className="size-2.5" />
           </span>

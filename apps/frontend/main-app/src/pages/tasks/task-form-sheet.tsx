@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useCallback, useEffect } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { WarningCircleIcon } from "@phosphor-icons/react"
 import { Controller, useForm, useWatch } from "react-hook-form"
@@ -13,7 +13,10 @@ import {
   FormSheetFooter,
   FormSheetForm,
   FormSheetHeader,
+  FormSheetRow,
+  FormSheetSection,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { DatePicker } from "@/components/date-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -24,8 +27,6 @@ import {
   FieldError,
   FieldGroup,
   FieldLabel,
-  FieldSet,
-  FieldLegend,
 } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import {
@@ -146,6 +147,7 @@ export function TaskFormSheet({
 
   const form = useForm<TaskFormValues>({
     resolver: zodResolver(taskSchema),
+    mode: "onTouched",
     defaultValues: {
       type: "task",
       title: "",
@@ -168,10 +170,9 @@ export function TaskFormSheet({
   // Blank form (with the defaults of where it was opened) every time it opens
   const { reset } = form
   const resetMutation = createTask.reset
-  useEffect(() => {
-    if (!open) return
-    reset({
-      type: parentTask ? "subtask" : (defaults?.type ?? "task"),
+  const blankValues = useCallback(
+    (type: TaskFormValues["type"]): TaskFormValues => ({
+      type,
       title: "",
       description: "",
       statusId: defaults?.statusId ?? "",
@@ -184,11 +185,18 @@ export function TaskFormSheet({
       stepsToReproduce: "",
       environment: "",
       affectedVersion: "",
-    })
+    }),
+    [defaults],
+  )
+  useEffect(() => {
+    if (!open) return
+    reset(blankValues(parentTask ? "subtask" : (defaults?.type ?? "task")))
     resetMutation()
-  }, [open, parentTask, defaults, reset, resetMutation])
+  }, [open, parentTask, defaults, blankValues, reset, resetMutation])
 
-  const onSubmit = form.handleSubmit((values) => {
+  /** `another`: keeps the panel open, blank, to create the next one right away. */
+  const submit = (another: boolean) =>
+    form.handleSubmit((values) => {
     createTask.mutate(
       {
         type: values.type,
@@ -224,16 +232,24 @@ export function TaskFormSheet({
             title: taskTypeWords(task.type).created,
             description: `${task.identifier} · ${task.title}`,
           })
-          onOpenChange(false)
           onCreated?.(task)
+          if (another) {
+            // Same type and defaults, nothing else: ready for the next one
+            reset(blankValues(values.type))
+            requestAnimationFrame(() => document.getElementById("task-title")?.focus())
+          } else {
+            onOpenChange(false)
+          }
         },
       },
     )
   })
 
+  const onSubmit = submit(false)
+
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
-      <FormSheetContent>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
+      <FormSheetContent size="lg">
         <FormSheetHeader>
           <FormSheetTitle>{taskTypeWords(type).new}</FormSheetTitle>
           <FormSheetDescription>
@@ -243,15 +259,16 @@ export function TaskFormSheet({
           </FormSheetDescription>
         </FormSheetHeader>
         <FormSheetForm onSubmit={onSubmit}>
-          <FormSheetBody>
+          <FormSheetBody className="gap-8">
+            {createTask.isError && (
+              <Alert variant="destructive">
+                <WarningCircleIcon />
+                <AlertTitle>No se pudo crear</AlertTitle>
+                <AlertDescription>{getTaskErrorMessage(createTask.error)}</AlertDescription>
+              </Alert>
+            )}
+
             <FieldGroup>
-              {createTask.isError && (
-                <Alert variant="destructive">
-                  <WarningCircleIcon />
-                  <AlertTitle>No se pudo crear</AlertTitle>
-                  <AlertDescription>{getTaskErrorMessage(createTask.error)}</AlertDescription>
-                </Alert>
-              )}
               {!parentTask && (
                 <Controller
                   name="type"
@@ -304,164 +321,186 @@ export function TaskFormSheet({
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="task-description">Descripción</FieldLabel>
+                    <FieldLabel htmlFor="task-description" optional>
+                      Descripción
+                    </FieldLabel>
                     <Textarea
                       {...field}
                       id="task-description"
-                      className="min-h-20"
                       placeholder={type === "bug" ? "Qué ocurre y qué debería ocurrir" : undefined}
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Opcional.</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
               />
+            </FieldGroup>
 
-              {type === "bug" && (
-                <FieldSet>
-                  <FieldLegend variant="label">Datos del bug</FieldLegend>
-                  <FieldGroup className="gap-4">
+            {type === "bug" && (
+              <FormSheetSection title="Datos del bug">
+                <FieldGroup>
+                  <Controller
+                    name="severity"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="bug-severity">Severidad</FieldLabel>
+                        <BugSeveritySelect
+                          id="bug-severity"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                        <FieldDescription>{BUG_SEVERITY_DESCRIPTIONS[severity]}</FieldDescription>
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="stepsToReproduce"
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                      <Field data-invalid={fieldState.invalid}>
+                        <FieldLabel htmlFor="bug-steps" optional>
+                          Pasos para reproducir
+                        </FieldLabel>
+                        <Textarea
+                          {...field}
+                          id="bug-steps"
+                          className="font-mono text-xs"
+                          placeholder={"1. Cerrar sesión\n2. Abrir la URL de un proyecto\n3. Iniciar sesión"}
+                          aria-invalid={fieldState.invalid}
+                        />
+                        {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                      </Field>
+                    )}
+                  />
+                  <FormSheetRow>
                     <Controller
-                      name="severity"
-                      control={form.control}
-                      render={({ field }) => (
-                        <Field>
-                          <FieldLabel htmlFor="bug-severity">Severidad</FieldLabel>
-                          <BugSeveritySelect
-                            id="bug-severity"
-                            value={field.value}
-                            onChange={field.onChange}
-                          />
-                          <FieldDescription>{BUG_SEVERITY_DESCRIPTIONS[severity]}</FieldDescription>
-                        </Field>
-                      )}
-                    />
-                    <Controller
-                      name="stepsToReproduce"
+                      name="environment"
                       control={form.control}
                       render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel htmlFor="bug-steps">Pasos para reproducir</FieldLabel>
-                          <Textarea
+                          <FieldLabel htmlFor="bug-environment" optional>
+                            Entorno
+                          </FieldLabel>
+                          <Input
                             {...field}
-                            id="bug-steps"
-                            className="min-h-20 font-mono text-xs"
-                            placeholder={"1. Cerrar sesión\n2. Abrir la URL de un proyecto\n3. Iniciar sesión"}
+                            id="bug-environment"
+                            autoComplete="off"
+                            placeholder="Safari 18 / macOS"
                             aria-invalid={fieldState.invalid}
                           />
                           {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                         </Field>
                       )}
                     />
-                    <div className="flex flex-col gap-4">
-                      <Controller
-                        name="environment"
-                        control={form.control}
-                        render={({ field, fieldState }) => (
-                          <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor="bug-environment">Entorno</FieldLabel>
-                            <Input
-                              {...field}
-                              id="bug-environment"
-                              autoComplete="off"
-                              placeholder="Safari 18 / macOS, producción"
-                              aria-invalid={fieldState.invalid}
-                            />
-                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                          </Field>
-                        )}
-                      />
-                      <Controller
-                        name="affectedVersion"
-                        control={form.control}
-                        render={({ field, fieldState }) => (
-                          <Field data-invalid={fieldState.invalid}>
-                            <FieldLabel htmlFor="bug-version">Versión afectada</FieldLabel>
-                            <Input
-                              {...field}
-                              id="bug-version"
-                              autoComplete="off"
-                              placeholder="1.4.0"
-                              aria-invalid={fieldState.invalid}
-                            />
-                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                          </Field>
-                        )}
-                      />
-                    </div>
-                  </FieldGroup>
-                </FieldSet>
-              )}
+                    <Controller
+                      name="affectedVersion"
+                      control={form.control}
+                      render={({ field, fieldState }) => (
+                        <Field data-invalid={fieldState.invalid}>
+                          <FieldLabel htmlFor="bug-version" optional>
+                            Versión afectada
+                          </FieldLabel>
+                          <Input
+                            {...field}
+                            id="bug-version"
+                            autoComplete="off"
+                            placeholder="1.4.0"
+                            aria-invalid={fieldState.invalid}
+                          />
+                          {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                        </Field>
+                      )}
+                    />
+                  </FormSheetRow>
+                </FieldGroup>
+              </FormSheetSection>
+            )}
 
-              <div className="flex flex-col gap-4">
-                <Controller
-                  name="statusId"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="task-status">Estado</FieldLabel>
-                      <TaskStatusSelect
-                        id="task-status"
-                        projectId={projectId}
-                        value={field.value || initialStatusId}
-                        onChange={field.onChange}
-                      />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  name="priority"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="task-priority">Prioridad</FieldLabel>
-                      <TaskPrioritySelect
-                        id="task-priority"
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  name="assigneeId"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="task-assignee">Responsable</FieldLabel>
-                      <TaskAssigneeSelect
-                        id="task-assignee"
-                        projectId={projectId}
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    </Field>
-                  )}
-                />
-                <Controller
-                  name="dueDate"
-                  control={form.control}
-                  render={({ field }) => (
-                    <Field>
-                      <FieldLabel htmlFor="task-due-date">Fecha límite</FieldLabel>
-                      <DatePicker
-                        id="task-due-date"
-                        value={field.value || null}
-                        onChange={(value) => field.onChange(value ?? "")}
-                        placeholder="Sin fecha"
-                        clearable
-                      />
-                    </Field>
-                  )}
-                />
-                {(type === "task" || type === "bug") && (
+            <FormSheetSection title="Detalles">
+              <FieldGroup>
+                <FormSheetRow>
+                  <Controller
+                    name="statusId"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="task-status">Estado</FieldLabel>
+                        <TaskStatusSelect
+                          id="task-status"
+                          projectId={projectId}
+                          value={field.value || initialStatusId}
+                          onChange={field.onChange}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="priority"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="task-priority">Prioridad</FieldLabel>
+                        <TaskPrioritySelect
+                          id="task-priority"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      </Field>
+                    )}
+                  />
+                </FormSheetRow>
+                <FormSheetRow>
+                  <Controller
+                    name="assigneeId"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="task-assignee" optional>
+                          Responsable
+                        </FieldLabel>
+                        <TaskAssigneeSelect
+                          id="task-assignee"
+                          projectId={projectId}
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      </Field>
+                    )}
+                  />
+                  <Controller
+                    name="dueDate"
+                    control={form.control}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel htmlFor="task-due-date" optional>
+                          Fecha límite
+                        </FieldLabel>
+                        <DatePicker
+                          id="task-due-date"
+                          value={field.value || null}
+                          onChange={(value) => field.onChange(value ?? "")}
+                          placeholder="Sin fecha"
+                          clearable
+                        />
+                      </Field>
+                    )}
+                  />
+                </FormSheetRow>
+              </FieldGroup>
+            </FormSheetSection>
+
+            {(type === "task" || type === "bug") && (
+              <FormSheetSection title="Planificación">
+                <FieldGroup>
                   <Controller
                     name="estimate"
                     control={form.control}
                     render={({ field, fieldState }) => (
                       <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor="task-estimate">Estimación</FieldLabel>
+                        <FieldLabel htmlFor="task-estimate" optional>
+                          Estimación
+                        </FieldLabel>
                         <div className="flex gap-2">
                           <Input
                             {...field}
@@ -495,38 +534,49 @@ export function TaskFormSheet({
                           />
                         </div>
                         <FieldDescription>
-                          Opcional. Tiempo previsto, para compararlo con el registrado.
+                          Tiempo previsto, para compararlo con el registrado.
                         </FieldDescription>
                         {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                       </Field>
                     )}
                   />
-                )}
-                {(type === "task" || type === "bug") && !parentTask && (
-                  <Controller
-                    name="epicNumber"
-                    control={form.control}
-                    render={({ field }) => (
-                      <Field>
-                        <FieldLabel htmlFor="task-epic">Épica</FieldLabel>
-                        <TaskEpicSelect
-                          id="task-epic"
-                          projectId={projectId}
-                          value={field.value}
-                          onChange={field.onChange}
-                        />
-                      </Field>
-                    )}
-                  />
-                )}
-              </div>
-            </FieldGroup>
+                  {!parentTask && (
+                    <Controller
+                      name="epicNumber"
+                      control={form.control}
+                      render={({ field }) => (
+                        <Field>
+                          <FieldLabel htmlFor="task-epic" optional>
+                            Épica
+                          </FieldLabel>
+                          <TaskEpicSelect
+                            id="task-epic"
+                            projectId={projectId}
+                            value={field.value}
+                            onChange={field.onChange}
+                          />
+                        </Field>
+                      )}
+                    />
+                  )}
+                </FieldGroup>
+              </FormSheetSection>
+            )}
           </FormSheetBody>
           <FormSheetFooter>
             <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={createTask.isPending}
+              onClick={() => void submit(true)()}
+            >
+              Crear y añadir otra
+            </Button>
             <Button type="submit" disabled={createTask.isPending}>
               {createTask.isPending && <Spinner data-icon="inline-start" />}
               Crear
+              <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

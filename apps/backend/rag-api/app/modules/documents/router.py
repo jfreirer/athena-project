@@ -37,8 +37,10 @@ from .files import EmptyFile, FileTooLarge, UnsupportedFileType
 from .models import DocumentScope
 from .schemas import (
     DocumentCreate,
+    DocumentCountsRead,
     DocumentRead,
     DocumentSort,
+    DocumentStatsRead,
     DocumentUpdate,
     DocumentVersionRead,
     DownloadLink,
@@ -147,12 +149,18 @@ async def list_documents(
         Depends(sorting_params(DocumentSort, DocumentSort.TITLE)),
     ],
     search: SearchTerm = None,
-    scope: DocumentScope | None = None,
+    scope: Annotated[
+        list[DocumentScope] | None,
+        Query(description="Only these scopes (repeatable: scope=project&scope=task)"),
+    ] = None,
     project_id: uuid.UUID | None = None,
     task_id: uuid.UUID | None = None,
     folder_id: uuid.UUID | None = None,
     root_only: Annotated[
         bool, Query(description="Only documents outside folders (ignored with folder_id)")
+    ] = False,
+    subfolders: Annotated[
+        bool, Query(description="With folder_id: also the documents of the folders below it")
     ] = False,
 ):
     """Documents the user can see: of the organization and of the projects where
@@ -167,9 +175,44 @@ async def list_documents(
         task_id=task_id,
         folder_id=folder_id,
         root_only=root_only,
+        subfolders=subfolders,
         search=search,
     )
     return Page.build(items, total, pagination)
+
+
+@router.get("/documents/stats", response_model=DocumentStatsRead)
+async def document_stats(
+    tenant: CurrentTenant,
+    db: DBSession,
+    storage: Storage,
+    visible_project_ids: AccessibleProjectIds,
+    scope: Annotated[list[DocumentScope] | None, Query()] = None,
+    project_id: uuid.UUID | None = None,
+    folder_id: uuid.UUID | None = None,
+    root_only: bool = False,
+    subfolders: bool = False,
+):
+    """Figures of the documents the user can see: how many, their size, how many are
+    searchable, still being processed, failed or excluded. Declared before
+    ``/documents/{document_id}``, which would take "stats" for an id."""
+    return await DocumentService(db, storage, tenant).stats(
+        visible_project_ids=visible_project_ids,
+        scope=scope,
+        project_id=project_id,
+        folder_id=folder_id,
+        root_only=root_only,
+        subfolders=subfolders,
+    )
+
+
+@router.get("/documents/counts", response_model=DocumentCountsRead)
+async def document_counts(
+    tenant: CurrentTenant, db: DBSession, storage: Storage, visible_project_ids: AccessibleProjectIds
+):
+    """How many documents the user sees: in all, of the organization, by project and by
+    folder (what is directly in it). Declared before ``/documents/{document_id}``."""
+    return await DocumentService(db, storage, tenant).counts(visible_project_ids=visible_project_ids)
 
 
 @router.post("/documents", response_model=DocumentRead, status_code=status.HTTP_201_CREATED)

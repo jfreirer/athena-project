@@ -405,6 +405,273 @@ async def test_list_filters_and_search(as_user, world):
     assert await titles(sort="title", order="desc") == ["Vacaciones", "Specs", "Gastos"]
 
 
+async def test_every_level_is_listed_together_with_its_codes(as_user, world):
+    admin = as_user("admin")
+    await admin.upload(filename="Org.pdf")
+    await admin.upload(filename="Proyecto.pdf", content=PDF + b"1", scope="project", project_id=world.project_id)
+    task_document = await admin.upload(
+        filename="Tarea.pdf", content=PDF + b"2", scope="task", task_id=world.task_id
+    )
+    assert task_document.status_code == 201, task_document.text
+
+    async def listed(user: str, **params) -> dict[str, tuple]:
+        page = (await as_user(user).get("/documents", params=params)).json()
+        return {i["title"]: (i["scope"], i["project_key"], i["task_identifier"]) for i in page["items"]}
+
+    # No scope filter: the three levels, each with the codes of where it lives
+    assert await listed("admin") == {
+        "Org": ("organization", None, None),
+        "Proyecto": ("project", "ATH", None),
+        "Tarea": ("task", "ATH", "ATH-1"),
+    }
+    # Each role sees what its roles in the projects allow
+    assert set(await listed("viewer")) == {"Org", "Proyecto", "Tarea"}
+    assert set(await listed("miembro")) == {"Org", "Proyecto", "Tarea"}
+    # The Project Manager sees every project; a "Miembro" without a role in ATH only the organization
+    assert set(await listed("manager")) == {"Org", "Proyecto", "Tarea"}
+    assert set(await listed("member")) == {"Org"}
+    # The single read carries the codes too
+    document_id = task_document.json()["document_id"]
+    one = (await admin.get(f"/documents/{document_id}")).json()
+    assert (one["project_key"], one["task_identifier"]) == ("ATH", "ATH-1")
+
+
+async def test_projects_view_lists_project_and_task_documents(as_user, world):
+    admin = as_user("admin")
+    await admin.upload(filename="Org.pdf")
+    await admin.upload(filename="Proyecto.pdf", content=PDF + b"1", scope="project", project_id=world.project_id)
+    await admin.upload(filename="Tarea.pdf", content=PDF + b"2", scope="task", task_id=world.task_id)
+    other = await admin.upload(
+        filename="Otro.pdf", content=PDF + b"3", scope="project", project_id=world.other_project_id
+    )
+    assert other.status_code == 201
+
+    async def titles(user="admin", **params) -> list[str]:
+        page = (await as_user(user).get("/documents", params=params)).json()
+        return sorted(i["title"] for i in page["items"])
+
+    # Several scopes at once: what "Proyectos" shows (project and task documents)
+    assert await titles(scope=["project", "task"]) == ["Otro", "Proyecto", "Tarea"]
+    assert await titles(scope="task") == ["Tarea"]
+    # A project without folder: its own documents and those of its tasks (they have no folder)
+    assert await titles(project_id=str(world.project_id), root_only="true") == ["Proyecto", "Tarea"]
+    # What the viewer of ATH sees under "Proyectos": ATH only
+    assert await titles("viewer", scope=["project", "task"]) == ["Proyecto", "Tarea"]
+    # The figures take the same scopes
+    stats = (await as_user("admin").get("/documents/stats", params={"scope": ["project", "task"]})).json()
+    assert stats["documents"] == 3
+
+
+@pytest.mark.parametrize(
+    ("user", "expected"),
+    [
+        ("admin", 201),  # organization admin: every project
+        ("miembro", 201),  # "Miembro" who is admin of ATH: capped to member, still writes
+        ("contributor", 201),  # member of ATH
+        ("viewer", 403),  # viewer of ATH: sees it, does not write
+        ("manager", 403),  # Project Manager without a role in ATH: sees it, does not write
+        ("member", 404),  # "Miembro" without a role in ATH: does not even see it
+    ],
+)
+async def test_who_can_upload_and_create_folders_in_a_project(as_user, world, user, expected):
+    upload = await as_user(user).upload(scope="project", project_id=world.project_id)
+    folder = await as_user(user).post(
+        "/folders", json={"name": "Nueva", "project_id": str(world.project_id), "parent_id": None}
+    )
+    assert upload.status_code == expected, upload.text
+    # Creating folders follows the same rule as uploading
+    assert folder.status_code == expected, folder.text
+
+
+async def test_search_looks_at_title_description_file_and_codes(as_user, world):
+    admin = as_user("admin")
+    await admin.upload(filename="manual-interno.pdf", scope="organization", title="Guía", description="Para nuevos")
+    await admin.upload(filename="Specs.pdf", content=PDF + b"1", scope="project", project_id=world.project_id, title="Alcance")
+    await admin.upload(filename="Acta.pdf", content=PDF + b"2", scope="task", task_id=world.task_id, title="Reunión")
+
+    async def titles(search: str, **params) -> list[str]:
+        page = (await admin.get("/documents", params={"search": search, **params})).json()
+        return sorted(i["title"] for i in page["items"])
+
+    assert await titles("nuevos") == ["Guía"]  # description
+    assert await titles("manual-interno") == ["Guía"]  # file name
+    assert await titles("ATH") == ["Alcance", "Reunión"]  # project code: its documents and its tasks'
+    assert await titles("ath-1") == ["Reunión"]  # task code
+    assert await titles("ATH-1") == ["Reunión"]
+    assert await titles("zzz") == []
+    # The scope filter narrows a search, and the wildcards of the term stay literal
+    assert await titles("ATH", scope="task") == ["Reunión"]
+    assert await titles("ATH", scope=["project", "task"]) == ["Alcance", "Reunión"]
+    assert await titles("ATH", scope="organization") == []
+    assert await titles("%") == []
+
+
+async def test_a_folder_lists_what_it_contains_with_its_subfolders(as_user, world):
+    admin = as_user("admin")
+
+    async def folder(name, parent=None, project=None):
+        response = await admin.post(
+            "/folders", json={"name": name, "project_id": project, "parent_id": parent}
+        )
+        assert response.status_code == 201, response.text
+        return response.json()["folder_id"]
+
+    top = await folder("Políticas")
+    child = await folder("RRHH", top)
+    grandchild = await folder("Becas", child)
+    other = await folder("Otra")
+    await admin.upload(filename="Raiz.pdf")
+    await admin.upload(filename="Alta.pdf", content=PDF + b"1", folder_id=top)
+    await admin.upload(filename="Medio.pdf", content=PDF + b"2", folder_id=child)
+    await admin.upload(filename="Fondo.pdf", content=PDF + b"3", folder_id=grandchild)
+    await admin.upload(filename="Ajeno.pdf", content=PDF + b"4", folder_id=other)
+
+    async def titles(**params) -> list[str]:
+        page = (await admin.get("/documents", params=params)).json()
+        return sorted(i["title"] for i in page["items"])
+
+    # Without ``subfolders`` only what is directly in the folder (as before)
+    assert await titles(folder_id=top) == ["Alta"]
+    # With it, the folder and everything below it, and nothing of its siblings
+    assert await titles(folder_id=top, subfolders="true") == ["Alta", "Fondo", "Medio"]
+    assert await titles(folder_id=child, subfolders="true") == ["Fondo", "Medio"]
+    assert await titles(folder_id=grandchild, subfolders="true") == ["Fondo"]
+    # No folder at all: everything of the scope, whatever the folder
+    assert len(await titles(scope="organization")) == 5
+    assert await titles(scope="organization", root_only="true") == ["Raiz"]
+    # A search stays inside the folder
+    assert await titles(folder_id=top, subfolders="true", search="Fondo") == ["Fondo"]
+    assert await titles(folder_id=top, subfolders="true", search="Ajeno") == []
+
+    # The figures follow the same filter, and count the folders below the selected one
+    stats = (await admin.get("/documents/stats", params={"folder_id": top, "subfolders": "true"})).json()
+    assert (stats["documents"], stats["folders"]) == (3, 2)
+    direct = (await admin.get("/documents/stats", params={"folder_id": top})).json()
+    assert direct["documents"] == 1
+
+
+async def test_counts_by_node_follow_what_the_user_sees(as_user, world):
+    admin = as_user("admin")
+    folder = (
+        await admin.post(
+            "/folders", json={"name": "Specs", "project_id": str(world.project_id), "parent_id": None}
+        )
+    ).json()["folder_id"]
+    await admin.upload(filename="Org.pdf")
+    await admin.upload(filename="P1.pdf", content=PDF + b"1", scope="project", project_id=world.project_id)
+    await admin.upload(
+        filename="P2.pdf", content=PDF + b"2", scope="project", project_id=world.project_id, folder_id=folder
+    )
+    await admin.upload(filename="T.pdf", content=PDF + b"3", scope="task", task_id=world.task_id)
+    await admin.upload(
+        filename="Otro.pdf", content=PDF + b"4", scope="project", project_id=world.other_project_id
+    )
+
+    counts = (await admin.get("/documents/counts")).json()
+    assert counts["total"] == 5
+    assert counts["organization"] == 1
+    # By project: its own documents and those of its tasks
+    assert counts["projects"] == {str(world.project_id): 3, str(world.other_project_id): 1}
+    assert counts["folders"] == {folder: 1}
+
+    # The viewer of ATH does not count what it cannot see
+    viewer = (await as_user("viewer").get("/documents/counts")).json()
+    assert viewer["total"] == 4
+    assert str(world.other_project_id) not in viewer["projects"]
+    # The "Miembro" without a role in ATH only sees the organization's
+    plain = (await as_user("member").get("/documents/counts")).json()
+    assert (plain["total"], plain["projects"], plain["folders"]) == (1, {}, {})
+
+
+async def test_the_list_is_paginated_in_a_stable_order(as_user, world):
+    admin = as_user("admin")
+    for index in range(5):
+        await admin.upload(filename=f"Doc {index}.pdf", content=PDF + str(index).encode())
+
+    first = (await admin.get("/documents", params={"page_size": 2, "page": 1})).json()
+    second = (await admin.get("/documents", params={"page_size": 2, "page": 2})).json()
+    third = (await admin.get("/documents", params={"page_size": 2, "page": 3})).json()
+    assert (first["total"], first["pages"]) == (5, 3)
+    titles = [i["title"] for page in (first, second, third) for i in page["items"]]
+    assert titles == [f"Doc {index}" for index in range(5)]
+
+
+async def test_stats_count_what_the_user_can_see(as_user, world, db):
+    admin = as_user("admin")
+    indexed = (await admin.upload(filename="Indexado.pdf")).json()
+    failed = (await admin.upload(filename="Roto.pdf", content=PDF + b"1")).json()
+    pending = (await admin.upload(filename="Cola.pdf", content=PDF + b"2")).json()
+    excluded = (await admin.upload(filename="Excluido.pdf", content=PDF + b"3")).json()
+    await admin.upload(filename="Sin indexar.pdf", content=PDF + b"4")
+    await admin.upload(filename="Specs.pdf", content=PDF + b"5", scope="project", project_id=world.project_id)
+    await admin.upload(filename="Ops.pdf", content=PDF + b"6", scope="project", project_id=world.other_project_id)
+    await admin.post("/folders", json={"name": "Políticas", "project_id": None, "parent_id": None})
+    await admin.post("/folders", json={"name": "ATH", "project_id": str(world.project_id), "parent_id": None})
+
+    for document, status in ((indexed, "indexed"), (failed, "failed"), (pending, "processing")):
+        await db.execute(
+            text("UPDATE rag.document_versions SET status = :status WHERE document_version_id = :id"),
+            {"status": status, "id": document["current_version"]["document_version_id"]},
+        )
+    await db.execute(
+        text(
+            "INSERT INTO rag.index_exclusions (organization_id, scope, source_id)"
+            " VALUES (:organization_id, 'document', :id)"
+        ),
+        {"organization_id": world.organization_id, "id": excluded["document_id"]},
+    )
+    # An old document is not "recent"
+    await db.execute(
+        text("UPDATE rag.documents SET created_at = now() - interval '90 days' WHERE title = 'Indexado'")
+    )
+    await db.commit()
+
+    organization = (await admin.get("/documents/stats", params={"scope": "organization"})).json()
+    assert organization == {
+        "documents": 5,
+        "folders": 1,  # only the folder of the organization
+        "size_bytes": len(PDF) * 5 + 4,
+        "versions": 5,
+        "indexed": 1,
+        "not_indexed": 2,
+        "in_progress": 1,
+        "failed": 1,
+        "excluded": 1,
+        "recent": 4,
+        "recent_days": 30,
+        "last_updated_at": organization["last_updated_at"],
+    }
+    assert organization["last_updated_at"] is not None
+
+    # Everything the admin sees, and the documents of one project
+    assert (await admin.get("/documents/stats")).json()["documents"] == 7
+    project = (await admin.get("/documents/stats", params={"project_id": str(world.project_id)})).json()
+    assert (project["documents"], project["folders"]) == (1, 1)
+
+    # The viewer of ATH only sees the organization and ATH documents
+    assert (await as_user("viewer").get("/documents/stats")).json()["documents"] == 6
+    # The "Miembro" without project role only sees the organization ones
+    assert (await as_user("miembro").get("/documents/stats", params={"project_id": str(world.other_project_id)})).json()["documents"] == 0
+
+
+async def test_stats_of_nothing(as_user):
+    stats = (await as_user("admin").get("/documents/stats")).json()
+    assert (stats["documents"], stats["size_bytes"], stats["versions"], stats["last_updated_at"]) == (
+        0,
+        0,
+        0,
+        None,
+    )
+
+
+async def test_stats_of_another_organization_are_not_counted(api, as_user, world):
+    await as_user("admin").upload()
+    other = await api.get(
+        "/documents/stats", headers=auth_headers(world.outsider, world.organization_id)
+    )
+    assert other.status_code == 403
+
+
 async def test_documents_of_another_organization_are_invisible(api, as_user, world):
     document = (await as_user("admin").upload()).json()
     # The outsider is admin of its own organization

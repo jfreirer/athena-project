@@ -148,7 +148,7 @@ export function AssistantTrigger({ open, onToggle }: { open: boolean; onToggle: 
             aria-expanded={open}
             aria-keyshortcuts={isMac() ? "Meta+J" : "Control+J"}
             aria-label={`${label} (${shortcut})`}
-            className="relative ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ai outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+            className="relative ml-1 flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ai bg-primary outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
           />
         }
       >
@@ -332,7 +332,12 @@ export function AssistantSidebar() {
           <Empty className="flex-1 border-0">
             <EmptyHeader>
               <EmptyMedia>
-                <img src={LOGO_SRC} alt="" className="h-28 w-auto" draggable={false} />
+                <img
+                  src={LOGO_SRC}
+                  alt=""
+                  className="size-44 rounded-full border-[3px] border-ai bg-primary object-contain"
+                  draggable={false}
+                />
               </EmptyMedia>
               <EmptyTitle>¿En qué puedo ayudarte?</EmptyTitle>
               <EmptyDescription>Escribe tu pregunta y pulsa Enter para enviarla.</EmptyDescription>

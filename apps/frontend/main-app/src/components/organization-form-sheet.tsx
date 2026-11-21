@@ -14,6 +14,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -65,6 +66,7 @@ export function OrganizationFormSheet({
 
   const form = useForm<OrganizationFormValues>({
     resolver: zodResolver(organizationSchema),
+    mode: "onTouched",
     defaultValues: { name: "", domain: "" },
   })
 
@@ -101,7 +103,7 @@ export function OrganizationFormSheet({
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar organización" : "Nueva organización"}</FormSheetTitle>
@@ -148,7 +150,9 @@ export function OrganizationFormSheet({
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="organization-domain">Dominio</FieldLabel>
+                    <FieldLabel htmlFor="organization-domain" optional>
+                      Dominio
+                    </FieldLabel>
                     <Input
                       {...field}
                       id="organization-domain"
@@ -156,7 +160,7 @@ export function OrganizationFormSheet({
                       placeholder="empresa.com"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Opcional. Debe ser único entre organizaciones.</FieldDescription>
+                    <FieldDescription>Debe ser único entre organizaciones.</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -168,6 +172,7 @@ export function OrganizationFormSheet({
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

@@ -231,7 +231,7 @@ export function IndexingPage() {
           <div className="flex flex-wrap items-center gap-2">
             <ListSearchInput
               label="Buscar en el índice"
-              placeholder="Buscar por título…"
+              placeholder="Buscar por título o código…"
             />
             <Select
               items={TYPE_ITEMS}

@@ -33,6 +33,7 @@ export function ProfileDetailsCard({ user }: { user: User }) {
   const updateProfile = useUpdateProfile()
   const form = useForm<DetailsValues>({
     resolver: zodResolver(detailsSchema),
+    mode: "onTouched",
     defaultValues: { fullName: user.fullName ?? "" },
   })
 
