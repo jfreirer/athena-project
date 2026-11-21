@@ -1,10 +1,11 @@
 """Text of the core sources that is indexed: projects, work items (with their bug
 details), comments and the history of each work item.
 
-Only stable text goes in: title, descriptions, comments. Status, assignee,
-priority or dates are read from core when answering, so the vectors do not get
-stale. The exception is the history, a readable summary regenerated whenever the
-work item gets new events.
+Only stable text goes in: title, descriptions, comments and, for bugs, how they were
+resolved (in chunks of their own, so the symptoms and the solution do not dilute each
+other). Status, assignee, priority or dates are read from core when answering, so the
+vectors do not get stale. The exception is the history, a readable summary
+regenerated whenever the work item gets new events.
 
 Labels are in Spanish, like the content and the UI of the application.
 """
@@ -26,7 +27,7 @@ from app.core.external_tables import (
     users,
 )
 
-from .embeddings import ChunkText, splitter
+from .embeddings import ChunkText, chunk_with_header
 from .models import SourceType
 
 TYPE_LABELS = {"epic": "épica", "task": "tarea", "bug": "bug", "subtask": "subtarea"}
@@ -60,6 +61,13 @@ REASON_LABELS = {
     "epic_deleted": "se eliminó su épica",
     "member_left": "el responsable dejó el proyecto",
 }
+RESOLUTION_LABELS = {
+    "fixed": "corregido",
+    "duplicate": "duplicado",
+    "cannot_reproduce": "no se pudo reproducir",
+    "wont_fix": "no se corregirá",
+    "works_as_designed": "funciona como se diseñó",
+}
 # Most recent events rendered in the history of a work item
 MAX_HISTORY_EVENTS = 200
 
@@ -77,18 +85,6 @@ class RenderedSource:
     # Title sent with the texts to the embedding model
     title: str
     chunks: list[ChunkText]
-
-
-def chunk_with_header(header: str, body: str, metadata: dict[str, Any]) -> list[ChunkText]:
-    """Splits ``body`` and repeats ``header`` (what the text is about) in every chunk."""
-    body = body.strip()
-    if not body:
-        return [ChunkText(header, metadata)]
-    return [
-        ChunkText(f"{header}\n\n{piece.strip()}", dict(metadata))
-        for piece in splitter().split_text(body)
-        if piece.strip()
-    ]
 
 
 def task_key(project_key: str, number: int) -> str:
@@ -164,6 +160,25 @@ def task_body(
     return "\n\n".join(part for part in parts if part.strip())
 
 
+def resolution_body(
+    *,
+    resolution: str | None,
+    root_cause: str | None,
+    resolution_summary: str | None,
+    fixed_in_version: str | None,
+) -> str:
+    """How a bug was resolved (empty if it was not): what a new bug can learn from it."""
+    lines = [
+        f"Resolución: {RESOLUTION_LABELS.get(resolution, resolution)}" if resolution else "",
+        f"Causa raíz:\n{root_cause}" if root_cause and root_cause.strip() else "",
+        f"Solución aplicada:\n{resolution_summary}"
+        if resolution_summary and resolution_summary.strip()
+        else "",
+        f"Versión corregida: {fixed_in_version}" if fixed_in_version else "",
+    ]
+    return "\n\n".join(line for line in lines if line)
+
+
 def task_header(key: str | None, task_type: str, title: str) -> str:
     label = f"{TYPE_LABELS.get(task_type, task_type)} · {title}"
     return f"{key} · {label}" if key else label
@@ -182,6 +197,10 @@ async def render_task(db: AsyncSession, task_id: uuid.UUID) -> RenderedSource | 
                     bug_details.c.steps_to_reproduce,
                     bug_details.c.environment,
                     bug_details.c.affected_version,
+                    bug_details.c.resolution,
+                    bug_details.c.root_cause,
+                    bug_details.c.resolution_summary,
+                    bug_details.c.fixed_in_version,
                 ).where(bug_details.c.task_id == task_id)
             )
         ).one_or_none()
@@ -191,6 +210,25 @@ async def render_task(db: AsyncSession, task_id: uuid.UUID) -> RenderedSource | 
         environment=bug.environment if bug else None,
         affected_version=bug.affected_version if bug else None,
     )
+    header = task_header(key, row.type, row.title)
+    metadata = {"key": key, "number": row.number, "task_type": row.type}
+    chunks = chunk_with_header(header, body, metadata)
+    solution = (
+        resolution_body(
+            resolution=bug.resolution,
+            root_cause=bug.root_cause,
+            resolution_summary=bug.resolution_summary,
+            fixed_in_version=bug.fixed_in_version,
+        )
+        if bug
+        else ""
+    )
+    if solution:
+        # Apart from the symptoms: a search by what failed finds the first chunks, one by
+        # how it was fixed, these
+        chunks += chunk_with_header(
+            f"{header} · resolución", solution, {**metadata, "part": "resolution"}
+        )
     return RenderedSource(
         source_type=SourceType.TASK,
         organization_id=row.organization_id,
@@ -198,11 +236,7 @@ async def render_task(db: AsyncSession, task_id: uuid.UUID) -> RenderedSource | 
         task_id=task_id,
         comment_id=None,
         title=f"{key} · {row.title}",
-        chunks=chunk_with_header(
-            task_header(key, row.type, row.title),
-            body,
-            {"key": key, "number": row.number, "task_type": row.type},
-        ),
+        chunks=chunks,
     )
 
 

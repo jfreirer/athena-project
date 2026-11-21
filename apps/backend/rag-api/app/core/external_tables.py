@@ -114,6 +114,11 @@ bug_details = Table(
     Column("steps_to_reproduce", Text),
     Column("environment", String(255)),
     Column("affected_version", String(50)),
+    # How the bug was resolved (fixed, duplicate, cannot_reproduce, wont_fix, works_as_designed)
+    Column("resolution", String(20)),
+    Column("root_cause", Text),
+    Column("resolution_summary", Text),
+    Column("fixed_in_version", String(50)),
     Column("updated_at", TIMESTAMP(timezone=True), nullable=False),
     schema=CORE_SCHEMA,
     info=EXTERNAL,

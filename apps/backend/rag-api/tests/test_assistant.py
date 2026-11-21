@@ -196,6 +196,38 @@ async def test_query_answers_without_storing_anything(api, world, llm):
     assert (await api.get("/assistant/conversations", headers=headers)).status_code == 404
 
 
+async def test_a_code_in_the_question_brings_its_chunk_even_if_it_does_not_look_alike(
+    api, world, db, llm
+):
+    llm.chat_outputs.append("Otra respuesta")
+    task_id = await create_task(db, world.organization_id, world.project_id, number=7)
+    await index_chunk(
+        db,
+        organization_id=world.organization_id,
+        source_type="task",
+        project_id=world.project_id,
+        task_id=task_id,
+        content="ATH-7 · bug · Pagos\n\nFalla con ERR_4012",
+        metadata={"key": "ATH-7", "task_type": "bug"},
+        vector=vector_with_similarity(0.2, 9),
+    )
+    await db.commit()
+    headers = auth_headers(world.viewer, world.organization_id)
+
+    asked = await api.post(
+        "/assistant/query", json={"query": "¿Qué pasa con ATH-7?"}, headers=headers
+    )
+    assert asked.status_code == 200, asked.text
+    contents = [source["content"] for source in asked.json()["sources"]]
+    assert contents[0].startswith("ATH-7 · bug")
+
+    # Without a code, a chunk below the minimum similarity is not used
+    other = await api.post(
+        "/assistant/query", json={"query": "¿Qué pasa con Pagos?"}, headers=headers
+    )
+    assert not any(source["content"].startswith("ATH-7") for source in other.json()["sources"])
+
+
 async def test_assistant_tables_are_dropped(db):
     leftovers = (
         await db.execute(

@@ -68,6 +68,10 @@ class Settings(BaseSettings):
     storage_gc_interval_hours: int = 24
     storage_gc_grace_hours: int = 24
 
+    # Search: a vector list and a full-text list are merged by reciprocal rank fusion
+    # (score = sum of 1 / (rrf_k + rank)); higher: the order of each list matters less
+    rrf_k: int = 60
+
     # Chunking (tokens are approximated: ~4 characters per token)
     chunk_size_tokens: int = 600
     chunk_overlap_tokens: int = 80

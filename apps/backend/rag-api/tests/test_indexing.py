@@ -15,6 +15,7 @@ from app.core.storage import LocalStorage, get_storage
 from app.main import app
 from app.modules.documents.models import Document, DocumentVersion
 from app.modules.indexing import jobs
+from app.modules.indexing.embeddings import approx_tokens
 from app.modules.indexing.ingest import process_document_job
 from app.modules.indexing.models import Chunk, ChunkEmbedding, IngestionJob, SyncCursor
 from app.modules.indexing.renderers import describe_event
@@ -154,9 +155,10 @@ async def test_ingest_a_document(api, world, db, storage, embedder):
     assert str(indexed) == document["current_version"]["document_version_id"]
 
     chunks = (await db.execute(select(Chunk).order_by(Chunk.chunk_index))).scalars().all()
+    # Each chunk says which document it is from and where in it
     assert [(chunk.content, chunk.metadata_) for chunk in chunks] == [
-        ("Vacation policy", {"page": 1}),
-        ("Twenty three days", {"page": 2}),
+        ("Documento «policy» · página 1\n\nVacation policy", {"page": 1}),
+        ("Documento «policy» · página 2\n\nTwenty three days", {"page": 2}),
     ]
     embeddings = (await db.execute(select(ChunkEmbedding))).scalars().all()
     assert {embedding.embedding_model for embedding in embeddings} == {embedder.model_id}
@@ -173,7 +175,7 @@ async def test_new_version_replaces_the_chunks(api, world, db, storage, embedder
     await new_version(api, world, document["document_id"], pdf_with_pages("New text"))
     await run_document_jobs(db, storage, embedder)
 
-    assert await chunks_of(db, "document") == ["New text"]
+    assert await chunks_of(db, "document") == ["Documento «policy» · página 1\n\nNew text"]
     assert await scalar(db, "SELECT count(*) FROM rag.chunk_embeddings") == 1
     statuses = (
         (await db.execute(text("SELECT status FROM rag.document_versions ORDER BY version_number")))
@@ -182,6 +184,85 @@ async def test_new_version_replaces_the_chunks(api, world, db, storage, embedder
     )
     # The old version keeps its history; its chunks are gone
     assert statuses == ["indexed", "indexed"]
+
+
+async def test_the_description_is_indexed_apart_from_the_text(api, world, db, storage, embedder):
+    await upload(
+        api, world, pdf_with_pages("Vacation policy"), description="Días libres y permisos"
+    )
+    await run_document_jobs(db, storage, embedder)
+
+    chunks = (await db.execute(select(Chunk).order_by(Chunk.chunk_index))).scalars().all()
+    assert [(chunk.content, chunk.metadata_) for chunk in chunks] == [
+        ("Documento «policy» · descripción\n\nDías libres y permisos", {"part": "description"}),
+        ("Documento «policy» · página 1\n\nVacation policy", {"page": 1}),
+    ]
+
+
+async def test_a_document_without_text_is_not_indexed_for_its_description(
+    api, world, db, storage, embedder
+):
+    await upload(api, world, pdf_with_pages(""), description="Escaneado")
+    await run_document_jobs(db, storage, embedder)
+    assert await scalar(db, "SELECT count(*) FROM rag.chunks") == 0
+    assert await scalar(db, "SELECT status FROM rag.document_versions") == "failed"
+
+
+async def edit_document(api, world, db, document_id: str, **fields):
+    response = await api.patch(
+        f"/documents/{document_id}",
+        json=fields,
+        headers=auth_headers(world.admin, world.organization_id),
+    )
+    assert response.status_code == 200, response.text
+    # The session of the test must not hold a transaction older than the job just queued
+    await db.rollback()
+
+
+async def test_editing_the_title_or_the_description_indexes_the_document_again(
+    api, world, db, storage, embedder
+):
+    document = await upload(api, world, pdf_with_pages("Vacation policy"))
+    await run_document_jobs(db, storage, embedder)
+    embedder.calls.clear()
+
+    await edit_document(api, world, db, document["document_id"], title="Vacaciones")
+    assert await run_document_jobs(db, storage, embedder) == 1
+    assert await chunks_of(db, "document") == [
+        "Documento «Vacaciones» · página 1\n\nVacation policy"
+    ]
+
+    await edit_document(api, world, db, document["document_id"], description="Días libres")
+    assert await run_document_jobs(db, storage, embedder) == 1
+    assert len(await chunks_of(db, "document")) == 2
+
+    # Nothing about the text changed: nothing to do
+    await edit_document(api, world, db, document["document_id"], title="Vacaciones")
+    assert await run_document_jobs(db, storage, embedder) == 0
+
+
+async def test_editing_a_document_that_is_not_indexed_does_not_queue_it(
+    api, world, db, storage, embedder
+):
+    document = await upload(api, world, pdf_with_pages("Vacation policy"), index=False)
+    await edit_document(api, world, db, document["document_id"], title="Vacaciones")
+    assert await run_document_jobs(db, storage, embedder) == 0
+    assert await scalar(db, "SELECT status FROM rag.document_versions") == "not_indexed"
+
+
+async def test_header_and_text_stay_within_the_chunk_size(
+    api, world, db, storage, embedder, monkeypatch
+):
+    monkeypatch.setattr(settings, "chunk_size_tokens", 120)
+    monkeypatch.setattr(settings, "chunk_overlap_tokens", 20)
+    long_title = "Manual de procedimientos internos de la organización " * 3
+    text_of_the_manual = " ".join(f"Frase {n} del manual." for n in range(80))
+    await upload(api, world, pdf_with_pages(text_of_the_manual), title=long_title.strip())
+    await run_document_jobs(db, storage, embedder)
+    chunks = await chunks_of(db, "document")
+    assert len(chunks) > 3
+    assert all(approx_tokens(chunk) <= 120 for chunk in chunks)
+    assert all(chunk.startswith("Documento «Manual de procedimientos") for chunk in chunks)
 
 
 async def test_outdated_version_is_not_indexed(api, world, db, storage, embedder):
@@ -200,7 +281,7 @@ async def test_outdated_version_is_not_indexed(api, world, db, storage, embedder
     assert status == "cancelled"
     assert embedder.calls == []
     await run_document_jobs(db, storage, embedder)
-    assert await chunks_of(db, "document") == ["Second"]
+    assert await chunks_of(db, "document") == ["Documento «policy» · página 1\n\nSecond"]
 
 
 async def test_document_without_text_fails(api, world, db, storage, embedder):
@@ -406,6 +487,73 @@ async def test_bug_details_changes_are_synced(db, world, embedder):
     assert [text.endswith("Entorno: Firefox") for text in embedder.embedded_texts] == [True]
 
 
+async def test_how_a_bug_was_resolved_is_indexed_apart_from_its_symptoms(db, world, embedder):
+    ids = await seed_core(db, world)
+    await db.execute(
+        text(
+            "UPDATE core.bug_details SET resolution = 'fixed', root_cause = 'Cookie caducada',"
+            " resolution_summary = 'Renovar el token antes de pintar', fixed_in_version = '2.4.1',"
+            " updated_at = now() WHERE task_id = :id"
+        ),
+        {"id": ids["bug_id"]},
+    )
+    await db.commit()
+    await sync(db, embedder)
+
+    chunks = (
+        (
+            await db.execute(
+                select(Chunk)
+                .where(Chunk.task_id == ids["bug_id"], Chunk.source_type == "task")
+                .order_by(Chunk.chunk_index)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    symptoms, solution = chunks
+    assert symptoms.content.startswith("ATH-2 · bug · Login en blanco\n\nPasos para reproducir:")
+    assert "Cookie caducada" not in symptoms.content
+    assert solution.content == (
+        "ATH-2 · bug · Login en blanco · resolución\n\n"
+        "Resolución: corregido\n\nCausa raíz:\nCookie caducada\n\n"
+        "Solución aplicada:\nRenovar el token antes de pintar\n\nVersión corregida: 2.4.1"
+    )
+    assert solution.metadata_ == {
+        "key": "ATH-2",
+        "number": 2,
+        "task_type": "bug",
+        "part": "resolution",
+    }
+
+    # Writing the resolution later syncs too (and the symptoms are not embedded again)
+    embedder.calls.clear()
+    await db.execute(
+        text(
+            "UPDATE core.bug_details SET root_cause = 'Token sin renovar', updated_at = now()"
+            " WHERE task_id = :id"
+        ),
+        {"id": ids["bug_id"]},
+    )
+    await db.commit()
+    await sync(db, embedder)
+    assert len(embedder.calls) == 1
+    assert [text.startswith("ATH-2 · bug") for text in embedder.embedded_texts] == [True, True]
+
+
+async def test_a_bug_without_a_resolution_has_no_resolution_chunk(db, world, embedder):
+    ids = await seed_core(db, world)
+    await sync(db, embedder)
+    assert (
+        await scalar(
+            db,
+            "SELECT count(*) FROM rag.chunks WHERE task_id = :id AND source_type = 'task'",
+            id=ids["bug_id"],
+        )
+        == 1
+    )
+
+
 async def test_deleted_sources_leave_the_index(db, world, embedder):
     ids = await seed_core(db, world)
     await sync(db, embedder)
@@ -489,7 +637,7 @@ async def test_worker_pass_indexes_documents_and_core(api, world, db, storage, e
     worker = Worker(storage, embedder)
     while await worker.run_once():
         pass
-    assert await chunks_of(db, "document") == ["Policy"]
+    assert await chunks_of(db, "document") == ["Documento «policy» · página 1\n\nPolicy"]
     assert len(await chunks_of(db, "task")) == 1
     pending = await scalar(
         db, "SELECT count(*) FROM rag.ingestion_jobs WHERE status IN ('pending', 'processing')"
@@ -497,3 +645,4 @@ async def test_worker_pass_indexes_documents_and_core(api, world, db, storage, e
     assert pending == 0
     assert await scalar(db, "SELECT count(*) FROM rag.documents") == 1
     assert (await db.execute(select(func.count()).select_from(Document))).scalar_one() == 1
+

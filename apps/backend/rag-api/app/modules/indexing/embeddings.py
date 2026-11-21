@@ -2,7 +2,9 @@
 
 Tokens are approximated (~4 characters per token): exact counts would need the
 tokenizer of the model, and the chunk size only has to stay well below the
-model's limit (2048 tokens for gemini-embedding-001).
+model's limit (2048 tokens for gemini-embedding-001). Every chunk that repeats a
+header (what the text is about) counts the header in its size, so header and body
+together never go over the chunk size, which in turn never goes over the model's limit.
 """
 
 import asyncio
@@ -21,6 +23,8 @@ from app.core.config import settings
 from .extraction import Section
 
 CHARS_PER_TOKEN = 4
+# Room left for the text of a chunk, however long its header is
+MIN_BODY_TOKENS = 100
 
 
 def approx_tokens(text: str) -> int:
@@ -45,25 +49,86 @@ class ChunkText:
         return sha256(self.content)
 
 
-def splitter() -> RecursiveCharacterTextSplitter:
+def max_chunk_tokens() -> int:
+    """Size of a chunk, header included: the configured one, never above the model's limit."""
+    return max(1, min(settings.chunk_size_tokens, settings.embedding_max_input_tokens))
+
+
+def splitter(size: int | None = None) -> RecursiveCharacterTextSplitter:
+    size = size or max_chunk_tokens()
     return RecursiveCharacterTextSplitter(
-        chunk_size=settings.chunk_size_tokens,
-        chunk_overlap=settings.chunk_overlap_tokens,
+        chunk_size=size,
+        # Always smaller than the chunk (a short body budget shrinks it too)
+        chunk_overlap=min(settings.chunk_overlap_tokens, size // 4),
         length_function=approx_tokens,
         # Paragraphs, lines, sentences, words
         separators=["\n\n", "\n", ". ", " ", ""],
     )
 
 
-def chunk_sections(sections: Sequence[Section]) -> list[ChunkText]:
-    """Chunks of each section (never crossing sections), with its metadata."""
-    text_splitter = splitter()
+def chunk_with_header(header: str, body: str, metadata: dict[str, Any]) -> list[ChunkText]:
+    """Splits ``body`` and repeats ``header`` (what the text is about) in every chunk. The
+    header counts in the size of the chunks."""
+    body = body.strip()
+    if not body:
+        return [ChunkText(header, metadata)]
+    size = max_chunk_tokens()
+    budget = max(size - approx_tokens(header) - 1, min(MIN_BODY_TOKENS, size // 2))
     return [
-        ChunkText(piece.strip(), dict(section.metadata))
-        for section in sections
-        for piece in text_splitter.split_text(section.text)
+        ChunkText(f"{header}\n\n{piece.strip()}", dict(metadata))
+        for piece in splitter(budget).split_text(body)
         if piece.strip()
     ]
+
+
+# Where in the document a section is, in Spanish like the rest of the indexed text
+def _location(metadata: dict[str, Any]) -> str:
+    if "page" in metadata:
+        return f"página {metadata['page']}"
+    if "slide" in metadata:
+        return f"diapositiva {metadata['slide']}"
+    if "sheet" in metadata:
+        return f"hoja «{metadata['sheet']}»"
+    if "heading" in metadata:
+        return f"sección «{metadata['heading']}»"
+    return ""
+
+
+def document_header(title: str, metadata: dict[str, Any] | None = None) -> str:
+    """What every chunk of a document says first: the document and where in it the text is."""
+    location = _location(metadata or {})
+    return f"Documento «{title}» · {location}" if location else f"Documento «{title}»"
+
+
+def chunk_sections(sections: Sequence[Section], *, title: str | None = None) -> list[ChunkText]:
+    """Chunks of each section (never crossing sections), with its metadata. With a
+    ``title``, each one starts with the document and the place of the section in it, so a
+    chunk says what it belongs to even when its text does not."""
+    if title is None:
+        text_splitter = splitter()
+        return [
+            ChunkText(piece.strip(), dict(section.metadata))
+            for section in sections
+            for piece in text_splitter.split_text(section.text)
+            if piece.strip()
+        ]
+    return [
+        chunk
+        for section in sections
+        for chunk in chunk_with_header(
+            document_header(title, section.metadata), section.text, section.metadata
+        )
+    ]
+
+
+def description_chunks(title: str, description: str | None) -> list[ChunkText]:
+    """What the user wrote about a document: the first chunks, apart from its text, so a
+    search by what the document is about finds it even when its title or text do not."""
+    if not description or not description.strip():
+        return []
+    return chunk_with_header(
+        f"Documento «{title}» · descripción", description, {"part": "description"}
+    )
 
 
 def processing_config(*, parser: str | None = None) -> dict[str, Any]:

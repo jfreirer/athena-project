@@ -8,7 +8,7 @@ from app.core.llm import ChatMessage, LLM, LLMError
 from app.modules.auth.access import ContentAccess
 from app.modules.auth.dependencies import TenantContext
 from app.modules.indexing.embeddings import Embedder, EmbeddingError
-from app.modules.search.service import Hit, SearchFilters, vector_search
+from app.modules.search.service import Hit, SearchFilters, hybrid_search
 
 from .schemas import HistoryMessage, QueryResponse, SourceRead
 
@@ -92,9 +92,10 @@ class AssistantService:
         except EmbeddingError as exc:
             raise AssistantUnavailable() from exc
 
-        hits = await vector_search(
+        hits = await hybrid_search(
             self.db,
             vector,
+            query,
             SearchFilters(
                 organization_id=self.tenant.organization_id,
                 visible_project_ids=visible,
@@ -102,9 +103,10 @@ class AssistantService:
             embedding_model=embedder.model_id,
             limit=max(settings.assistant_max_references * 3, settings.assistant_max_references),
         )
-        hits = [hit for hit in hits if hit.similarity >= settings.assistant_min_similarity][
-            : settings.assistant_max_references
-        ]
+        # A chunk with a code of the question (ATH-12) is kept: it is what was asked about
+        hits = [
+            hit for hit in hits if hit.similarity >= settings.assistant_min_similarity or hit.exact
+        ][: settings.assistant_max_references]
         sources = [source_payload(index, hit) for index, hit in enumerate(hits, start=1)]
 
         recent = list(history)[-max(0, settings.assistant_history_messages) :]

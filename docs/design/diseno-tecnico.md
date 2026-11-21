@@ -182,7 +182,7 @@ Versión simplificada del diagrama 8 (sin etiquetas en relaciones): `13-relacion
 | `folders` | Carpetas jerárquicas de documentos, de la organización o de un proyecto |
 | `documents` | Documento con alcance `organization` \| `project` \| `task`, título y versión actual e indexada |
 | `document_versions` | Cada fichero subido: clave en el almacenamiento, nombre, tipo, tamaño, SHA-256, estado de indexación |
-| `chunks` | Fragmentos de texto indexados, de cualquier fuente: documento, proyecto, tarea, comentario o historial de tarea |
+| `chunks` | Fragmentos de texto indexados, de cualquier fuente: documento, proyecto, tarea, comentario o historial de tarea; con sus lexemas en español (`content_tsv`, índice GIN) para la búsqueda por palabras |
 | `chunk_embeddings` | Vector de 768 dimensiones de cada fragmento, por modelo, con índice HNSW |
 | `ingestion_jobs` | Cola de indexación (subidas de documentos y cambios en `core`) |
 | `sync_cursors` | Hasta dónde se ha leído cada fuente de `core` (un registro por tipo) |
@@ -496,13 +496,13 @@ Todas se basan en el mismo **índice semántico** y comparten la misma idea: **r
 
 *Diagrama 12. Cómo se construye y mantiene al día `rag.chunks` + `rag.chunk_embeddings`.*
 
-- **Entrada A, documentos:** al subir un fichero (o una versión nueva) se guarda en el almacenamiento y, en una transacción, se crean la versión (`pending`) y su trabajo de indexación. El worker extrae el texto por secciones (página, encabezado, hoja, diapositiva), lo trocea (600 tokens con 80 de solape, sin cruzar secciones), obtiene los vectores (`RETRIEVAL_DOCUMENT`, 768 dimensiones, normalizados) y, en una transacción, sustituye todos los fragmentos del documento y marca la versión como `indexed`. Si mientras tanto se subió otra versión, el trabajo se cancela.
-- **Entrada B, datos de gestión:** cada 60 s el worker lee de `core` los proyectos, tareas (con sus detalles de bug), comentarios y eventos de historial cambiados desde su cursor (con 5 min de solape para no perder transacciones lentas) y encola un trabajo por fuente. Cada fuente se convierte en un texto legible en español con una cabecera (`ATH-12 · bug · Título`) que se repite en cada fragmento; si su hash coincide con lo ya indexado, no se llama a Gemini.
+- **Entrada A, documentos:** al subir un fichero (o una versión nueva) se guarda en el almacenamiento y, en una transacción, se crean la versión (`pending`) y su trabajo de indexación. El worker extrae el texto por secciones (página, encabezado, hoja, diapositiva), lo trocea (600 tokens con 80 de solape, sin cruzar secciones) y pone al principio de cada fragmento una cabecera con el documento y el lugar (`Documento «Manual» · página 3`), que cuenta dentro del tamaño del fragmento (nunca pasa del límite del modelo). La descripción del documento va en un fragmento propio (`Documento «Manual» · descripción`) que va el primero. Cambiar el título o la descripción de un documento ya indexado lo vuelve a procesar. Obtiene los vectores (`RETRIEVAL_DOCUMENT`, 768 dimensiones, normalizados) y, en una transacción, sustituye todos los fragmentos del documento y marca la versión como `indexed`. Si mientras tanto se subió otra versión, el trabajo se cancela.
+- **Entrada B, datos de gestión:** cada 60 s el worker lee de `core` los proyectos, tareas (con sus detalles de bug), comentarios y eventos de historial cambiados desde su cursor (con 5 min de solape para no perder transacciones lentas) y encola un trabajo por fuente. Cada fuente se convierte en un texto legible en español con una cabecera (`ATH-12 · bug · Título`) que se repite en cada fragmento; si su hash coincide con lo ya indexado, no se llama a Gemini. Un bug resuelto añade un fragmento aparte (`ATH-12 · bug · Título · resolución`) con la resolución, la causa raíz, la solución aplicada y la versión corregida, para que los síntomas y la solución no se diluyan entre sí.
 - **Por qué sondeo y no eventos:** domain-api no necesita saber que rag-api existe; si rag-api está parado, al volver recupera todo lo pendiente desde los cursores; y `--backfill` vuelve a leer todo `core` (solo se recalculan los vectores de lo que haya cambiado).
 
 ### 6.3 Búsqueda semántica
 
-El texto buscado se convierte en vector (`RETRIEVAL_QUERY`) y se buscan los fragmentos más cercanos (similitud coseno) entre los que el usuario puede ver: los de su organización, los generales (`project_id` nulo) y los de sus proyectos (todos, si es administrador). Se puede filtrar por tipo de fuente, proyecto, tarea o documento, y por similitud mínima. Devuelve el fragmento con su contexto (proyecto, clave de la tarea, título del documento).
+La búsqueda es **híbrida**. El texto buscado se convierte en vector (`RETRIEVAL_QUERY`) y se buscan los fragmentos más cercanos (similitud coseno) y, a la vez, los que dicen lo mismo con las mismas palabras (búsqueda de texto completo de PostgreSQL: todas las palabras de la consulta, o cualquiera de sus códigos como `ATH-12`, `ERR_4012` o `v2.3.1`). Las dos listas se fusionan por *reciprocal rank fusion* (puntuación = Σ 1 / (60 + posición)). Un fragmento que contiene un código de la consulta tal cual (`ATH-12` no está en `ATH-123`) se considera coincidencia exacta: va primero y no se descarta por similitud mínima. Sin coincidencias de texto, el orden es el del vector. En todos los casos, entre los fragmentos que el usuario puede ver: los de su organización, los generales (`project_id` nulo) y los de sus proyectos (todos, si es administrador). Se puede filtrar por tipo de fuente, proyecto, tarea o documento, y por similitud mínima. Devuelve el fragmento con su contexto (proyecto, clave de la tarea, título del documento).
 
 ### 6.4 Sugerencia de estimación
 
@@ -549,7 +549,8 @@ Todos se configuran con variables de entorno (`apps/backend/rag-api/app/core/con
 |---|---|
 | Modelo de vectores / dimensiones | `gemini-embedding-001` / 768 |
 | Modelo de generación | `gemini-3.8-flash` (temperatura 0,2; salida JSON en propuestas/planificación y chat libre en asistente) |
-| Troceado | 600 tokens, solape 80 |
+| Troceado | 600 tokens con la cabecera incluida (máximo 2048, el del modelo), solape 80 |
+| Búsqueda híbrida | vector + texto completo, fusión RRF con k = 60 |
 | Sincronización con `core` | cada 60 s, solape 5 min, lotes de 500 |
 | Cola | lease 15 min, 3 intentos, espera base 30 s |
 | Estimación | 20 candidatas, similitud ≥ 0,65, 3–8 referencias, ×1,25 mismo proyecto |
@@ -567,7 +568,7 @@ Todos se configuran con variables de entorno (`apps/backend/rag-api/app/core/con
 1. El usuario abre el asistente desde el logo de la cabecera (barra lateral derecha «Athena»). La conversación vive solo en el navegador y no se guarda en el servidor.
 2. Cada pregunta se envía a `POST /assistant/query` con `query`, el historial de turnos anteriores (`history`) y, opcionalmente, `project_id` para limitar el alcance.
 3. Alcance efectivo: si la petición trae `project_id` (y el usuario puede leerlo), la búsqueda se limita a ese proyecto; si no, a todos los proyectos visibles. En ambos casos se incluye también contenido de organización (`project_id IS NULL`).
-4. rag-api genera el embedding de la pregunta, recupera fragmentos visibles (`vector_search`) y construye el contexto.
+4. rag-api genera el embedding de la pregunta, recupera fragmentos visibles (`hybrid_search`) y construye el contexto.
 5. Se llama a Gemini (`LLM.chat`) con los últimos mensajes del historial recibido (`assistant_history_messages`) y el contexto recuperado.
 6. Se devuelve la respuesta con las fuentes recuperadas y metadatos de tokens/modelo. No se escribe nada en la base de datos.
 7. La UI renderiza la respuesta como Markdown, enlaza las fuentes y permite regenerar la última respuesta, reiniciar la conversación y limitar la consulta a un proyecto.

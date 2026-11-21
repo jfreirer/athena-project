@@ -19,7 +19,13 @@ from app.modules.documents.models import (
 )
 
 from . import exclusions, jobs
-from .embeddings import Embedder, EmbeddingError, chunk_sections, processing_config
+from .embeddings import (
+    Embedder,
+    EmbeddingError,
+    chunk_sections,
+    description_chunks,
+    processing_config,
+)
 from .extraction import ExtractionError, extract_sections, parser_version
 from .models import Chunk, IngestionJob, IngestionJobStage, SourceType
 from .store import SourceColumns, replace_chunks
@@ -80,9 +86,13 @@ async def _ingest(
             )
         )
     ).scalar_one()
-    title = (
-        await db.execute(select(Document.title).where(Document.document_id == job.document_id))
-    ).scalar_one()
+    title, description = (
+        await db.execute(
+            select(Document.title, Document.description).where(
+                Document.document_id == job.document_id
+            )
+        )
+    ).one()
     version.status = DocumentVersionStatus.PROCESSING
     await db.commit()
 
@@ -91,9 +101,11 @@ async def _ingest(
     sections = await asyncio.to_thread(extract_sections, content, version.mime_type)
 
     await jobs.set_stage(db, job, IngestionJobStage.CHUNKING)
-    chunks = chunk_sections(sections)
-    if not chunks:
+    text_chunks = chunk_sections(sections, title=title)
+    if not text_chunks:
         raise NothingToIndex("The document has no extractable text")
+    # What the user wrote about it comes first; it is not text of the file
+    chunks = [*description_chunks(title, description), *text_chunks]
 
     await jobs.set_stage(db, job, IngestionJobStage.EMBEDDING)
     vectors = await embedder.embed_documents(

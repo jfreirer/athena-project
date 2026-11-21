@@ -406,6 +406,7 @@ class DocumentService:
     async def update(self, document_id: uuid.UUID, data: DocumentUpdate) -> DocumentRead:
         document = await self._visible(document_id, write=True)
         fields = data.model_fields_set
+        text_before = (document.title, document.description)
         if "title" in fields and data.title is not None:
             document.title = data.title
         if "description" in fields:
@@ -416,8 +417,34 @@ class DocumentService:
             await self._check_folder(data.folder_id, document.project_id)
             document.folder_id = data.folder_id
         document.updated_by = self.user_id
+        if (document.title, document.description) != text_before:
+            await self._reindex_text(document)
         await self.db.flush()
         return await self._read(document)
+
+    async def _reindex_text(self, document: Document) -> None:
+        """The title and the description are part of what is indexed (the header of every
+        chunk, and the description chunk): a document that is in the index is processed
+        again. One that is not (or is queued already: the job reads the new text) is left."""
+        if (
+            document.indexed_version_id is None
+            or document.current_version_id is None
+            or await self.repository.has_active_ingestion(document.document_id)
+        ):
+            return
+        await self.repository.mark_version_pending(document.current_version_id)
+        self.db.add(
+            IngestionJob(
+                organization_id=self.organization_id,
+                source_type=SourceType.DOCUMENT,
+                kind=IngestionJobKind.INGEST,
+                document_id=document.document_id,
+                document_version_id=document.current_version_id,
+                project_id=document.project_id,
+                task_id=document.task_id,
+                created_by=self.user_id,
+            )
+        )
 
     async def delete(self, document_id: uuid.UUID) -> list[str]:
         """Deletes the document with its versions, chunks, embeddings and jobs.

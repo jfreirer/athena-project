@@ -19,7 +19,7 @@ from .schemas import (
     SearchResponse,
     SearchResult,
 )
-from .service import SearchFilters, vector_search
+from .service import SearchFilters, hybrid_search
 
 router = APIRouter(tags=["Search"])
 
@@ -39,7 +39,8 @@ async def search(
     visible_project_ids: AccessibleProjectIds,
     embedder: EmbedderDependency,
 ):
-    """The chunks most similar in meaning to ``query``, most similar first. Only
+    """The chunks that best answer ``query``, by meaning and by words (codes like ATH-12 or
+    error names are found as written), best first. ``similarity`` is the cosine one. Only
     content the user can see: organization content and the projects where the user
     has a role (all of them for organization admins). That includes the "Miembro" role
     (``contributor``): its projects, plus the organization's own documents."""
@@ -52,9 +53,10 @@ async def search(
     except EmbeddingError:
         raise embeddings_unavailable()
 
-    hits = await vector_search(
+    hits = await hybrid_search(
         db,
         vector,
+        data.query,
         SearchFilters(
             organization_id=tenant.organization_id,
             visible_project_ids=visible_project_ids,
@@ -67,7 +69,8 @@ async def search(
         limit=data.limit,
     )
     if data.min_similarity is not None:
-        hits = [hit for hit in hits if hit.similarity >= data.min_similarity]
+        # A chunk with a code of the query (ATH-12) is kept: it is what was asked for
+        hits = [hit for hit in hits if hit.similarity >= data.min_similarity or hit.exact]
 
     project_ids = {hit.project_id for hit in hits if hit.project_id}
     document_ids = {hit.document_id for hit in hits if hit.document_id}

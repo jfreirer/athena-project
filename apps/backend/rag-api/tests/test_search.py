@@ -9,6 +9,7 @@ from sqlalchemy import text
 
 from app.main import app
 from app.modules.indexing.embeddings import _embedder_dependency
+from app.modules.search.service import has_code, query_codes
 from tests.fakes import FakeEmbedder, axis_vector, vector_with_similarity
 from tests.helpers import (
     add_membership,
@@ -127,7 +128,7 @@ async def api(db, embedder):
 async def search(api, world, user: str, **body):
     return await api.post(
         "/search",
-        json={"query": "vacaciones", **body},
+        json={"query": "días libres", **body},
         headers=auth_headers(getattr(world, user), world.organization_id),
     )
 
@@ -158,7 +159,7 @@ async def test_the_project_manager_searches_every_project_and_the_documents(api,
     await db.commit()
     response = await api.post(
         "/search",
-        json={"query": "vacaciones"},
+        json={"query": "días libres"},
         headers=auth_headers(manager, world.organization_id),
     )
     assert response.status_code == 200
@@ -245,3 +246,102 @@ async def test_provider_down(api, world, embedder):
 async def test_query_is_validated(api, world):
     assert (await search(api, world, "admin", query="   ")).status_code == 422
     assert (await search(api, world, "admin", limit=500)).status_code == 422
+
+
+# FULL TEXT: what the text says, next to what it means
+
+
+@pytest.mark.parametrize(
+    ("query", "codes"),
+    [
+        ("¿Qué pasó con ATH-12?", ["ATH-12"]),
+        ("ath-12 y ATH-12 otra vez", ["ath-12", "ATH-12"]),
+        ("error ERR_4012 en la v2.3.1.", ["ERR_4012", "v2.3.1"]),
+        ("cuántos días de vacaciones en 2026", []),
+        ("A1 o x9", []),
+    ],
+)
+def test_codes_of_a_query(query, codes):
+    assert query_codes(query) == codes
+
+
+def test_a_code_is_not_part_of_a_longer_one():
+    assert has_code("Falla ATH-12 al pagar", ["ATH-12"])
+    assert has_code("ath-12", ["ATH-12"])
+    assert not has_code("Falla ATH-123 al pagar", ["ATH-12"])
+    assert not has_code("MATH-12", ["ATH-12"])
+
+
+async def add_bug_chunks(db, world):
+    """Two tasks that mean nothing like the query, and a document that does."""
+    for content, key, similarity, axis in (
+        ("ATH-12 · bug · Pago rechazado\n\nFalla con ERR_4012 al pagar", "ATH-12", 0.1, 5),
+        ("ATH-123 · tarea · Otra cosa\n\nNo tiene que ver", "ATH-123", 0.2, 6),
+    ):
+        task_id = await create_task(
+            db, world.organization_id, world.project_id, number=int(key.split("-")[1])
+        )
+        await index_chunk(
+            db,
+            organization_id=world.organization_id,
+            source_type="task",
+            project_id=world.project_id,
+            task_id=task_id,
+            content=content,
+            metadata={"key": key, "task_type": "task"},
+            vector=vector_with_similarity(similarity, axis),
+        )
+    await db.commit()
+
+
+async def test_a_code_finds_its_chunk_whatever_its_similarity(api, world, db):
+    await add_bug_chunks(db, world)
+    found = await contents(api, world, "admin", query="¿Qué pasó con ATH-12?", limit=3)
+    # First what has the code, then what the vectors find
+    assert found[0].startswith("ATH-12 · bug")
+    assert not any(content.startswith("ATH-123") for content in found[:1])
+
+
+async def test_an_error_name_is_found_as_written(api, world, db):
+    await add_bug_chunks(db, world)
+    assert (await contents(api, world, "admin", query="ERR_4012", limit=1))[0].startswith(
+        "ATH-12 · bug"
+    )
+
+
+async def test_a_minimum_similarity_does_not_drop_what_has_the_code(api, world, db):
+    await add_bug_chunks(db, world)
+    found = await contents(api, world, "admin", query="ATH-12", min_similarity=0.7, limit=10)
+    assert found[0].startswith("ATH-12 · bug")
+    # The similar ones stay; the dissimilar ones without the code go (ATH-123 is not ATH-12)
+    assert not any(content.startswith("ATH-123") for content in found)
+    assert "Proyecto OPS" in found
+
+
+async def test_full_text_search_respects_who_can_see_what(api, world, db):
+    await add_bug_chunks(db, world)
+    # The Miembro has no role in ATH: it must not find its tasks by their code
+    assert await contents(api, world, "member", query="ATH-12", limit=10) == [
+        "Vacaciones: 23 días"
+    ]
+    # Nor can anyone find the other organization's content by its words
+    assert not any(
+        "Otra organización" in content
+        for content in await contents(api, world, "admin", query="Otra organización")
+    )
+
+
+async def test_the_words_of_a_query_promote_the_chunks_that_have_them(api, world):
+    # "vacaciones" is a word of the organization document (similarity 0.9): it goes ahead
+    # of the OPS project (0.95), which does not say it
+    found = await contents(api, world, "admin", query="vacaciones")
+    assert found[0] == "Vacaciones: 23 días"
+    assert set(found) == {"Proyecto OPS", "Vacaciones: 23 días", "ATH-1 · tarea · Exportar"}
+
+
+async def test_without_words_in_common_the_order_is_the_vector_one(api, world):
+    assert await contents(api, world, "admin", query="zzz qqq") == [
+        "Proyecto OPS",
+        "Vacaciones: 23 días",
+        "ATH-1 · tarea · Exportar",
+    ]

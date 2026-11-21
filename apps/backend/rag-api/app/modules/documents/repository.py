@@ -344,6 +344,13 @@ class DocumentRepository:
         )
         return result.first() is not None
 
+    async def mark_version_pending(self, version_id: uuid.UUID) -> None:
+        await self.db.execute(
+            update(DocumentVersion)
+            .where(DocumentVersion.document_version_id == version_id)
+            .values(status=DocumentVersionStatus.PENDING)
+        )
+
     async def cancel_pending_ingestion(self, document_id: uuid.UUID) -> None:
         """Pending ingestion of older versions is useless once a new one arrives.
         Jobs already processing finish (the worker checks the current version)."""

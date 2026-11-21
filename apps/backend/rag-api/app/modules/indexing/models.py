@@ -26,7 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
+from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, TSVECTOR, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -176,6 +176,8 @@ class Chunk(OrganizationScopedMixin, Base):
         Index("ix_rag_chunks_project_id", "project_id"),
         Index("ix_rag_chunks_task_id", "task_id"),
         Index("ix_rag_chunks_comment_id", "comment_id"),
+        # Full-text search (codes like ATH-12, error names...), next to the vectors
+        Index("ix_rag_chunks_content_tsv", "content_tsv", postgresql_using="gin"),
         {"schema": RAG_SCHEMA},
     )
 
@@ -198,6 +200,13 @@ class Chunk(OrganizationScopedMixin, Base):
     # Position of the chunk in its source (0, 1, 2...)
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
+    # Lexemes of content (Spanish), for the full-text half of the search. Never loaded
+    content_tsv: Mapped[Any] = mapped_column(
+        TSVECTOR,
+        Computed("to_tsvector('spanish', content)", persisted=True),
+        nullable=True,
+        deferred=True,
+    )
     token_count: Mapped[int] = mapped_column(Integer, nullable=False)
     # SHA-256 (lowercase hex) of content
     content_hash: Mapped[str] = mapped_column(CHAR(64), nullable=False)
