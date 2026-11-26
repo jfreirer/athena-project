@@ -42,9 +42,13 @@ Recursos de apoyo:
   sola BD para los dos schemas (`core` de domain-api y `rag` de rag-api).
 - **Azure Container Registry**: **uno solo** con tres repositorios (`frontend`,
   `domain-api`, `rag-api`, `garage`). Basic es suficiente.
-- **Storage account + File shares**: los datos de Garage (cuota 5 GiB, sobra para
-  una demo). Azure Files solo monta directorios, de ahí el Dockerfile de Garage con
-  la configuración horneada (ver carpeta [`garage/`](./garage/)).
+- **Storage account + File shares**: el share `garage-data` (quota 5 GiB, sobra para
+  una demo) está creado, pero **no se puede montar**: el environment actual es
+  *Express* y Express no soporta Azure Files (solo volúmenes `EmptyDir`, efímeros).
+  Garage corre con almacenamiento efímero en la demo: los datos se pierden en cada
+  reinicio de réplica. Para persistencia, el environment debe ser Standard
+  (creción de un environment nuevo) o cambiar a un S3 gestionado
+  (ver [docs/rag/storage-plan.md](../../docs/rag/storage-plan.md)).
 
 > **Suscripción estudiantil:** nada de este despliegue pasa por el Azure
 > Marketplace (el marketplance solo se usa si uno crea la VM de MinIO — no hacerlo);
@@ -68,11 +72,12 @@ Recursos de apoyo:
 # desde la raíz del repo: el contexto es esta misma carpeta (Dockerfile + garage.toml)
 docker build --platform linux/amd64 -t garage-athena:v1 infra/deploy/garage
 # (para push:docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
-#   --push -t athenacontreg.azurecr.io/garage:v1 infra/deploy/garage)
+#   --push -t athenacontreg.azurecr.io/athena-garage:v1 infra/deploy/garage)
 ```
 
 > `--platform linux/amd64` es obligatorio en Mac con Apple Silicon: Container Apps
-> solo ejecuta amd64.
+> solo ejecuta amd64. El repositorio real en el ACR es `athena-garage` (imagen
+> desplegada actual: `athena-garage:v1.2`), no `garage`.
 
 Subir al ACR (con las credenciales de Admin user):
 
@@ -107,14 +112,20 @@ Verifica en el portal: *Container Registry → Repositories → garage → v1*.
 3. **Ingress**: *Enable ingress*, **external**, *Target port* **3900**.
 4. **Scale**: 1 réplica (min y max).
 
-### Montar el file share de datos
+### Montar el file share de datos (NO APLICABLE en Express)
 
-Tras crearla (el asistente no ofrece volúmenes):
+> **Este apartado no es aplicable con el environment actual**: es *Express* y
+> Express **no soporta Azure Files** (error `ExpressEnvironmentResourceNotSupported`
+> al registrarlo con `az containerapp env storage set`). Se deja la receta por si
+> se migra a un environment Standard:
 
-1. *athena-garage → Containers → Edit and deploy → Containers → tu contenedor →
-   Volume mounts*.
-2. **Add Azure File volume**: nombre `garage-data`, storage account de antes, share
-   `garage-data`, y móntalo en **`/var/lib/garage`**.
+1. Registrar el share como storage del environment (portal o CLI:
+   `az containerapp env storage set -g <rg> -n <env> --storage-name garage-data
+   --account-name athenafilestorage --azure-file-account-key <key>
+   --azure-file-share-name garage-data --access-mode ReadWrite`).
+2. *athena-garage → Containers → Edit and deploy → Containers → tu contenedor →
+   Volume mounts → Add Azure File volume*: nombre `garage-data`, share
+   `garage-data`, montado en **`/var/lib/garage`**.
 3. Guardar → se crea una revisión nueva y Garage formatea el almacén en el primer
    arranque.
 
@@ -310,5 +321,9 @@ BD tiene permisos; si no, ejecutarlo una vez con el admin.
   arm64 del Mac con containerd image store (lección del despliegue de Garage).
 - Las `VITE_*` del front son build args (Vite las inlinea en el bundle): cambiar las
   URLs de las APIs implica rebuild de la imagen.
+- **Container Apps no soporta IPv6**: los binds de Garage en la imagen de despliegue
+  son IPv4 (`0.0.0.0:3900/3901/3903`); con los `[::]` del `garage.toml` de dev el
+  proceso hace pánico al abrir el RPC con error 97 (EAFNOSUPPORT, "Address family
+  not supported by protocol") y la app queda en crash-loop.
 - Credenciales fijas de desarrollo en el Garage de la demo; JWT/INTERNAL_API_TOKEN de
   producción nuevos. Rotar las de Garage si la demo deja de ser efímera.

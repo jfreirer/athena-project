@@ -3,8 +3,9 @@
 # sueltos, así que el garage.toml no se puede montar como en docker-compose).
 #
 # La configuración es la copia del garage.toml de desarrollo
-# (infra/docker/garage/garage.toml — mantener ambas en sincronía); para la demo es
-# suficiente. Los datos (meta/ y data/) viven en un file share de Azure Files
+# (infra/docker/garage/garage.toml), con UNA excepción deliberada: los bind addr
+# son 0.0.0.0 (IPv4) porque el environment de Container Apps no soporta IPv6.
+# Los datos (meta/ y data/) viven en un file share de Azure Files
 # montado en /var/lib/garage, no en esta imagen.
 #
 # --platform en el FROM fija la arquitectura del resultado: Container Apps solo
