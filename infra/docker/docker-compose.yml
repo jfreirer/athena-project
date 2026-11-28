@@ -29,3 +29,19 @@ services:
       - ./garage/garage.toml:/etc/garage.toml:ro
       - ../../data/docker-garage/meta:/var/lib/garage/meta
       - ../../data/docker-garage/data:/var/lib/garage/data
+
+  # Interfaz web para explorar el bucket de Garage (solo desarrollo).
+  # Se abre en http://localhost:3909. Lee la clave de administración y los parámetros
+  # de Garage del mismo garage.toml que monta athena-garage.
+  athena-garage-webui:
+    image: khairul169/garage-webui:1.1.0
+    restart: always
+    depends_on:
+      - athena-garage
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+    environment:
+      API_BASE_URL: "http://athena-garage:3903"
+      S3_ENDPOINT_URL: "http://athena-garage:3900"
+    ports:
+      - "3909:3909"

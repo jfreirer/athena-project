@@ -204,9 +204,12 @@ function initials(user: Pick<TaskUser, "fullName" | "email">) {
 export function TaskAssigneeAvatar({
   assignee,
   className,
+  size = "sm",
 }: {
   assignee: TaskUser | null
   className?: string
+  /** Size of the avatar: match the height of the row it sits in. */
+  size?: "sm" | "default" | "lg"
 }) {
   if (!assignee) {
     return (
@@ -223,8 +226,10 @@ export function TaskAssigneeAvatar({
   }
   const name = userDisplayName(assignee)
   return (
-    <Avatar size="sm" className={className} title={name} aria-label={name} role="img">
-      <AvatarFallback className="text-[0.6875rem] font-medium">{initials(assignee)}</AvatarFallback>
+    <Avatar size={size} className={className} title={name} aria-label={name} role="img">
+      <AvatarFallback className={cn("font-medium", size === "default" ? "text-xs" : "text-[0.6875rem]")}>
+        {initials(assignee)}
+      </AvatarFallback>
     </Avatar>
   )
 }

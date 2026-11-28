@@ -330,14 +330,14 @@ const DRAFT_STATE: Record<"generating" | "ready" | "failed", string> = {
 /** Planning proposals the user left without applying or discarding, to resume them. */
 function PendingDrafts({ drafts, onOpen }: { drafts: Draft[]; onOpen: () => void }) {
   return (
-    <Alert>
-      <SparkleIcon className="text-ai" />
+    <Alert className="border-ai bg-ai text-ai-foreground">
+      <SparkleIcon />
       <AlertTitle>
         {drafts.length === 1
           ? "Tienes una propuesta de planificación sin terminar"
           : `Tienes ${drafts.length} propuestas de planificación sin terminar`}
       </AlertTitle>
-      <AlertDescription>
+      <AlertDescription className="text-ai-foreground">
         <ul className="mt-1 flex flex-col gap-1">
           {drafts.map((draft) => (
             <li key={draft.id}>
@@ -345,15 +345,17 @@ function PendingDrafts({ drafts, onOpen }: { drafts: Draft[]; onOpen: () => void
                 to="/projects/plan/$draftId"
                 params={{ draftId: draft.id }}
                 onClick={onOpen}
-                className="inline-flex items-center gap-1 hover:underline"
+                className="flex flex-col hover:opacity-80"
               >
-                <span className="font-medium text-foreground">{draft.name}</span>
-                <span className="font-mono">{draft.key}</span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="font-medium">{draft.name}</span>
+                  <span className="font-mono">{draft.key}</span>
+                  <ArrowRightIcon className="size-3" aria-hidden />
+                </span>
                 <span>
-                  · {DRAFT_STATE[isGenerating(draft) ? "generating" : draft.status === "failed" ? "failed" : "ready"]}{" "}
+                  {DRAFT_STATE[isGenerating(draft) ? "generating" : draft.status === "failed" ? "failed" : "ready"]}{" "}
                   · {formatRelative(draft.createdAt)}
                 </span>
-                <ArrowRightIcon className="size-3" aria-hidden />
               </Link>
             </li>
           ))}

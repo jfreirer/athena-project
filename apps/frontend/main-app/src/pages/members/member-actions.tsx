@@ -102,7 +102,7 @@ export function MemberActions({
         <DropdownMenuTrigger
           render={
             <Button
-              variant={headerAction ? "outline" : "ghost"}
+              variant="ghost"
               size={headerAction ? "icon" : "icon-sm"}
               aria-label={`Acciones para ${name}`}
               disabled={changeRole.isPending}

@@ -8,7 +8,6 @@ from app.modules.activity.recorder import record_unassignment
 from app.modules.memberships.service import MembershipService
 from app.modules.users.models import User
 from app.modules.users.service import UserService
-from app.modules.workflows.service import WorkflowService
 
 
 from .exceptions import (
@@ -122,7 +121,7 @@ class ProjectService:
         *,
         add_creator_as_admin: bool,
     ) -> Project:
-        """Creates the project with the default workflow. With ``add_creator_as_admin``
+        """Creates the project. With ``add_creator_as_admin``
         the creator becomes its first project admin (requires the creator to be a
         member of the organization)."""
         if await self.repository.get_by_key(organization_id, data.key) is not None:
@@ -143,7 +142,6 @@ class ProjectService:
             # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
             async with self.db.begin_nested():
                 await self.repository.add(project)
-                await WorkflowService(self.db).create_default_workflow(project)
                 if add_creator_as_admin:
                     await self.repository.add_member(
                         ProjectMember(

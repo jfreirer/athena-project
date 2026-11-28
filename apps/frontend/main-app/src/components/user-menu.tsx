@@ -35,7 +35,7 @@ export function UserMenu() {
           <AvatarFallback>{initials}</AvatarFallback>
         </Avatar>
         <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
-          <span className="truncate text-sm font-medium">{name}</span>
+          <span className="truncate text-[13px] font-medium">{name}</span>
           <span className="truncate text-xs text-sidebar-foreground/60">{user?.email}</span>
         </span>
         <CaretUpDownIcon className="size-3.5 shrink-0 text-sidebar-foreground/50 opacity-0 transition-opacity group-hover/user:opacity-100 group-focus-visible/user:opacity-100 group-aria-expanded/user:opacity-100 group-data-[collapsible=icon]:hidden" />

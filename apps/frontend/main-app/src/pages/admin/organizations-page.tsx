@@ -103,7 +103,7 @@ export function OrganizationsPage() {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o dominio…" />
+        <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o descripción…" />
         <Button onClick={() => setCreating(true)}>
           <PlusIcon data-icon="inline-start" />
           Nueva organización
@@ -185,7 +185,7 @@ export function OrganizationsPage() {
                           )}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {organization.domain ?? "Sin dominio"}
+                          {organization.description ?? "Sin descripción"}
                         </span>
                       </div>
                     </TableCell>

@@ -211,7 +211,7 @@ async def test_history_of_changes(client, world: World, setup: Setup, factory: F
         json={
             "title": "Renombrada",
             "description": "Texto largo",
-            "status_id": str(done.status_id),
+            "status_id": str(done),
             "priority": "urgent",
             "assignee_id": str(world.member_a.user_id),
             "due_date": "2026-12-31",
@@ -232,8 +232,8 @@ async def test_history_of_changes(client, world: World, setup: Setup, factory: F
             (
                 "field_changed",
                 "status",
-                {"status_id": str(todo.status_id), "name": "Por hacer", "category": "todo"},
-                {"status_id": str(done.status_id), "name": "Hecho", "category": "done"},
+                {"status_id": str(todo), "name": "Por hacer", "category": "todo"},
+                {"status_id": str(done), "name": "Hecho", "category": "done"},
             ),
             ("field_changed", "priority", "medium", "urgent"),
             ("field_changed", "assignee", None, {"user_id": str(world.member_a.user_id), "name": "Member"}),
@@ -282,7 +282,7 @@ async def test_bug_resolution_is_saved_with_the_status_and_recorded(
         f"{setup.url}/tasks/{bug['number']}",
         headers=headers,
         json={
-            "status_id": str(done.status_id),
+            "status_id": str(done),
             "bug": {
                 "resolution": "fixed",
                 "root_cause": "  Caché sin invalidar  ",
@@ -321,24 +321,7 @@ async def test_bug_resolution_is_saved_with_the_status_and_recorded(
 
 async def test_indirect_changes_are_recorded(client, world: World, setup: Setup, factory: Factory):
     admin = auth(world.admin_a, world.org_a)
-    review = await factory.status(setup.project, "En revisión")
-    done = await factory.status(setup.project, "Hecho")
-    in_review = await factory.task(setup.project, "In review", world.admin_a, status="En revisión")
     assigned = await factory.task(setup.project, "Assigned", world.admin_a, assignee_id=world.member_a.user_id)
-
-    # Deleting a status moves its tasks
-    response = await client.delete(
-        f"{setup.url}/workflow/statuses/{review.status_id}",
-        headers=admin,
-        params={"move_tasks_to": str(done.status_id)},
-    )
-    assert response.status_code == 204
-    [event] = [i["event"] for i in await activity(client, setup, in_review.number, world.admin_a, world)]
-    assert (event["data"]["from"]["name"], event["data"]["to"]["name"], event["data"]["reason"]) == (
-        "En revisión",
-        "Hecho",
-        "status_deleted",
-    )
 
     # Deleting an epic takes its tasks out of it
     assert (await client.delete(setup.task_url(setup.epic), headers=admin)).status_code == 204

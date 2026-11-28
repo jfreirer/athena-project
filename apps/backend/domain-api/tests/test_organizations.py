@@ -19,11 +19,15 @@ async def test_admin_updates_own_organization(client, world: World):
     response = await client.patch(
         "/organizations/current",
         headers=auth(world.admin_a, world.org_a),
-        json={"name": "  Org A Renamed ", "domain": " A-NEW.test "},
+        json={"name": "  Org A Renamed ", "description": " Equipo de A "},
     )
     assert response.status_code == 200
     body = response.json()
-    assert (body["name"], body["domain"], body["role"]) == ("Org A Renamed", "a-new.test", "admin")
+    assert (body["name"], body["description"], body["role"]) == (
+        "Org A Renamed",
+        "Equipo de A",
+        "admin",
+    )
 
 
 async def test_admin_cannot_update_foreign_organization(client, world: World):
@@ -35,17 +39,25 @@ async def test_admin_cannot_update_foreign_organization(client, world: World):
 
 async def test_superadmin_updates_any_organization(client, world: World):
     response = await client.patch(
-        "/organizations/current", headers=auth(world.superadmin, world.org_b), json={"domain": ""}
+        "/organizations/current", headers=auth(world.superadmin, world.org_b), json={"description": ""}
     )
     assert response.status_code == 200
-    assert response.json()["domain"] is None
+    assert response.json()["description"] is None
 
 
-async def test_update_rejects_domain_in_use(client, world: World):
+async def test_update_rejects_name_in_use(client, world: World):
     response = await client.patch(
-        "/organizations/current", headers=auth(world.admin_a, world.org_a), json={"domain": "b.test"}
+        "/organizations/current", headers=auth(world.admin_a, world.org_a), json={"name": "ORG B"}
     )
     assert response.status_code == 409
+
+
+async def test_update_keeps_own_name_with_other_case(client, world: World):
+    response = await client.patch(
+        "/organizations/current", headers=auth(world.admin_a, world.org_a), json={"name": "ORG A"}
+    )
+    assert response.status_code == 200
+    assert response.json()["name"] == "ORG A"
 
 
 async def test_update_rejects_null_name(client, world: World):
@@ -64,15 +76,17 @@ async def test_only_superadmin_creates_organizations(client, world: World):
         assert response.status_code == 403, user.email
 
     response = await client.post(
-        "/organizations", headers=auth(world.superadmin), json={"name": "New", "domain": "new.test"}
+        "/organizations",
+        headers=auth(world.superadmin),
+        json={"name": "New", "description": "Nueva organización"},
     )
     assert response.status_code == 201
-    assert response.json()["domain"] == "new.test"
+    assert response.json()["description"] == "Nueva organización"
 
 
-async def test_create_rejects_domain_in_use(client, world: World):
+async def test_create_rejects_name_in_use(client, world: World):
     response = await client.post(
-        "/organizations", headers=auth(world.superadmin), json={"name": "Dup", "domain": "A.test"}
+        "/organizations", headers=auth(world.superadmin), json={"name": " org a "}
     )
     assert response.status_code == 409
 

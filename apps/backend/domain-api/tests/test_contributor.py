@@ -105,9 +105,6 @@ async def test_it_cannot_manage_the_project_nor_its_people_nor_its_workflow(
     me = f"{setup.url}/members/{setup.contributor.user_id}"
     assert (await client.patch(me, headers=headers, json={"role": "viewer"})).status_code == 403
     assert (await client.delete(me, headers=headers)).status_code == 403
-    # workflow
-    assert (await client.post(f"{setup.url}/workflow/statuses", headers=headers, json={"name": "QA", "category": "in_progress"})).status_code == 403
-    assert (await client.put(f"{setup.url}/workflow/transitions", headers=headers, json={"transitions": []})).status_code == 403
 
 
 async def test_it_cannot_delete_tasks(client, world: World, setup: Setup, factory: Factory):

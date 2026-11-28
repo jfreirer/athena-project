@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .exceptions import DomainAlreadyInUse, OrganizationNotEmpty, OrganizationNotFound
+from .exceptions import NameAlreadyInUse, OrganizationNotEmpty, OrganizationNotFound
 from .models import Organization
 from .repository import OrganizationRepository
 from .schemas import OrganizationCreate, OrganizationUpdate
@@ -33,16 +33,11 @@ class OrganizationService:
         return organization
 
     async def create(self, data: OrganizationCreate) -> Organization:
-        if data.domain is not None and await self.repository.get_by_domain(data.domain) is not None:
-            raise DomainAlreadyInUse(data.domain)
+        if await self.repository.get_by_name(data.name) is not None:
+            raise NameAlreadyInUse(data.name)
 
-        organization = Organization(name=data.name, domain=data.domain)
-        try:
-            # Savepoint: a concurrent duplicate must not invalidate the caller's transaction
-            async with self.db.begin_nested():
-                await self.repository.add(organization)
-        except IntegrityError as exc:
-            raise DomainAlreadyInUse(data.domain or "") from exc
+        organization = Organization(name=data.name, description=data.description)
+        await self.repository.add(organization)
 
         await self.db.refresh(organization)  # load server-side defaults (ids, timestamps)
         return organization
@@ -58,17 +53,14 @@ class OrganizationService:
         if not changes:
             return organization
 
-        new_domain = changes.get("domain")
-        if new_domain is not None and await self.repository.get_by_domain(new_domain) is not None:
-            raise DomainAlreadyInUse(new_domain)
+        if "name" in changes and await self.repository.get_by_name(
+            changes["name"], exclude_id=organization_id
+        ):
+            raise NameAlreadyInUse(changes["name"])
 
-        try:
-            async with self.db.begin_nested():
-                for field, value in changes.items():
-                    setattr(organization, field, value)
-                await self.db.flush()  # updated_at: onupdate of the model
-        except IntegrityError as exc:
-            raise DomainAlreadyInUse(new_domain or "") from exc
+        for field, value in changes.items():
+            setattr(organization, field, value)
+        await self.db.flush()  # updated_at: onupdate of the model
 
         await self.db.refresh(organization)  # load updated_at
         return organization

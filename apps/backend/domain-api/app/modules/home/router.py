@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 from app.core.dependencies import DBSession
 from app.core.pagination import Page, Pagination
 from app.modules.memberships.dependencies import CurrentTenant
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import StatusCategory
 
 from .schemas import (
     DueFilter,

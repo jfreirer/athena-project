@@ -146,7 +146,7 @@ async def test_roles(client, world: World, setup: Setup, factory: Factory):
     # Member: creates and edits, does not delete
     headers = auth(world.member_a, world.org_a)
     done = await factory.status(setup.project, "Hecho")
-    response = await client.patch(url, headers=headers, json={"status_id": str(done.status_id)})
+    response = await client.patch(url, headers=headers, json={"status_id": str(done)})
     assert response.status_code == 200
     assert (await client.delete(url, headers=headers)).status_code == 403
 
@@ -272,7 +272,7 @@ async def test_update_fields_and_audit(client, world: World, setup: Setup, facto
         json={
             "title": " New title ",
             "description": " ",
-            "status_id": str(review.status_id),
+            "status_id": str(review),
             "priority": "urgent",
             "due_date": "2026-12-31",
             "assignee_id": str(world.member_a.user_id),
@@ -353,7 +353,7 @@ async def test_list_filters_and_child_progress(client, world: World, setup: Setu
     assert await identifiers(type=["epic", "subtask"]) == ["ATH-1", "ATH-4"]
     done = await factory.status(setup.project, "Hecho")
     review = await factory.status(setup.project, "En revisión")
-    assert await identifiers(status_id=[str(done.status_id), str(review.status_id)]) == ["ATH-2"]
+    assert await identifiers(status_id=[str(done), str(review)]) == ["ATH-2"]
     assert await identifiers(status_category=["todo", "in_progress"]) == ["ATH-1", "ATH-3", "ATH-4"]
     assert await identifiers(parent=1) == ["ATH-2", "ATH-3"]
     assert await identifiers(assignee_id=str(world.member_a.user_id)) == ["ATH-3"]

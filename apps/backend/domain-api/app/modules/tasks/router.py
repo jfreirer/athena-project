@@ -8,14 +8,13 @@ from app.core.listing import Sorting, sorting_params
 from app.core.pagination import Page, Pagination
 from app.modules.projects.dependencies import ProjectAdmin, ProjectContributor, ProjectViewer
 
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import StatusCategory, TaskStatus
 
 from .exceptions import (
     AssigneeNotInProject,
     BugDetailsNotAllowed,
     EstimateNotAllowed,
     InvalidTaskParent,
-    StatusNotInProject,
     TaskNotFound,
     TransitionNotAllowed,
 )
@@ -42,7 +41,6 @@ def _task_not_found() -> HTTPException:
 TaskInputError = (
     InvalidTaskParent,
     AssigneeNotInProject,
-    StatusNotInProject,
     BugDetailsNotAllowed,
     EstimateNotAllowed,
     TransitionNotAllowed,
@@ -57,8 +55,6 @@ def _input_error(exc: Exception) -> HTTPException:
         detail = exc.reason
     elif isinstance(exc, AssigneeNotInProject):
         detail = "The assignee must be a member of the project"
-    elif isinstance(exc, StatusNotInProject):
-        detail = "The status does not exist in this project"
     elif isinstance(exc, EstimateNotAllowed):
         detail = "Only tasks and bugs have an estimate"
     else:
@@ -74,7 +70,7 @@ async def list_tasks(
     sorting: Annotated[Sorting[TaskSort], Depends(sorting_params(TaskSort, TaskSort.NUMBER))],
     type: Annotated[list[TaskType] | None, Query(description="Any of these types")] = None,
     status_id: Annotated[
-        list[uuid.UUID] | None, Query(description="Any of these workflow statuses")
+        list[TaskStatus] | None, Query(description="Any of these workflow statuses")
     ] = None,
     status_category: Annotated[
         list[StatusCategory] | None,

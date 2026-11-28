@@ -155,8 +155,7 @@ const UNPROCESSABLE_MESSAGES: [RegExp, (match: RegExpMatchArray) => string][] = 
     () => 'Una subtarea solo puede pertenecer a una tarea o a un bug.',
   ],
   [/^(\S+) does not exist in this project$/, (match) => `${match[1]} no existe en este proyecto.`],
-  [/^The parent task or the status no longer exists$/, () => 'La tarea padre o el estado ya no existen.'],
-  [/^The status does not exist in this project$/, () => 'Ese estado ya no existe en el proyecto.'],
+  [/^The parent task no longer exists$/, () => 'La tarea padre ya no existe.'],
   [/^Only bugs have bug details$/, () => 'Solo los bugs tienen datos de bug.'],
   [/^Only tasks and bugs have an estimate$/, () => 'Solo las tareas y los bugs tienen estimación.'],
   [

@@ -6,7 +6,6 @@ import {
   ColumnsIcon,
   DotsThreeIcon,
   FilesIcon,
-  FlowArrowIcon,
   ListBulletsIcon,
   PencilSimpleIcon,
   TrashIcon,
@@ -38,7 +37,6 @@ const TABS = [
   { value: "backlog", to: "/projects/$projectId", label: "Backlog", icon: ListBulletsIcon },
   { value: "board", to: "/projects/$projectId/board", label: "Tablero", icon: ColumnsIcon },
   { value: "members", to: "/projects/$projectId/members", label: "Miembros", icon: UsersThreeIcon },
-  { value: "workflow", to: "/projects/$projectId/workflow", label: "Flujo de trabajo", icon: FlowArrowIcon },
   { value: "time", to: "/projects/$projectId/time", label: "Horas", icon: ClockIcon },
   { value: "comments", to: "/projects/$projectId/comments", label: "Comentarios", icon: ChatCircleIcon },
   { value: "documents", to: "/projects/$projectId/documents", label: "Documentos", icon: FilesIcon },
@@ -87,7 +85,7 @@ export function ProjectOverviewLayout() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 render={
-                  <Button variant="outline" size="icon" aria-label="Acciones del proyecto" />
+                  <Button variant="ghost" size="icon" aria-label="Acciones del proyecto" />
                 }
               >
                 <DotsThreeIcon />

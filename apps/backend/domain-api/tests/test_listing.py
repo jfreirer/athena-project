@@ -127,7 +127,7 @@ async def test_teams_total_counts_matching_teams(client, world: World, teams):
 
 @pytest.fixture
 async def organizations(world: World, factory: Factory, db):
-    """Org A (a.test, 2 members), Org B (b.test, 1), Zeta (no domain, 0, newest)."""
+    """Org A (a.test, 2 members), Org B (b.test, 1), Zeta (no description, 0, newest)."""
     zeta = await factory.organization("Zeta")
     await db.execute(
         update(Organization)
@@ -142,8 +142,8 @@ async def organizations(world: World, factory: Factory, db):
     [
         ({}, ["Org A", "Org B", "Zeta"]),
         ({"order": "desc"}, ["Zeta", "Org B", "Org A"]),
-        ({"sort": "domain"}, ["Org A", "Org B", "Zeta"]),  # no domain: always last
-        ({"sort": "domain", "order": "desc"}, ["Org B", "Org A", "Zeta"]),
+        ({"sort": "description"}, ["Org A", "Org B", "Zeta"]),  # no description: always last
+        ({"sort": "description", "order": "desc"}, ["Org B", "Org A", "Zeta"]),
         ({"sort": "member_count", "order": "desc"}, ["Org A", "Org B", "Zeta"]),
         ({"sort": "created_at", "order": "desc"}, ["Zeta", "Org B", "Org A"]),
         ({"search": "b.TEST"}, ["Org B"]),

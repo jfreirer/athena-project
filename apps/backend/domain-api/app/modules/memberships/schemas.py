@@ -79,7 +79,7 @@ class OrganizationSort(StrEnum):
     """Fields the platform listing of organizations can be sorted by."""
 
     NAME = "name"
-    DOMAIN = "domain"
+    DESCRIPTION = "description"
     MEMBER_COUNT = "member_count"
     CREATED_AT = "created_at"
 

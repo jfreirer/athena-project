@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.modules.tasks.models import BugDetails, Task
 from app.modules.tasks.repository import TaskRepository
 from app.modules.users.models import User
-from app.modules.workflows.models import WorkflowStatus
+from app.modules.workflows.statuses import STATUSES, TaskStatus
 
 from .models import TaskEvent, TaskEventKind, TaskEventReason
 
@@ -60,11 +60,11 @@ class ActivityRecorder:
 
         snapshot: Any
         if field == "status":
-            status = await self.db.get(WorkflowStatus, value)
-            snapshot = status and {
-                "status_id": str(status.status_id),
-                "name": status.name,
-                "category": status.category.value,
+            status = TaskStatus(value)
+            snapshot = {
+                "status_id": status.value,
+                "name": STATUSES[status].name,
+                "category": STATUSES[status].category.value,
             }
         elif field == "assignee":
             user = await self.db.get(User, value)
@@ -173,17 +173,3 @@ async def record_unassignment(
         tasks, "assignee_id", None, actor_id, TaskEventReason.MEMBER_LEFT
     )
 
-
-async def record_status_moves(
-    db: AsyncSession,
-    project_id: uuid.UUID,
-    from_status_id: uuid.UUID,
-    to_status_id: uuid.UUID,
-    actor_id: uuid.UUID,
-) -> None:
-    """Adds to the history of the tasks of a deleted status that they move to another
-    one (call it before moving them)."""
-    tasks = await TaskRepository(db).list_in_status(project_id, from_status_id)
-    await ActivityRecorder(db).tasks_changed(
-        tasks, "status_id", to_status_id, actor_id, TaskEventReason.STATUS_DELETED
-    )

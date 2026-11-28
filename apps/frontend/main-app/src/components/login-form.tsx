@@ -109,13 +109,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
       <Card className="overflow-hidden p-0">
         <CardContent className="grid p-0 md:grid-cols-2">
           <form onSubmit={onSubmit} onKeyDown={onKeyDown} noValidate className="flex flex-col justify-center p-6 md:p-8">
-            <FieldGroup>
-              <div className="flex flex-col items-center gap-2 text-center">
-                <h1 className="text-3xl font-bold tracking-tight">Athena</h1>
-                <p className="text-balance text-muted-foreground">
-                  Inicia sesión con tu correo electrónico y contraseña
-                </p>
-              </div>
+            <FieldGroup className="gap-8">
               {login.isError && (
                 <Alert variant="destructive">
                   <WarningCircleIcon />
@@ -128,7 +122,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="login-email">Correo electrónico</FieldLabel>
+                    <FieldLabel htmlFor="login-email" className="text-sm">Correo electrónico</FieldLabel>
                     <InputGroup className="h-9">
                       <InputGroupAddon>
                         <EnvelopeSimpleIcon />
@@ -136,6 +130,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
                       <InputGroupInput
                         {...field}
                         id="login-email"
+                        className="text-sm md:text-sm"
                         type="email"
                         inputMode="email"
                         autoComplete="email"
@@ -154,7 +149,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="login-password">Contraseña</FieldLabel>
+                    <FieldLabel htmlFor="login-password" className="text-sm">Contraseña</FieldLabel>
                     <InputGroup className="h-9">
                       <InputGroupAddon>
                         <LockKeyIcon />
@@ -162,6 +157,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
                       <InputGroupInput
                         {...field}
                         id="login-password"
+                        className="text-sm md:text-sm"
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
                         readOnly={isSubmitting}
@@ -183,7 +179,7 @@ export function LoginForm({ className, redirectTo, ...props }: LoginFormProps) {
                 )}
               />
               <Field>
-                <Button type="submit" size="lg" className="h-9" disabled={isSubmitting}>
+                <Button type="submit" size="lg" className="h-9 text-sm" disabled={isSubmitting}>
                   {isSubmitting ? (
                     <Spinner data-icon="inline-start" />
                   ) : (

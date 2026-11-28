@@ -126,7 +126,7 @@ async def bugs(client, factory, world):
         f"{url}/{fixed['number']}",
         headers=headers,
         json={
-            "status_id": str(done.status_id),
+            "status_id": str(done),
             "bug": {"resolution": "fixed", "root_cause": "x" * 3000, "fixed_in_version": "2.3"},
         },
     )
@@ -134,11 +134,11 @@ async def bugs(client, factory, world):
     await client.patch(
         f"{url}/{duplicate['number']}",
         headers=headers,
-        json={"status_id": str(done.status_id), "bug": {"resolution": "duplicate"}},
+        json={"status_id": str(done), "bug": {"resolution": "duplicate"}},
     )
     undocumented = await bug("Sin documentar")
     await client.patch(
-        f"{url}/{undocumented['number']}", headers=headers, json={"status_id": str(done.status_id)}
+        f"{url}/{undocumented['number']}", headers=headers, json={"status_id": str(done)}
     )
     foreign = await factory.task(other, "Otro proyecto", world.admin_a, type=TaskType.BUG, status="Hecho")
     return {

@@ -14,7 +14,7 @@ from app.modules.projects.models import Project
 from app.modules.tasks.models import BugDetails, BugResolution, Task, TaskType
 from app.modules.time_entries.repository import logged_minutes_of
 from app.modules.users.models import User
-from app.modules.workflows.models import StatusCategory, WorkflowStatus
+from app.modules.workflows.statuses import StatusCategory, category_of
 
 
 class InternalRepository:
@@ -38,12 +38,11 @@ class InternalRepository:
                 Task.number,
                 Task.type,
                 Task.title,
-                WorkflowStatus.category.label("status_category"),
+                category_of(Task.status_id).label("status_category"),
                 Task.estimate_minutes,
                 logged_minutes_of(Task.task_id).label("actual_minutes"),
             )
             .join(Project, Project.project_id == Task.project_id)
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .where(
                 Task.organization_id == organization_id,
                 Task.project_id.in_(project_ids),
@@ -65,14 +64,13 @@ class InternalRepository:
                 Task.description,
                 Project.key.label("project_key"),
                 Task.number,
-                WorkflowStatus.category.label("status_category"),
+                category_of(Task.status_id).label("status_category"),
                 BugDetails.severity,
                 BugDetails.steps_to_reproduce,
                 BugDetails.environment,
                 BugDetails.affected_version,
             )
             .join(Project, Project.project_id == Task.project_id)
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .outerjoin(BugDetails, BugDetails.task_id == Task.task_id)
             .where(
                 Task.organization_id == organization_id,
@@ -108,14 +106,13 @@ class InternalRepository:
                 BugDetails.fixed_in_version,
             )
             .join(Project, Project.project_id == Task.project_id)
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .outerjoin(BugDetails, BugDetails.task_id == Task.task_id)
             .where(
                 Task.organization_id == organization_id,
                 Task.project_id.in_(project_ids),
                 Task.task_id.in_(task_ids),
                 Task.type == TaskType.BUG,
-                WorkflowStatus.category == StatusCategory.DONE,
+                category_of(Task.status_id) == StatusCategory.DONE,
                 or_(
                     BugDetails.resolution.is_(None),
                     BugDetails.resolution == BugResolution.FIXED,
@@ -208,11 +205,10 @@ class InternalRepository:
                 Task.type,
                 Task.title,
                 Task.description,
-                WorkflowStatus.category.label("status_category"),
+                category_of(Task.status_id).label("status_category"),
                 Task.estimate_minutes,
                 logged_minutes_of(Task.task_id).label("actual_minutes"),
             )
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .where(Task.project_id == project_id, Task.type != TaskType.SUBTASK)
             .order_by(Task.number.desc())
             .limit(limit)

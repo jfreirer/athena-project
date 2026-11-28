@@ -90,8 +90,13 @@ export function OrganizationSwitcher() {
         <span className={LOGO_CLASS} aria-hidden>
           {activeOrganization.logo}
         </span>
-        <span className="min-w-0 flex-1 truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
-          {activeOrganization.name}
+        <span className="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
+          <span className="truncate text-[13px] font-medium">{activeOrganization.name}</span>
+          {activeOrganization.description && (
+            <span className="truncate text-xs text-sidebar-foreground/60">
+              {activeOrganization.description}
+            </span>
+          )}
         </span>
         <CaretUpDownIcon className="size-3.5 shrink-0 text-sidebar-foreground/50 opacity-0 transition-opacity group-hover/org:opacity-100 group-focus-visible/org:opacity-100 group-aria-expanded/org:opacity-100 group-data-[collapsible=icon]:hidden" />
       </DropdownMenuTrigger>
@@ -112,7 +117,7 @@ export function OrganizationSwitcher() {
               <div className="grid flex-1 leading-tight">
                 <span className="truncate font-medium">{organization.name}</span>
                 <span className="truncate text-xs text-muted-foreground">
-                  {organization.description}
+                  {organization.description ?? organization.roleLabel}
                 </span>
               </div>
               {organization.id === activeOrganization.id && (

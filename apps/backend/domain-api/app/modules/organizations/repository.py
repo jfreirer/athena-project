@@ -21,9 +21,15 @@ class OrganizationRepository:
     async def get_by_id(self, organization_id: uuid.UUID) -> Organization | None:
         return await self.db.get(Organization, organization_id)
 
-    async def get_by_domain(self, domain: str) -> Organization | None:
-        result = await self.db.execute(select(Organization).where(Organization.domain == domain))
-        return result.scalar_one_or_none()
+    async def get_by_name(
+        self, name: str, exclude_id: uuid.UUID | None = None
+    ) -> Organization | None:
+        """Case-insensitive match. ``exclude_id``: the organization being renamed."""
+        query = select(Organization).where(func.lower(Organization.name) == name.lower())
+        if exclude_id is not None:
+            query = query.where(Organization.organization_id != exclude_id)
+        result = await self.db.execute(query)
+        return result.scalars().first()
 
     async def add(self, organization: Organization) -> Organization:
         self.db.add(organization)

@@ -39,7 +39,7 @@ export function toOrganization(dto: OrganizationDto | OrganizationBaseDto): Orga
   return {
     id: dto.organization_id,
     name: dto.name,
-    domain: dto.domain,
+    description: dto.description,
     role: "role" in dto ? dto.role : null,
     createdAt: dto.created_at,
     updatedAt: dto.updated_at,
@@ -51,9 +51,8 @@ export function toOrganizationSwitcherItem(organization: Organization) {
     id: organization.id,
     name: organization.name,
     logo: <BuildingsIcon />,
-    description:
-      organization.domain ??
-      (organization.role ? ORGANIZATION_ROLE_LABELS[organization.role] : SUPERADMIN_LABEL),
+    description: organization.description,
+    roleLabel: organization.role ? ORGANIZATION_ROLE_LABELS[organization.role] : SUPERADMIN_LABEL,
   }
 }
 

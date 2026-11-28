@@ -25,6 +25,7 @@ import { toast } from "@/components/ui/toast"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useProjectMembers } from "@/hooks/queries/projects/use-project-members"
 import { useRemoveProjectMember } from "@/hooks/queries/projects/use-project-mutations"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
 import { plural } from "@/lib/format"
 import { getErrorMessage } from "@/lib/http/error-message"
 import type { ProjectMember } from "@/services/projects/projects.types"
@@ -149,22 +150,25 @@ export function ProjectMembersPage() {
               {members.data.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="flex items-center gap-2 truncate font-medium">
-                        <Link
-                          to="/members/$userId"
-                          params={{ userId: member.id }}
-                          className="truncate hover:underline"
-                        >
-                          {displayName(member)}
-                        </Link>
-                        {member.id === user.id && (
-                          <span className="text-muted-foreground">(tú)</span>
-                        )}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {member.email}
-                      </span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <TaskAssigneeAvatar assignee={member} size="default" />
+                      <div className="flex min-w-0 flex-col">
+                        <span className="flex items-center gap-2 truncate font-medium">
+                          <Link
+                            to="/members/$userId"
+                            params={{ userId: member.id }}
+                            className="truncate hover:underline"
+                          >
+                            {displayName(member)}
+                          </Link>
+                          {member.id === user.id && (
+                            <span className="text-muted-foreground">(tú)</span>
+                          )}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {member.email}
+                        </span>
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>

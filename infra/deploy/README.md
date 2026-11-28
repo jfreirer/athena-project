@@ -26,7 +26,9 @@ infra/deploy/
 │                       no monta ficheros sueltos)
 ├─ domain-api/        ← Dockerfile + .dockerignore
 ├─ rag-api/           ← Dockerfile + .dockerignore (misma imagen para API y worker)
-└─ frontend/          ← Dockerfile + .dockerignore + nginx.conf
+├─ frontend/          ← Dockerfile + .dockerignore + nginx.conf
+└─ database/          ← 01_schema.sql (creación de la BD, destructiva) y
+                       02_sample_data.sql (datos de prueba para la demo)
 ```
 
 | Imagen | Dockerfile |
@@ -283,13 +285,25 @@ despliegues incrementales, y se lanzan manualmente en orden tras cada despliegue
 toque migraciones.
 
 **Alternativa para la primera puesta en marcha:** ejecutar
-[`scripts/database/schema_db.sql`](../../scripts/database/schema_db.sql), que crea
-*toda* la base desde cero (schemas `core` y `rag`, 25 tablas, índices, FKs y los
-heads de Alembic anotados alembic_version de ambos schemas, identidad =
-estado actual de las migraciones). Con ese script no hacen falta los jobs de
-migración para el arranque inicial, solo para los siguientes despliegues
-incrementales: `psql` (desde cualquier cliente con el firewall abierto, p. ej. tu
-Mac con DBeaver) contra el Flexible Server.
+[`infra/deploy/database/01_schema.sql`](./database/01_schema.sql), que crea
+*toda* la base desde cero (schemas `core` y `rag`, 24 tablas, índices, FKs y los
+heads de Alembic anotados en `alembic_version` de cada schema: `core` =
+`5c1e7a9b3d20`, `rag` = `e4b8c2f1a7d3`). **Es destructivo**: borra los schemas
+`core` y `rag` antes de crearlos, así que solo para una base de demo o una base
+nueva. Con ese script no hacen falta los jobs de migración para el arranque
+inicial, solo para los siguientes despliegues incrementales: `psql` (desde
+cualquier cliente con el firewall abierto, p. ej. tu Mac con DBeaver) contra el
+Flexible Server.
+
+Para la demo, después de `01_schema.sql` se ejecuta
+[`infra/deploy/database/02_sample_data.sql`](./database/02_sample_data.sql): 5
+organizaciones, 100 usuarios (incluido el superadministrador) con roles mezclados en las
+organizaciones y los proyectos, 100 proyectos con 50 a 64 elementos de trabajo cada uno, y su historial, tiempo, comentarios y
+equipos. La contraseña de todos los usuarios es `tfguocjuliofr` y sus correos
+terminan en `@athenatfg.dev`. No es compatible con los
+`sample_data*.sql` antiguos: no hace falta ejecutarlos. Los títulos, descripciones, bugs y comentarios
+se generan a partir de los documentos de cada tipo de proyecto (carpetas `analytics/`, `plataforma-datos/`, etc.), así que
+los datos de un proyecto coinciden con su ficha y su runbook.
 
 1. *Container Apps Environment → Jobs → + Create* (o desde Container Apps → Jobs):
    - *Job trigger*: **Manual**.

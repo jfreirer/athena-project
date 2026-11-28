@@ -34,11 +34,12 @@ export function AppSidebar({
     <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
         {/* Aligned with the footer rows below: both start 8px inside the header, where the logo and avatar start */}
-        <div className="flex items-start gap-1.5 px-2 group-data-[collapsible=icon]:hidden">
-          <span className="text-[25px] leading-none font-semibold tracking-[-0.035em]">
+        <div className="flex items-start gap-1.5 px-2 pb-1.5 group-data-[collapsible=icon]:hidden">
+          <span className="text-[27px] leading-none font-semibold tracking-[-0.035em]">
             Athena<span className="text-sidebar-primary">.</span>
           </span>
-          <span className="pt-1 text-[12px] leading-none font-medium tracking-[0.18em] text-sidebar-foreground/55 uppercase">
+          <span aria-hidden className="mt-[5px] h-4 w-[2px] shrink-0 rounded-full bg-sidebar-primary" />
+          <span className="pt-1 text-[13px] leading-none font-medium tracking-[0.18em] text-sidebar-foreground/55 uppercase">
             Planner
           </span>
         </div>

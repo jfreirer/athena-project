@@ -20,7 +20,7 @@ import asyncpg
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import select, text
+from sqlalchemy import text
 from sqlalchemy.engine import URL, make_url
 
 from app.core.config import settings
@@ -59,8 +59,7 @@ from app.modules.tasks.models import Task, TaskType  # noqa: E402
 from app.modules.teams.models import Team, TeamMember  # noqa: E402
 from app.modules.time_entries.models import TimeEntry  # noqa: E402
 from app.modules.users.models import User  # noqa: E402
-from app.modules.workflows.models import WorkflowStatus  # noqa: E402
-from app.modules.workflows.service import WorkflowService  # noqa: E402
+from app.modules.workflows.statuses import STATUSES, TaskStatus  # noqa: E402
 
 PASSWORD = "correct-horse-battery"
 
@@ -111,8 +110,8 @@ async def db():
     async with database.AsyncSessionLocal() as session:
         await session.execute(
             text(
-                "TRUNCATE core.task_events, core.comments, core.time_entries, core.bug_details, core.tasks, core.workflow_transitions, "
-                "core.workflow_statuses, core.project_members, core.projects, "
+                "TRUNCATE core.task_events, core.comments, core.time_entries, core.bug_details, core.tasks, "
+                "core.project_members, core.projects, "
                 "core.team_members, core.teams, core.memberships, core.users, "
                 "core.organizations CASCADE"
             )
@@ -142,8 +141,8 @@ class Factory:
         await self.session.refresh(row)
         return row
 
-    async def organization(self, name: str, domain: str | None = None) -> Organization:
-        return await self._save(Organization(name=name, domain=domain))
+    async def organization(self, name: str, description: str | None = None) -> Organization:
+        return await self._save(Organization(name=name, description=description))
 
     async def user(
         self,
@@ -202,18 +201,12 @@ class Factory:
                 updated_by=author.user_id,
             )
         )
-        await WorkflowService(self.session).create_default_workflow(project)
         await self.session.commit()
         return project
 
-    async def status(self, project: Project, name: str) -> WorkflowStatus:
-        """A status of the project's workflow by name (e.g. "Hecho")."""
-        result = await self.session.execute(
-            select(WorkflowStatus).where(
-                WorkflowStatus.project_id == project.project_id, WorkflowStatus.name == name
-            )
-        )
-        return result.scalar_one()
+    async def status(self, project: Project, name: str) -> TaskStatus:
+        """The status of the workflow with this name (e.g. "Hecho"): the same for every project."""
+        return next(status for status, info in STATUSES.items() if info.name == name)
 
     async def project_member(
         self, project: Project, user: User, role: ProjectRole = ProjectRole.MEMBER
@@ -240,7 +233,7 @@ class Factory:
     ) -> Task:
         """Takes the next number of the project, like the API does. ``status``: name of
         a status of the project (default: the initial one)."""
-        status_id = (await self.status(project, status)).status_id
+        status_id = await self.status(project, status)
         await self.session.refresh(project)
         project.task_counter += 1
         return await self._save(

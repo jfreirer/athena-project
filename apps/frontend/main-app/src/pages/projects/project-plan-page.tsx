@@ -1,30 +1,41 @@
-import { useState } from "react"
+import { Fragment, useState, type ReactNode } from "react"
 import {
   ArrowLeftIcon,
+  ArrowsLeftRightIcon,
   CheckCircleIcon,
+  CheckIcon,
   CircleIcon,
+  ClockIcon,
+  DotsThreeIcon,
+  FolderPlusIcon,
+  FoldersIcon,
+  InfoIcon,
+  ListChecksIcon,
   PlusIcon,
+  SparkleIcon,
   TrashIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { PageHeader } from "@/components/page-header"
+import { TabCount } from "@/components/tab-count"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
 import {
@@ -35,6 +46,8 @@ import {
 import { useCreateProject } from "@/hooks/queries/projects/use-project-mutations"
 import { formatDuration, parseDuration } from "@/lib/duration"
 import { getErrorMessage } from "@/lib/http/error-message"
+import { cn } from "@/lib/utils"
+import { TaskTypeIcon } from "@/pages/tasks/task-badges"
 import { getPlanErrorMessage } from "@/services/project-plans/project-plans.service"
 import {
   isGenerating,
@@ -101,9 +114,15 @@ function Progress({ draft }: { draft: Draft }) {
         return (
           <li
             key={item.stage}
-            className={active ? "flex items-center gap-2" : "flex items-center gap-2 text-muted-foreground"}
+            className={cn("flex items-center gap-2", !done && !active && "text-muted-foreground")}
           >
-            {done ? <CheckCircleIcon /> : active ? <Spinner /> : <CircleIcon />}
+            {done ? (
+              <CheckCircleIcon className="size-4 shrink-0 text-success" />
+            ) : active ? (
+              <Spinner className="shrink-0" />
+            ) : (
+              <CircleIcon className="size-4 shrink-0" />
+            )}
             {item.label}
           </li>
         )
@@ -156,7 +175,89 @@ function References({ references }: { references: ReferenceProject[] }) {
   )
 }
 
-function TaskEditor({
+/** Type of a row of the planning (its icon), at the start of its name. */
+function PlanTypeIcon({ type }: { type: "epic" | "task" }) {
+  return <TaskTypeIcon type={type} className="size-4" />
+}
+
+/** An epic of the planning: the group heading of its tasks in the table. */
+function PlanEpicRow({
+  epic,
+  onChange,
+  onAddTask,
+  onRemove,
+}: {
+  epic: EditEpic
+  onChange: (change: Partial<EditEpic>) => void
+  onAddTask: () => void
+  onRemove: () => void
+}) {
+  const total = epic.tasks.reduce((sum, task) => sum + (parseDuration(task.estimate) ?? 0), 0)
+  return (
+    <TableRow className="bg-muted/30">
+      <TableCell className="border-l border-border/50 align-top whitespace-normal break-words">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <PlanTypeIcon type="epic" />
+            <Input
+              value={epic.title}
+              onChange={(event) => onChange({ title: event.target.value })}
+              maxLength={255}
+              aria-label="Título de la épica"
+              aria-invalid={!epic.title.trim()}
+              className="min-w-0 flex-1 font-medium"
+            />
+            <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs tabular-nums">
+              <ClockIcon className="size-3.5 text-muted-foreground" aria-hidden />
+              {formatDuration(total)}
+            </span>
+          </div>
+          <Textarea
+            value={epic.description}
+            onChange={(event) => onChange({ description: event.target.value })}
+            placeholder="Descripción (opcional)"
+            aria-label="Descripción de la épica"
+            maxLength={20000}
+            className="min-h-12 text-xs"
+          />
+          {(epic.rationale || epic.referenceKeys.length > 0) && (
+            <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
+              {epic.rationale}
+              {epic.referenceKeys.length > 0 && ` · Referencias: ${epic.referenceKeys.join(", ")}`}
+            </p>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="w-12 border-l border-b border-border/50 border-b-transparent bg-background text-right align-middle">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="icon-sm" aria-label="Más acciones de la épica" />}
+          >
+            <DotsThreeIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-fit">
+            <DropdownMenuGroup>
+              <DropdownMenuItem onClick={onAddTask}>
+                <PlusIcon />
+                Nueva tarea en esta épica
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+            <DropdownMenuSeparator />
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                <TrashIcon />
+                Quitar la épica y sus tareas
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
+  )
+}
+
+/** A task of the planning: a row under its epic. */
+function PlanTaskRow({
   task,
   epics,
   epicId,
@@ -173,89 +274,144 @@ function TaskEditor({
 }) {
   const invalidEstimate = task.estimate.trim() !== "" && parseDuration(task.estimate) === null
   const proposed = task.proposed
-  const items = epics.map((epic) => ({ value: epic.id, label: epic.title || "Épica sin título" }))
   return (
-    <li className="flex flex-col gap-2 border-b pb-3 last:border-b-0">
-      <div className="flex flex-wrap items-start gap-2">
-        <Input
-          value={task.title}
-          onChange={(event) => onChange({ ...task, title: event.target.value })}
-          maxLength={255}
-          aria-label="Título de la tarea"
-          aria-invalid={!task.title.trim()}
-          className="min-w-48 flex-1"
-        />
-        <Input
-          value={task.estimate}
-          onChange={(event) => onChange({ ...task, estimate: event.target.value })}
-          placeholder="Sin estimar"
-          aria-label="Estimación"
-          aria-invalid={invalidEstimate}
-          className="w-28"
-        />
-        {epics.length > 1 && (
-          <Select items={items} value={epicId} onValueChange={(value) => value && onMove(value)}>
-            <SelectTrigger className="w-44" aria-label="Épica">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {items.map((item) => (
-                  <SelectItem key={item.value} value={item.value}>
-                    {item.label}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-        )}
-        <Button variant="ghost" size="icon" aria-label="Quitar la tarea" onClick={onRemove}>
-          <TrashIcon />
-        </Button>
-      </div>
-      <Textarea
-        value={task.description}
-        onChange={(event) => onChange({ ...task, description: event.target.value })}
-        placeholder="Descripción (opcional)"
-        aria-label="Descripción de la tarea"
-        maxLength={20000}
-        className="min-h-12 text-xs"
-      />
-      {proposed && (
-        <p className="text-xs text-muted-foreground">
-          {proposed.suggestedMinutes !== null && proposed.range ? (
-            <>
-              Sugerida {formatDuration(proposed.suggestedMinutes)} (entre{" "}
-              {formatDuration(proposed.range.min)} y {formatDuration(proposed.range.max)}) por{" "}
-            </>
-          ) : (
-            <>Sin estimación: no hay suficientes tareas parecidas terminadas{proposed.estimateReferences.length > 0 && ". Parecidas: "}</>
+    <TableRow>
+      <TableCell className="border-l border-border/50 align-top whitespace-normal break-words pl-8">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <PlanTypeIcon type="task" />
+            <Input
+              value={task.title}
+              onChange={(event) => onChange({ ...task, title: event.target.value })}
+              maxLength={255}
+              aria-label="Título de la tarea"
+              aria-invalid={!task.title.trim()}
+              className="min-w-0 flex-1"
+            />
+            <div className="flex shrink-0 items-center gap-1.5">
+              <ClockIcon className="size-3.5 text-muted-foreground" aria-hidden />
+              <Input
+                value={task.estimate}
+                onChange={(event) => onChange({ ...task, estimate: event.target.value })}
+                placeholder="Sin estimar"
+                aria-label="Estimación"
+                aria-invalid={invalidEstimate}
+                className="w-24"
+              />
+            </div>
+          </div>
+          {invalidEstimate && (
+            <FieldError errors={[{ message: "Escribe una duración como 8h, 1h 30m o 90m" }]} />
           )}
-          {proposed.estimateReferences.slice(0, 3).map((reference, index) => (
-            <span key={reference.key}>
-              {index > 0 && ", "}
-              <Link
-                to="/projects/$projectId/tasks/$taskNumber"
-                params={{ projectId: reference.projectId, taskNumber: String(reference.number) }}
-                target="_blank"
-                className="hover:underline"
-                title={reference.title}
-              >
-                {reference.key}
-              </Link>{" "}
-              ({formatDuration(reference.actualMinutes)} reales)
-            </span>
-          ))}
-        </p>
-      )}
-      {invalidEstimate && (
-        <FieldError errors={[{ message: "Escribe una duración como 8h, 1h 30m o 90m" }]} />
-      )}
-    </li>
+          <Textarea
+            value={task.description}
+            onChange={(event) => onChange({ ...task, description: event.target.value })}
+            placeholder="Descripción (opcional)"
+            aria-label="Descripción de la tarea"
+            maxLength={20000}
+            className="min-h-12 text-xs"
+          />
+          {proposed && (
+            <p className="text-[0.6875rem] leading-relaxed text-muted-foreground">
+              {proposed.suggestedMinutes !== null && proposed.range ? (
+                <>
+                  Sugerida {formatDuration(proposed.suggestedMinutes)} (entre{" "}
+                  {formatDuration(proposed.range.min)} y {formatDuration(proposed.range.max)}) por{" "}
+                </>
+              ) : (
+                <>
+                  Sin estimación: no hay suficientes tareas parecidas terminadas
+                  {proposed.estimateReferences.length > 0 && ". Parecidas: "}
+                </>
+              )}
+              {proposed.estimateReferences.slice(0, 3).map((reference, index) => (
+                <span key={reference.key}>
+                  {index > 0 && ", "}
+                  <Link
+                    to="/projects/$projectId/tasks/$taskNumber"
+                    params={{ projectId: reference.projectId, taskNumber: String(reference.number) }}
+                    target="_blank"
+                    className="hover:underline"
+                    title={reference.title}
+                  >
+                    {reference.key}
+                  </Link>{" "}
+                  ({formatDuration(reference.actualMinutes)} reales)
+                </span>
+              ))}
+            </p>
+          )}
+        </div>
+      </TableCell>
+      <TableCell className="w-12 border-l border-b border-border/50 border-b-transparent text-right align-middle">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={<Button variant="ghost" size="icon-sm" aria-label="Más acciones de la tarea" />}
+          >
+            <DotsThreeIcon />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-fit">
+            {epics.length > 1 && (
+              <>
+                <DropdownMenuGroup>
+                  {epics
+                    .filter((epic) => epic.id !== epicId)
+                    .map((epic) => (
+                      <DropdownMenuItem key={epic.id} onClick={() => onMove(epic.id)}>
+                        <ArrowsLeftRightIcon />
+                        Mover a {epic.title || "Épica sin título"}
+                      </DropdownMenuItem>
+                    ))}
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuGroup>
+              <DropdownMenuItem variant="destructive" onClick={onRemove}>
+                <TrashIcon />
+                Quitar la tarea
+              </DropdownMenuItem>
+            </DropdownMenuGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </TableCell>
+    </TableRow>
   )
 }
 
-function PlanEditor({ draft }: { draft: Draft }) {
+/** Back link and title of the page. `actions` go in the contextual menu of the title. */
+function PlanHeader({ actions }: { actions?: ReactNode }) {
+  return (
+    <>
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          nativeButton={false}
+          render={<Link to="/projects" />}
+        >
+          <ArrowLeftIcon data-icon="inline-start" />
+          Proyectos
+        </Button>
+      </div>
+
+      <PageHeader
+        title={
+          <span className="inline-flex items-center gap-2">
+            <SparkleIcon className="text-ai" aria-hidden />
+            Planificación del nuevo proyecto
+          </span>
+        }
+        markClassName="before:bg-ai dark:before:bg-ai"
+        description="Propuesta con IA a partir de proyectos parecidos de la organización. Revísala y cámbiala antes de crear el proyecto: no se crea nada hasta que lo confirmes."
+        actions={actions}
+      />
+    </>
+  )
+}
+
+function PlanEditor({ draft, notice }: { draft: Draft; notice?: ReactNode }) {
   const navigate = useNavigate()
   const apply = useApplyProjectPlan(draft.id)
   const createProject = useCreateProject()
@@ -342,143 +498,178 @@ function PlanEditor({ draft }: { draft: Draft }) {
   }
 
   const error = apply.error ?? createProject.error
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="icon" aria-label="Más acciones" />}
+      >
+        {busy ? <Spinner /> : <DotsThreeIcon />}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-fit">
+        <DropdownMenuGroup>
+          <DropdownMenuItem disabled={busy || invalid} onClick={createWithPlan}>
+            <CheckIcon />
+            Crear proyecto con esta planificación
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={busy || !PROJECT_KEY_PATTERN.test(key) || !name.trim()}
+            onClick={createOnlyProject}
+          >
+            <FolderPlusIcon />
+            Crear solo el proyecto
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuGroup>
+          <DropdownMenuItem
+            variant="destructive"
+            disabled={busy}
+            onClick={() =>
+              discard.mutate(draft.id, { onSettled: () => void navigate({ to: "/projects" }) })
+            }
+          >
+            <TrashIcon />
+            Descartar
+          </DropdownMenuItem>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-3" aria-label="Proyecto">
-        <FieldGroup className="gap-3">
-          <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
-            <Field data-invalid={conflict === "name" || !name.trim()}>
-              <FieldLabel htmlFor="plan-name">Nombre</FieldLabel>
-              <Input id="plan-name" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
-              {conflict === "name" && (
-                <FieldError errors={[{ message: "Ya hay un proyecto con ese nombre" }]} />
-              )}
-            </Field>
-            <Field data-invalid={conflict === "key" || !PROJECT_KEY_PATTERN.test(key)}>
-              <FieldLabel htmlFor="plan-key">Clave</FieldLabel>
-              <Input
-                id="plan-key"
-                value={key}
-                maxLength={10}
-                className="font-mono uppercase"
-                onChange={(event) => setKey(sanitizeProjectKey(event.target.value))}
-              />
-              {conflict === "key" && (
-                <FieldError errors={[{ message: "Ya hay un proyecto con esa clave" }]} />
-              )}
-            </Field>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="plan-description">Descripción</FieldLabel>
-            <Textarea
-              id="plan-description"
-              value={description}
-              maxLength={2000}
-              onChange={(event) => setDescription(event.target.value)}
-            />
-          </Field>
-        </FieldGroup>
-      </section>
-
-      <References references={draft.references} />
-
-      <section className="flex flex-col gap-4" aria-labelledby="plan-epics-title">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="plan-epics-title" className="text-sm font-medium">
+      <PlanHeader actions={menu} />
+      {notice}
+      <Tabs defaultValue="project" className="gap-4">
+        <TabsList variant="line" className="w-full justify-start">
+          <TabsTrigger value="project" className="flex-none">
+            <InfoIcon />
+            Proyecto
+          </TabsTrigger>
+          <TabsTrigger value="plan" className="flex-none">
+            <ListChecksIcon />
             Planificación
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            {epics.length} épicas · {tasks.length} tareas · total estimado{" "}
-            <span className="font-medium text-foreground">{formatDuration(total)}</span>
-            {tasks.length > estimated.length && ` (${tasks.length - estimated.length} sin estimar)`}
-          </p>
-        </div>
-        {epics.map((epic) => (
-          <div key={epic.id} className="flex flex-col gap-3 border-t pt-4">
-            <div className="flex items-start gap-2">
-              <Input
-                value={epic.title}
-                onChange={(event) => updateEpic(epic.id, { title: event.target.value })}
-                maxLength={255}
-                aria-label="Título de la épica"
-                aria-invalid={!epic.title.trim()}
-                className="flex-1 font-medium"
-              />
-              <Badge variant="secondary" className="mt-1.5 tabular-nums">
-                {formatDuration(
-                  epic.tasks.reduce((sum, task) => sum + (parseDuration(task.estimate) ?? 0), 0),
-                )}
-              </Badge>
+            <TabCount value={tasks.length} />
+          </TabsTrigger>
+          <TabsTrigger value="references" className="flex-none">
+            <FoldersIcon />
+            Basada en
+            <TabCount value={draft.references.length} />
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="project" className="[font-size:inherit] [line-height:inherit]">
+          <section className="flex flex-col gap-3" aria-label="Proyecto">
+            <FieldGroup className="gap-3">
+              <div className="grid gap-3 sm:grid-cols-[1fr_10rem]">
+                <Field data-invalid={conflict === "name" || !name.trim()}>
+                  <FieldLabel htmlFor="plan-name">Nombre</FieldLabel>
+                  <Input id="plan-name" value={name} maxLength={100} onChange={(event) => setName(event.target.value)} />
+                  {conflict === "name" && (
+                    <FieldError errors={[{ message: "Ya hay un proyecto con ese nombre" }]} />
+                  )}
+                </Field>
+                <Field data-invalid={conflict === "key" || !PROJECT_KEY_PATTERN.test(key)}>
+                  <FieldLabel htmlFor="plan-key">Clave</FieldLabel>
+                  <Input
+                    id="plan-key"
+                    value={key}
+                    maxLength={10}
+                    className="font-mono uppercase"
+                    onChange={(event) => setKey(sanitizeProjectKey(event.target.value))}
+                  />
+                  {conflict === "key" && (
+                    <FieldError errors={[{ message: "Ya hay un proyecto con esa clave" }]} />
+                  )}
+                </Field>
+              </div>
+              <Field>
+                <FieldLabel htmlFor="plan-description">Descripción</FieldLabel>
+                <Textarea
+                  id="plan-description"
+                  value={description}
+                  maxLength={2000}
+                  onChange={(event) => setDescription(event.target.value)}
+                />
+              </Field>
+            </FieldGroup>
+          </section>
+        </TabsContent>
+        <TabsContent value="plan" className="[font-size:inherit] [line-height:inherit]">
+          <section className="flex flex-col gap-3" aria-label="Planificación">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-sm text-muted-foreground">
+                {epics.length} épicas · {tasks.length} tareas · total estimado{" "}
+                <span className="font-medium text-foreground">{formatDuration(total)}</span>
+                {tasks.length > estimated.length && ` (${tasks.length - estimated.length} sin estimar)`}
+              </p>
               <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Quitar la épica y sus tareas"
-                onClick={() => setEpics((current) => current.filter((item) => item.id !== epic.id))}
+                variant="outline"
+                onClick={() =>
+                  setEpics((current) => [
+                    ...current,
+                    { id: newId(), title: "", description: "", rationale: null, referenceKeys: [], tasks: [] },
+                  ])
+                }
               >
-                <TrashIcon />
+                <PlusIcon data-icon="inline-start" />
+                Añadir épica
               </Button>
             </div>
-            <Textarea
-              value={epic.description}
-              onChange={(event) => updateEpic(epic.id, { description: event.target.value })}
-              placeholder="Descripción (opcional)"
-              aria-label="Descripción de la épica"
-              maxLength={20000}
-              className="min-h-12 text-xs"
-            />
-            {(epic.rationale || epic.referenceKeys.length > 0) && (
-              <p className="text-xs text-muted-foreground">
-                {epic.rationale}
-                {epic.referenceKeys.length > 0 && ` · Referencias: ${epic.referenceKeys.join(", ")}`}
-              </p>
-            )}
-            <ul className="flex flex-col gap-2">
-              {epic.tasks.map((task) => (
-                <TaskEditor
-                  key={task.id}
-                  task={task}
-                  epics={epics}
-                  epicId={epic.id}
-                  onChange={(changed) => updateTask(epic.id, changed)}
-                  onMove={(toId) => moveTask(epic.id, task, toId)}
-                  onRemove={() =>
-                    updateEpic(epic.id, { tasks: epic.tasks.filter((item) => item.id !== task.id) })
-                  }
-                />
-              ))}
-            </ul>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="self-start"
-              onClick={() =>
-                updateEpic(epic.id, {
-                  tasks: [
-                    ...epic.tasks,
-                    { id: newId(), title: "", description: "", estimate: "", proposed: null },
-                  ],
-                })
-              }
-            >
-              <PlusIcon data-icon="inline-start" />
-              Añadir tarea
-            </Button>
-          </div>
-        ))}
-        <Button
-          variant="outline"
-          className="self-start"
-          onClick={() =>
-            setEpics((current) => [
-              ...current,
-              { id: newId(), title: "", description: "", rationale: null, referenceKeys: [], tasks: [] },
-            ])
-          }
-        >
-          <PlusIcon data-icon="inline-start" />
-          Añadir épica
-        </Button>
-      </section>
+            <Table className="table-fixed">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Título, estimación y descripción</TableHead>
+                  <TableHead className="w-12 border-b border-border/50 border-b-transparent">
+                    <span className="sr-only">Acciones</span>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {epics.length === 0 && (
+                  <TableRow className="hover:bg-transparent">
+                    <TableCell colSpan={2} className="py-2.5 text-muted-foreground">
+                      Sin épicas: añade una para empezar.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {epics.map((epic) => (
+                  <Fragment key={epic.id}>
+                    <PlanEpicRow
+                      epic={epic}
+                      onChange={(change) => updateEpic(epic.id, change)}
+                      onAddTask={() =>
+                        updateEpic(epic.id, {
+                          tasks: [
+                            ...epic.tasks,
+                            { id: newId(), title: "", description: "", estimate: "", proposed: null },
+                          ],
+                        })
+                      }
+                      onRemove={() => setEpics((current) => current.filter((item) => item.id !== epic.id))}
+                    />
+                    {epic.tasks.map((task) => (
+                      <PlanTaskRow
+                        key={task.id}
+                        task={task}
+                        epics={epics}
+                        epicId={epic.id}
+                        onChange={(changed) => updateTask(epic.id, changed)}
+                        onMove={(toId) => moveTask(epic.id, task, toId)}
+                        onRemove={() =>
+                          updateEpic(epic.id, { tasks: epic.tasks.filter((item) => item.id !== task.id) })
+                        }
+                      />
+                    ))}
+                  </Fragment>
+                ))}
+              </TableBody>
+            </Table>
+          </section>
+        </TabsContent>
+
+        <TabsContent value="references" className="[font-size:inherit] [line-height:inherit]">
+          <References references={draft.references} />
+        </TabsContent>
+      </Tabs>
 
       {error && !conflict && (
         <Alert variant="destructive">
@@ -490,25 +681,6 @@ function PlanEditor({ draft }: { draft: Draft }) {
         </Alert>
       )}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t pt-4">
-        <Button
-          variant="ghost"
-          disabled={busy}
-          onClick={() =>
-            discard.mutate(draft.id, { onSettled: () => void navigate({ to: "/projects" }) })
-          }
-        >
-          Descartar
-        </Button>
-        <Button variant="outline" disabled={busy || !PROJECT_KEY_PATTERN.test(key) || !name.trim()} onClick={createOnlyProject}>
-          {createProject.isPending && <Spinner data-icon="inline-start" />}
-          Crear solo el proyecto
-        </Button>
-        <Button disabled={busy || invalid} onClick={createWithPlan}>
-          {apply.isPending && <Spinner data-icon="inline-start" />}
-          Crear proyecto con esta planificación
-        </Button>
-      </div>
     </div>
   )
 }
@@ -520,70 +692,61 @@ function PlanEditor({ draft }: { draft: Draft }) {
  */
 export function ProjectPlanPage({ draftId }: { draftId: string }) {
   const draft = useProjectPlanDraft(draftId)
+  const loaded = draft.isPending || draft.isError ? undefined : draft.data
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-ml-2 self-start"
-          nativeButton={false}
-          render={<Link to="/projects" />}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          Proyectos
-        </Button>
-        <PageHeader
-          title="Planificación del nuevo proyecto"
-          description="Propuesta con IA a partir de proyectos parecidos de la organización. Revísala y cámbiala antes de crear el proyecto: no se crea nada hasta que lo confirmes."
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
+      {loaded?.status === "ready" ? (
+        <PlanEditor draft={loaded} />
+      ) : loaded?.status === "failed" ? (
+        <PlanEditor
+          draft={{ ...loaded, epics: [] }}
+          notice={
+            <Alert variant="destructive">
+              <WarningCircleIcon />
+              <AlertTitle>No se pudo proponer una planificación</AlertTitle>
+              <AlertDescription>Puedes crear el proyecto sin planificación.</AlertDescription>
+            </Alert>
+          }
         />
-      </div>
-
-      {draft.isPending ? (
-        <Skeleton className="h-40 w-full" />
-      ) : draft.isError ? (
-        <Alert variant="destructive">
-          <WarningCircleIcon />
-          <AlertDescription>{getPlanErrorMessage(draft.error)}</AlertDescription>
-        </Alert>
-      ) : isGenerating(draft.data) ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm font-medium">
-            {draft.data.name} · <span className="font-mono">{draft.data.key}</span>
-          </p>
-          <Progress draft={draft.data} />
-        </div>
-      ) : draft.data.status === "ready" ? (
-        <PlanEditor draft={draft.data} />
-      ) : draft.data.status === "failed" ? (
-        <>
-          <Alert variant="destructive">
-            <WarningCircleIcon />
-            <AlertTitle>No se pudo proponer una planificación</AlertTitle>
-            <AlertDescription>Puedes crear el proyecto sin planificación.</AlertDescription>
-          </Alert>
-          <PlanEditor draft={{ ...draft.data, epics: [] }} />
-        </>
       ) : (
-        <Alert>
-          <AlertDescription>
-            {draft.data.status === "applied" && draft.data.projectId ? (
-              <>
-                Ya se creó el proyecto con esta planificación.{" "}
-                <Link
-                  to="/projects/$projectId"
-                  params={{ projectId: draft.data.projectId }}
-                  className="underline"
-                >
-                  Abrir el proyecto
-                </Link>
-              </>
-            ) : (
-              "Esta propuesta se descartó."
-            )}
-          </AlertDescription>
-        </Alert>
+        <>
+          <PlanHeader />
+          {draft.isPending ? (
+            <Skeleton className="h-40 w-full" />
+          ) : draft.isError ? (
+            <Alert variant="destructive">
+              <WarningCircleIcon />
+              <AlertDescription>{getPlanErrorMessage(draft.error)}</AlertDescription>
+            </Alert>
+          ) : isGenerating(draft.data) ? (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm font-medium">
+                {draft.data.name} · <span className="font-mono">{draft.data.key}</span>
+              </p>
+              <Progress draft={draft.data} />
+            </div>
+          ) : (
+            <Alert>
+              <AlertDescription>
+                {draft.data.status === "applied" && draft.data.projectId ? (
+                  <>
+                    Ya se creó el proyecto con esta planificación.{" "}
+                    <Link
+                      to="/projects/$projectId"
+                      params={{ projectId: draft.data.projectId }}
+                      className="underline"
+                    >
+                      Abrir el proyecto
+                    </Link>
+                  </>
+                ) : (
+                  "Esta propuesta se descartó."
+                )}
+              </AlertDescription>
+            </Alert>
+          )}
+        </>
       )}
     </div>
   )

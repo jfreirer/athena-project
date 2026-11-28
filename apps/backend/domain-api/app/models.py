@@ -7,7 +7,6 @@ from app.modules.tasks.models import BugDetails, Task
 from app.modules.teams.models import Team, TeamMember
 from app.modules.time_entries.models import TimeEntry
 from app.modules.users.models import User
-from app.modules.workflows.models import WorkflowStatus, WorkflowTransition
 
 __all__ = [
     "BugDetails",
@@ -22,6 +21,4 @@ __all__ = [
     "TeamMember",
     "TimeEntry",
     "User",
-    "WorkflowStatus",
-    "WorkflowTransition",
 ]

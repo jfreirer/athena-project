@@ -163,6 +163,13 @@
   }
 }
 
+/* The cursor of the typed wordmark blinks (the login page) */
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
 /* A page eases in when it is opened (not on every re-render: only a new page mounts a new root) */
 @keyframes page-in {
   from {

@@ -10,7 +10,7 @@ from app.modules.projects.repository import ProjectRepository
 from app.modules.tasks.models import Task
 from app.modules.tasks.repository import AssignedFilters, TaskRepository
 from app.modules.tasks.service import task_identifier, task_read
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import StatusCategory
 from app.modules.activity.schemas import TaskEventRead
 
 from .repository import HomeRepository

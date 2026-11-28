@@ -37,7 +37,6 @@ import { Route as AuthenticatedProjectsProjectIdOverviewCommentsRouteImport } fr
 import { Route as AuthenticatedProjectsProjectIdOverviewDocumentsRouteImport } from './routes/_authenticated/projects/$projectId/_overview/documents'
 import { Route as AuthenticatedProjectsProjectIdOverviewMembersRouteImport } from './routes/_authenticated/projects/$projectId/_overview/members'
 import { Route as AuthenticatedProjectsProjectIdOverviewTimeRouteImport } from './routes/_authenticated/projects/$projectId/_overview/time'
-import { Route as AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport } from './routes/_authenticated/projects/$projectId/_overview/workflow'
 import { Route as AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport } from './routes/_authenticated/projects/$projectId/tasks/$taskNumber'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -199,12 +198,6 @@ const AuthenticatedProjectsProjectIdOverviewTimeRoute =
     path: '/time',
     getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
   } as any)
-const AuthenticatedProjectsProjectIdOverviewWorkflowRoute =
-  AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport.update({
-    id: '/workflow',
-    path: '/workflow',
-    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
-  } as any)
 const AuthenticatedProjectsProjectIdTasksTaskNumberRoute =
   AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport.update({
     id: '/tasks/$taskNumber',
@@ -238,7 +231,6 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
-  '/projects/$projectId/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
   '/projects/$projectId/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
@@ -265,7 +257,6 @@ export interface FileRoutesByTo {
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
-  '/projects/$projectId/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
 }
 export interface FileRoutesById {
@@ -297,7 +288,6 @@ export interface FileRoutesById {
   '/_authenticated/projects/$projectId/_overview/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/_authenticated/projects/$projectId/_overview/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/_authenticated/projects/$projectId/_overview/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
-  '/_authenticated/projects/$projectId/_overview/workflow': typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
   '/_authenticated/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
   '/_authenticated/projects/$projectId/_overview/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
@@ -329,7 +319,6 @@ export interface FileRouteTypes {
     | '/projects/$projectId/documents'
     | '/projects/$projectId/members'
     | '/projects/$projectId/time'
-    | '/projects/$projectId/workflow'
     | '/projects/$projectId/tasks/$taskNumber'
     | '/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
@@ -356,7 +345,6 @@ export interface FileRouteTypes {
     | '/projects/$projectId/documents'
     | '/projects/$projectId/members'
     | '/projects/$projectId/time'
-    | '/projects/$projectId/workflow'
     | '/projects/$projectId/tasks/$taskNumber'
   id:
     | '__root__'
@@ -387,7 +375,6 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$projectId/_overview/documents'
     | '/_authenticated/projects/$projectId/_overview/members'
     | '/_authenticated/projects/$projectId/_overview/time'
-    | '/_authenticated/projects/$projectId/_overview/workflow'
     | '/_authenticated/projects/$projectId/tasks/$taskNumber'
     | '/_authenticated/projects/$projectId/_overview/'
   fileRoutesById: FileRoutesById
@@ -595,13 +582,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRouteImport
       parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
     }
-    '/_authenticated/projects/$projectId/_overview/workflow': {
-      id: '/_authenticated/projects/$projectId/_overview/workflow'
-      path: '/workflow'
-      fullPath: '/projects/$projectId/workflow'
-      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewWorkflowRouteImport
-      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
-    }
     '/_authenticated/projects/$projectId/tasks/$taskNumber': {
       id: '/_authenticated/projects/$projectId/tasks/$taskNumber'
       path: '/tasks/$taskNumber'
@@ -634,7 +614,6 @@ interface AuthenticatedProjectsProjectIdOverviewRouteChildren {
   AuthenticatedProjectsProjectIdOverviewDocumentsRoute: typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   AuthenticatedProjectsProjectIdOverviewMembersRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   AuthenticatedProjectsProjectIdOverviewTimeRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
-  AuthenticatedProjectsProjectIdOverviewWorkflowRoute: typeof AuthenticatedProjectsProjectIdOverviewWorkflowRoute
   AuthenticatedProjectsProjectIdOverviewIndexRoute: typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
 
@@ -650,8 +629,6 @@ const AuthenticatedProjectsProjectIdOverviewRouteChildren: AuthenticatedProjects
       AuthenticatedProjectsProjectIdOverviewMembersRoute,
     AuthenticatedProjectsProjectIdOverviewTimeRoute:
       AuthenticatedProjectsProjectIdOverviewTimeRoute,
-    AuthenticatedProjectsProjectIdOverviewWorkflowRoute:
-      AuthenticatedProjectsProjectIdOverviewWorkflowRoute,
     AuthenticatedProjectsProjectIdOverviewIndexRoute:
       AuthenticatedProjectsProjectIdOverviewIndexRoute,
   }

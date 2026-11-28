@@ -17,7 +17,7 @@ class Organization(Base):
         server_default=text("uuidv7()"),
     )
     name: Mapped[str] = mapped_column(String(255), nullable=False)
-    domain: Mapped[str | None] = mapped_column(String(255), unique=True)
+    description: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

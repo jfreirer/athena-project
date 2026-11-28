@@ -121,9 +121,9 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
                         <Badge variant="outline">Activa</Badge>
                       )}
                     </span>
-                    {organization.domain && (
+                    {organization.description && (
                       <span className="truncate text-xs text-muted-foreground">
-                        {organization.domain}
+                        {organization.description}
                       </span>
                     )}
                   </div>

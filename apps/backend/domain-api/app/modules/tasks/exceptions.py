@@ -18,12 +18,6 @@ class AssigneeNotInProject(Exception):
         self.user_id = user_id
 
 
-class StatusNotInProject(Exception):
-    def __init__(self, status_id: object):
-        super().__init__(f"Status {status_id} does not exist in this project")
-        self.status_id = status_id
-
-
 class TransitionNotAllowed(Exception):
     """The workflow has no transition from the current status to the requested one."""
 

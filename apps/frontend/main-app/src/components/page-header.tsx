@@ -18,16 +18,25 @@ interface PageHeaderProps {
   children?: ReactNode
   /** Narrow the text column (long descriptions read better under ~42rem). */
   className?: string
+  /** Colour of the mark on the left (the theme's primary colour by default). */
+  markClassName?: string
 }
 
 /**
  * Title of a page: the same size, spacing, mark and place of the actions everywhere, so moving
  * between pages doesn't shift the content.
  */
-export function PageHeader({ title, description, actions, children, className }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  description,
+  actions,
+  children,
+  className,
+  markClassName,
+}: PageHeaderProps) {
   return (
     <header className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
-      <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
+      <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK, markClassName)}>
         <h1 className="text-xl font-semibold tracking-tight break-words">{title}</h1>
         {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
         {children}

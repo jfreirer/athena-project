@@ -87,11 +87,11 @@ export function OrganizationDetailPage({ organizationId }: { organizationId: str
 
       <PageHeader
         title={organization.data.name}
-        description={organization.data.domain ?? "Sin dominio"}
+        description={organization.data.description ?? "Sin descripción"}
         actions={
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="outline" size="icon" aria-label="Acciones de la organización" />}
+              render={<Button variant="ghost" size="icon" aria-label="Acciones de la organización" />}
             >
               <DotsThreeIcon />
             </DropdownMenuTrigger>

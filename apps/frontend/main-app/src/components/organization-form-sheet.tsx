@@ -35,12 +35,7 @@ import type { Organization } from "@/services/organizations/organizations.types"
 
 const organizationSchema = z.object({
   name: z.string().trim().min(1, "Introduce un nombre").max(255, "Máximo 255 caracteres"),
-  domain: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .max(255, "Máximo 255 caracteres")
-    .refine((value) => !/\s/.test(value), "El dominio no puede contener espacios"),
+  description: z.string().trim().max(255, "Máximo 255 caracteres"),
 })
 
 type OrganizationFormValues = z.infer<typeof organizationSchema>
@@ -67,7 +62,7 @@ export function OrganizationFormSheet({
   const form = useForm<OrganizationFormValues>({
     resolver: zodResolver(organizationSchema),
     mode: "onTouched",
-    defaultValues: { name: "", domain: "" },
+    defaultValues: { name: "", description: "" },
   })
 
   // Load the organization (or blank values) every time the panel opens
@@ -76,7 +71,7 @@ export function OrganizationFormSheet({
   const resetUpdate = updateOrganization.reset
   useEffect(() => {
     if (!open) return
-    reset({ name: organization?.name ?? "", domain: organization?.domain ?? "" })
+    reset({ name: organization?.name ?? "", description: organization?.description ?? "" })
     resetCreate()
     resetUpdate()
   }, [open, organization, reset, resetCreate, resetUpdate])
@@ -93,8 +88,8 @@ export function OrganizationFormSheet({
     onSaved?.(saved)
   }
 
-  const onSubmit = form.handleSubmit(({ name, domain }) => {
-    const input = { name, domain: domain || null }
+  const onSubmit = form.handleSubmit(({ name, description }) => {
+    const input = { name, description: description || null }
     if (organization) {
       updateOrganization.mutate({ organizationId: organization.id, input }, { onSuccess })
     } else {
@@ -109,7 +104,7 @@ export function OrganizationFormSheet({
           <FormSheetTitle>{isEdit ? "Editar organización" : "Nueva organización"}</FormSheetTitle>
           <FormSheetDescription>
             {isEdit
-              ? "Cambia el nombre o el dominio de la organización."
+              ? "Cambia el nombre o la descripción de la organización."
               : "Crea una organización vacía. Después podrás añadir a sus usuarios."}
           </FormSheetDescription>
         </FormSheetHeader>
@@ -122,7 +117,7 @@ export function OrganizationFormSheet({
                   <AlertTitle>No se pudo guardar</AlertTitle>
                   <AlertDescription>
                     {getErrorMessage(mutation.error, {
-                      409: "Ese dominio ya lo usa otra organización.",
+                      409: "Ya existe una organización con ese nombre.",
                       422: "Los datos introducidos no son válidos.",
                     })}
                   </AlertDescription>
@@ -146,21 +141,21 @@ export function OrganizationFormSheet({
                 )}
               />
               <Controller
-                name="domain"
+                name="description"
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="organization-domain" optional>
-                      Dominio
+                    <FieldLabel htmlFor="organization-description" optional>
+                      Descripción
                     </FieldLabel>
                     <Input
                       {...field}
-                      id="organization-domain"
+                      id="organization-description"
                       autoComplete="off"
-                      placeholder="empresa.com"
+                      placeholder="Qué hace esta organización"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Debe ser único entre organizaciones.</FieldDescription>
+                    <FieldDescription>Texto libre que describe la organización.</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}

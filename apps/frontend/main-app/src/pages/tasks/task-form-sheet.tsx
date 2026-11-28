@@ -40,7 +40,7 @@ import {
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
-import { useCreateTask } from "@/hooks/queries/tasks/use-task-mutations"
+import { useCreateTask, useUpdateTask } from "@/hooks/queries/tasks/use-task-mutations"
 import { useWorkflow } from "@/hooks/queries/workflows/use-workflow"
 import {
   BUG_SEVERITY_DESCRIPTIONS,
@@ -109,6 +109,48 @@ const DESCRIPTIONS: Record<TaskType, string> = {
   subtask: "",
 }
 
+/** Form values of an existing item (the type is fixed). */
+function valuesOf(task: Task): TaskFormValues {
+  return {
+    type: task.type,
+    title: task.title,
+    description: task.description ?? "",
+    statusId: task.status.id,
+    priority: task.priority,
+    assigneeId: task.assignee?.id ?? null,
+    epicNumber: task.parent?.number ?? null,
+    dueDate: task.dueDate ?? "",
+    estimate: task.estimateMinutes ? formatDuration(task.estimateMinutes) : "",
+    severity: task.bug?.severity ?? "major",
+    stepsToReproduce: task.bug?.stepsToReproduce ?? "",
+    environment: task.bug?.environment ?? "",
+    affectedVersion: task.bug?.affectedVersion ?? "",
+  }
+}
+
+/** Body of a PATCH: `null` clears a field, `undefined` leaves it as it is. */
+function toUpdateInput(values: TaskFormValues) {
+  const bug = values.type === "bug"
+  return {
+    title: values.title,
+    description: values.description || null,
+    statusId: values.statusId || undefined,
+    priority: values.priority,
+    assigneeId: values.assigneeId,
+    dueDate: values.dueDate || null,
+    estimateMinutes: bug || values.type === "task" ? (parseDuration(values.estimate) ?? null) : undefined,
+    parentNumber: values.type === "subtask" ? undefined : values.type === "epic" ? null : values.epicNumber,
+    bug: bug
+      ? {
+          severity: values.severity,
+          stepsToReproduce: values.stepsToReproduce || null,
+          environment: values.environment || null,
+          affectedVersion: values.affectedVersion || null,
+        }
+      : undefined,
+  }
+}
+
 /** Where the new item goes. Omitted values start empty. */
 export interface TaskDefaults {
   type?: Exclude<TaskType, "subtask">
@@ -123,6 +165,8 @@ interface TaskFormSheetProps {
   projectId: string
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** Edits this item instead of creating one (its type cannot change). */
+  task?: Task
   /**
    * Creates a subtask of this task or bug (fixed). Otherwise the user chooses
    * between a task, a bug and an epic.
@@ -132,16 +176,21 @@ interface TaskFormSheetProps {
   onCreated?: (task: Task) => void
 }
 
-/** Creates an epic, task, bug or subtask of a project (project member or admin). */
+/** Creates an epic, task, bug or subtask of a project, or edits one (project member or admin). */
 export function TaskFormSheet({
   projectId,
   open,
   onOpenChange,
+  task,
   parentTask,
   defaults,
   onCreated,
 }: TaskFormSheetProps) {
   const createTask = useCreateTask(projectId)
+  const updateTask = useUpdateTask(projectId)
+  const saving = task ? updateTask.isPending : createTask.isPending
+  const failed = task ? updateTask.isError : createTask.isError
+  const failure = task ? updateTask.error : createTask.error
   const workflow = useWorkflow(projectId)
   const initialStatusId = workflow.data?.statuses.find((status) => status.isInitial)?.id ?? ""
 
@@ -170,6 +219,8 @@ export function TaskFormSheet({
   // Blank form (with the defaults of where it was opened) every time it opens
   const { reset } = form
   const resetMutation = createTask.reset
+  const resetUpdate = updateTask.reset
+  const taskNumber = task?.number
   const blankValues = useCallback(
     (type: TaskFormValues["type"]): TaskFormValues => ({
       type,
@@ -188,15 +239,34 @@ export function TaskFormSheet({
     }),
     [defaults],
   )
+  // Keyed by the task's number: a refetch of the same task must not reset what is being typed
   useEffect(() => {
     if (!open) return
-    reset(blankValues(parentTask ? "subtask" : (defaults?.type ?? "task")))
+    if (task) reset(valuesOf(task))
+    else reset(blankValues(parentTask ? "subtask" : (defaults?.type ?? "task")))
     resetMutation()
-  }, [open, parentTask, defaults, blankValues, reset, resetMutation])
+    resetUpdate()
+  }, [open, taskNumber, parentTask, defaults, blankValues, reset, resetMutation, resetUpdate])
 
   /** `another`: keeps the panel open, blank, to create the next one right away. */
   const submit = (another: boolean) =>
     form.handleSubmit((values) => {
+    if (task) {
+      updateTask.mutate(
+        { number: task.number, input: toUpdateInput(values) },
+        {
+          onSuccess: (saved) => {
+            toast.add({
+              type: "success",
+              title: "Cambios guardados",
+              description: `${saved.identifier} · ${saved.title}`,
+            })
+            onOpenChange(false)
+          },
+        },
+      )
+      return
+    }
     createTask.mutate(
       {
         type: values.type,
@@ -251,25 +321,27 @@ export function TaskFormSheet({
     <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent size="lg">
         <FormSheetHeader>
-          <FormSheetTitle>{taskTypeWords(type).new}</FormSheetTitle>
+          <FormSheetTitle>{task ? "Editar" : taskTypeWords(type).new}</FormSheetTitle>
           <FormSheetDescription>
-            {parentTask
-              ? `Un paso de ${parentTask.identifier} · ${parentTask.title}.`
-              : DESCRIPTIONS[type]}
+            {task
+              ? `${task.identifier} · ${task.title}`
+              : parentTask
+                ? `Un paso de ${parentTask.identifier} · ${parentTask.title}.`
+                : DESCRIPTIONS[type]}
           </FormSheetDescription>
         </FormSheetHeader>
         <FormSheetForm onSubmit={onSubmit}>
           <FormSheetBody className="gap-8">
-            {createTask.isError && (
+            {failed && (
               <Alert variant="destructive">
                 <WarningCircleIcon />
-                <AlertTitle>No se pudo crear</AlertTitle>
-                <AlertDescription>{getTaskErrorMessage(createTask.error)}</AlertDescription>
+                <AlertTitle>{task ? "No se pudo guardar" : "No se pudo crear"}</AlertTitle>
+                <AlertDescription>{getTaskErrorMessage(failure)}</AlertDescription>
               </Alert>
             )}
 
             <FieldGroup>
-              {!parentTask && (
+              {!parentTask && !task && (
                 <Controller
                   name="type"
                   control={form.control}
@@ -565,17 +637,19 @@ export function TaskFormSheet({
           </FormSheetBody>
           <FormSheetFooter>
             <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={createTask.isPending}
-              onClick={() => void submit(true)()}
-            >
-              Crear y añadir otra
-            </Button>
-            <Button type="submit" disabled={createTask.isPending}>
-              {createTask.isPending && <Spinner data-icon="inline-start" />}
-              Crear
+            {!task && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={saving}
+                onClick={() => void submit(true)()}
+              >
+                Crear y añadir otra
+              </Button>
+            )}
+            <Button type="submit" disabled={saving}>
+              {saving && <Spinner data-icon="inline-start" />}
+              {task ? "Guardar" : "Crear"}
               <SubmitShortcut />
             </Button>
           </FormSheetFooter>

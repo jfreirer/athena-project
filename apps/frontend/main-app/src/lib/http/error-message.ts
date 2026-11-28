@@ -10,7 +10,7 @@ export type ErrorMessages = Partial<Record<number, string>>
 
 /**
  * User-facing (Spanish) message for a failed request. `messages` maps status codes
- * to messages for the specific action (e.g. `{ 409: 'Ese dominio ya está en uso.' }`).
+ * to messages for the specific action (e.g. `{ 409: 'Ese nombre ya está en uso.' }`).
  */
 export function getErrorMessage(error: unknown, messages: ErrorMessages = {}): string {
   if (error instanceof ApiError) {

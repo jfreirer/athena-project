@@ -4,7 +4,7 @@ import uuid
 from pydantic import BaseModel, Field
 
 from app.modules.tasks.models import BugResolution, BugSeverity, TaskType
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import StatusCategory
 
 # Max ids per internal request
 MAX_IDS = 500

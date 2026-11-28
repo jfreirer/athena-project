@@ -5,7 +5,7 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import STATUSES, StatusCategory, TaskStatus
 
 from .models import BugResolution, BugSeverity, TaskPriority, TaskType
 
@@ -43,11 +43,14 @@ class TaskUserRead(BaseModel):
 class TaskStatusRead(BaseModel):
     """The workflow status of a task."""
 
-    model_config = ConfigDict(from_attributes=True)
-
-    status_id: uuid.UUID
+    status_id: TaskStatus
     name: str
     category: StatusCategory
+
+    @classmethod
+    def of(cls, status_id: TaskStatus) -> "TaskStatusRead":
+        info = STATUSES[status_id]
+        return cls(status_id=status_id, name=info.name, category=info.category)
 
 
 class TaskParentRead(BaseModel):
@@ -170,7 +173,7 @@ class TaskCreate(BaseModel):
     type: TaskType = TaskType.TASK
     title: TaskTitle
     description: TaskDescription | None = None
-    status_id: uuid.UUID | None = None
+    status_id: TaskStatus | None = None
     priority: TaskPriority = TaskPriority.MEDIUM
     due_date: datetime.date | None = None
     parent_number: int | None = None
@@ -191,7 +194,7 @@ class TaskUpdate(BaseModel):
 
     title: TaskTitle | None = None
     description: TaskDescription | None = None
-    status_id: uuid.UUID | None = None
+    status_id: TaskStatus | None = None
     priority: TaskPriority | None = None
     due_date: datetime.date | None = None
     parent_number: int | None = None

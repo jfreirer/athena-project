@@ -7,11 +7,8 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { BUG_SEVERITY_DESCRIPTIONS } from "@/services/tasks/tasks.mappers"
 import type { BugDetails, TaskUpdateInput } from "@/services/tasks/tasks.types"
 import { BugResolutionBlock } from "./bug-resolution"
-import { BugSeverityBadge } from "./task-badges"
-import { BugSeveritySelect } from "./task-field-selects"
 
 type Update = (input: TaskUpdateInput, options?: { onSuccess?: () => void }) => void
 
@@ -132,39 +129,8 @@ function BugTexts({ bug, editable, update, saving }: BugDetailsSectionProps) {
 }
 
 /**
- * Severity of a bug, with what it means. Shown under the bug's title, in its general
- * information.
- */
-export function BugSeverityField({
-  bug,
-  editable,
-  update,
-}: Pick<BugDetailsSectionProps, "bug" | "editable" | "update">) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">
-          Severidad
-        </span>
-        {editable ? (
-          <BugSeveritySelect
-            value={bug.severity}
-            onChange={(severity) => update({ bug: { severity } })}
-            aria-label="Severidad"
-            className="w-36"
-          />
-        ) : (
-          <BugSeverityBadge severity={bug.severity} />
-        )}
-      </div>
-      <p className="text-xs text-muted-foreground">{BUG_SEVERITY_DESCRIPTIONS[bug.severity]}</p>
-    </div>
-  )
-}
-
-/**
  * Steps to reproduce, environment and affected version of a bug (its "Datos del bug"
- * tab). The severity lives under the title (`BugSeverityField`).
+ * tab). The severity is shown in the header and edited from the task's form.
  */
 export function BugDetailsSection(props: BugDetailsSectionProps) {
   return (

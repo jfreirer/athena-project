@@ -11,7 +11,7 @@ from app.modules.projects.models import Project, ProjectMember, ProjectRole
 from app.modules.tasks.models import Task, TaskType
 from app.modules.time_entries.models import TimeEntry
 from app.modules.users.models import User
-from app.modules.workflows.models import StatusCategory, WorkflowStatus
+from app.modules.workflows.statuses import StatusCategory, category_of
 
 # Row of the summary: open, in progress, overdue, upcoming
 SummaryCounts = Row[tuple[int, int, int, int]]
@@ -36,16 +36,15 @@ class HomeRepository:
         upcoming_until: datetime.date,
     ) -> SummaryCounts:
         """Unfinished tasks assigned to the user: all, in progress, overdue and upcoming."""
-        open_task = WorkflowStatus.category != StatusCategory.DONE
+        open_task = category_of(Task.status_id) != StatusCategory.DONE
         result = await self.db.execute(
             select(
                 func.count().filter(open_task),
-                func.count().filter(WorkflowStatus.category == StatusCategory.IN_PROGRESS),
+                func.count().filter(category_of(Task.status_id) == StatusCategory.IN_PROGRESS),
                 func.count().filter(open_task, Task.due_date < today),
                 func.count().filter(open_task, Task.due_date.between(today, upcoming_until)),
             )
             .select_from(Task)
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .where(Task.organization_id == organization_id, Task.assignee_id == user_id)
         )
         return result.one()
@@ -91,7 +90,7 @@ class HomeRepository:
     ) -> Sequence[Row[tuple[Project, ProjectRole, int, int, int, int]]]:
         """Projects the user is a member of: with their members and progress. Those where the
         user has the most unfinished work first."""
-        open_status = WorkflowStatus.category != StatusCategory.DONE
+        open_status = category_of(Task.status_id) != StatusCategory.DONE
         member_count = (
             select(func.count())
             .select_from(ProjectMember)
@@ -110,14 +109,12 @@ class HomeRepository:
         )
         total_tasks = work_items.scalar_subquery()
         done_tasks = (
-            work_items.join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
-            .where(WorkflowStatus.category == StatusCategory.DONE)
+            work_items.where(category_of(Task.status_id) == StatusCategory.DONE)
             .scalar_subquery()
         )
         my_open_tasks = (
             select(func.count())
             .select_from(Task)
-            .join(WorkflowStatus, WorkflowStatus.status_id == Task.status_id)
             .where(
                 Task.project_id == Project.project_id,
                 Task.assignee_id == user_id,

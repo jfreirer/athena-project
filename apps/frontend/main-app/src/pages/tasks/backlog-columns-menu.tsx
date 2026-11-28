@@ -23,7 +23,7 @@ interface BacklogColumnsMenuProps {
 export function BacklogColumnsMenu({ columns, onHide }: BacklogColumnsMenuProps) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" />}>
+      <DropdownMenuTrigger render={<Button variant="ghost" />}>
         <SlidersHorizontalIcon data-icon="inline-start" />
         Columnas
       </DropdownMenuTrigger>

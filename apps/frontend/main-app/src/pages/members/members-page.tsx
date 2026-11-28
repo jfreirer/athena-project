@@ -34,6 +34,7 @@ import { useCurrentOrganization } from "@/hooks/queries/organizations/use-curren
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
@@ -161,21 +162,24 @@ export function MembersPage() {
                   return (
                     <TableRow key={member.id}>
                       <TableCell>
-                        <div className="flex min-w-0 flex-col">
-                          <span className="flex items-center gap-2 truncate font-medium">
-                            <Link
-                              to="/members/$userId"
-                              params={{ userId: member.id }}
-                              className="truncate hover:underline"
-                            >
-                              {member.fullName?.trim() || member.email}
-                            </Link>
-                            {isSelf && <span className="text-muted-foreground">(tú)</span>}
-                            {member.disabled && <Badge variant="secondary">Desactivado</Badge>}
-                          </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {member.email}
-                          </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <TaskAssigneeAvatar assignee={member} size="default" />
+                          <div className="flex min-w-0 flex-col">
+                            <span className="flex items-center gap-2 truncate font-medium">
+                              <Link
+                                to="/members/$userId"
+                                params={{ userId: member.id }}
+                                className="truncate hover:underline"
+                              >
+                                {member.fullName?.trim() || member.email}
+                              </Link>
+                              {isSelf && <span className="text-muted-foreground">(tú)</span>}
+                              {member.disabled && <Badge variant="secondary">Desactivado</Badge>}
+                            </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {member.email}
+                            </span>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
