@@ -1,3 +1,4 @@
+import { cloneElement, isValidElement } from "react"
 import { Link, useMatchRoute, type LinkOptions } from "@tanstack/react-router"
 import { CaretRightIcon } from "@phosphor-icons/react"
 
@@ -43,6 +44,13 @@ export interface NavItem {
   permission?: Permission
 }
 
+/** The active icon is filled and the rest stay in the regular weight. */
+function withIconWeight(icon: React.ReactNode, active: boolean) {
+  return isValidElement<{ weight?: string }>(icon)
+    ? cloneElement(icon, { weight: active ? "fill" : "regular" })
+    : icon
+}
+
 export function NavMain({
   label,
   items,
@@ -55,10 +63,14 @@ export function NavMain({
   const matchRoute = useMatchRoute()
   const isActive = (to: RoutePath | undefined, fuzzy = false) =>
     !!to && !!matchRoute({ to, fuzzy })
+  // Nested pages (e.g. a project detail) keep their section highlighted
+  const isItemActive = (item: NavItem) => isActive(item.to, item.to !== "/")
 
   return (
     <SidebarGroup className={className}>
-      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupLabel className="text-[0.6875rem] font-medium tracking-[0.08em] text-sidebar-foreground/55 uppercase">
+        {label}
+      </SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) =>
           item.items?.length ? (
@@ -89,6 +101,7 @@ export function NavMain({
                       {subItem.to ? (
                         <SidebarMenuSubButton
                           isActive={isActive(subItem.to, true)}
+                          className="rounded-md data-active:bg-transparent data-active:font-medium data-active:text-sidebar-primary"
                           render={<Link to={subItem.to} />}
                         >
                           <span>{subItem.title}</span>
@@ -107,11 +120,11 @@ export function NavMain({
             <SidebarMenuItem key={item.title} className="group/nav-entry">
               <SidebarMenuButton
                 tooltip={item.title}
-                // Nested pages (e.g. a project detail) keep their section highlighted
-                isActive={isActive(item.to, item.to !== "/")}
+                isActive={isItemActive(item)}
+                className="rounded-lg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary before:opacity-0 data-active:bg-transparent data-active:text-sidebar-primary data-active:before:opacity-100"
                 render={<Link to={item.to} />}
               >
-                {item.icon}
+                {withIconWeight(item.icon, isItemActive(item))}
                 <span>{item.title}</span>
               </SidebarMenuButton>
             </SidebarMenuItem>

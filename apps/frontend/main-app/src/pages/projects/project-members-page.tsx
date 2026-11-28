@@ -25,7 +25,7 @@ import { toast } from "@/components/ui/toast"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useProjectMembers } from "@/hooks/queries/projects/use-project-members"
 import { useRemoveProjectMember } from "@/hooks/queries/projects/use-project-mutations"
-import { formatDate, plural } from "@/lib/format"
+import { plural } from "@/lib/format"
 import { getErrorMessage } from "@/lib/http/error-message"
 import type { ProjectMember } from "@/services/projects/projects.types"
 import { AddProjectMembersSheet } from "./add-project-members-sheet"
@@ -138,7 +138,6 @@ export function ProjectMembersPage() {
               <TableRow>
                 <TableHead>Miembro</TableHead>
                 <TableHead>Rol</TableHead>
-                <TableHead className="hidden md:table-cell">Añadido</TableHead>
                 {canManage && (
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
@@ -170,9 +169,6 @@ export function ProjectMembersPage() {
                   </TableCell>
                   <TableCell>
                     <ProjectRoleBadge role={member.role} />
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {formatDate(member.addedAt)}
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">

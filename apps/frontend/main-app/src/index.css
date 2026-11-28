@@ -175,11 +175,6 @@
 }
 
 /* No decorative motion for people who ask the system to avoid it */
-/* Compact rows in every table (the user menu toggles it) */
-.density-compact [data-slot='table-cell'] {
-  padding-block: 0.125rem;
-}
-
 /* A tab's content fades in when the tab changes (the reduced-motion block below cuts it) */
 @keyframes content-in {
   from {

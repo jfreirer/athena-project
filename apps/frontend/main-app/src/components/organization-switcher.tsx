@@ -9,20 +9,22 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
 import { toOrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 
-/** Same look as the user's avatar next to it: a 40 px circle with a primary border. */
-const BUTTON_CLASS =
-  "flex size-10 shrink-0 items-center justify-center rounded-full border-[1.5px] border-border bg-muted text-muted-foreground [&_svg]:size-5"
+/** Line of the sidebar footer, the same size as the user's row; folds to its logo when collapsed. */
+const ROW_CLASS =
+  "flex w-full items-center gap-2 rounded-lg p-1 text-left outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
+
+const LOGO_CLASS =
+  "flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-foreground [&_svg]:size-4"
 
 /**
- * Organization selector of the header: a circle with the active organization that opens the
- * list of the user's organizations. Loads them itself.
+ * Organization selector of the sidebar footer: the active organization as a small line that opens
+ * the list of the user's organizations. Loads them itself.
  */
 export function OrganizationSwitcher() {
   const { data, isPending, isError } = useOrganizations()
@@ -42,48 +44,58 @@ export function OrganizationSwitcher() {
     }
   }, [resolvedOrganizationId, activeOrganizationId, switchOrganization])
 
-  if (isPending) return <Skeleton className="size-10 shrink-0 rounded-full" aria-hidden />
-
-  if (isError) {
+  if (isPending) {
     return (
-      <span
-        className={`${BUTTON_CLASS} border-destructive text-destructive`}
-        title="No se pudieron cargar las organizaciones"
-        role="img"
-        aria-label="No se pudieron cargar las organizaciones"
-      >
-        <WarningCircleIcon />
-      </span>
+      <div className={ROW_CLASS} aria-hidden>
+        <Skeleton className="size-7 shrink-0 rounded-full" />
+        <span className="grid flex-1 gap-1.5 group-data-[collapsible=icon]:hidden">
+          <Skeleton className="h-3 w-24 rounded-full" />
+          <Skeleton className="h-2.5 w-32 rounded-full" />
+        </span>
+      </div>
     )
   }
 
-  if (!activeOrganization) return null
+  if (isError) {
+    return (
+      <div
+        className={`${ROW_CLASS} text-destructive`}
+        title="No se pudieron cargar las organizaciones"
+      >
+        <span className={`${LOGO_CLASS} border border-destructive`} aria-hidden>
+          <WarningCircleIcon />
+        </span>
+        <span className="truncate text-xs group-data-[collapsible=icon]:hidden">Error al cargar</span>
+      </div>
+    )
+  }
+
+  if (!activeOrganization) {
+    return (
+      <div className={ROW_CLASS}>
+        <span className={LOGO_CLASS} aria-hidden />
+        <span className="truncate text-xs text-muted-foreground group-data-[collapsible=icon]:hidden">
+          Sin organizaciones
+        </span>
+      </div>
+    )
+  }
 
   return (
     <DropdownMenu>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DropdownMenuTrigger
-              aria-label={`Organización: ${activeOrganization.name}`}
-              className={`${BUTTON_CLASS} relative outline-none focus-visible:ring-2 focus-visible:ring-ring/50 aria-expanded:ring-2 aria-expanded:ring-ring/30`}
-            />
-          }
-        >
+      <DropdownMenuTrigger
+        aria-label={`Organización: ${activeOrganization.name}`}
+        className={`${ROW_CLASS} group/org group-data-[collapsible=icon]:size-8! hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring aria-expanded:bg-sidebar-accent`}
+      >
+        <span className={LOGO_CLASS} aria-hidden>
           {activeOrganization.logo}
-          {/* Hints that it is a selector: there is a list behind it */}
-          <span
-            aria-hidden
-            className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full border border-border bg-background text-foreground"
-          >
-            <CaretUpDownIcon weight="bold" className="size-2.5!" />
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">
-          <p>{activeOrganization.name}</p>
-        </TooltipContent>
-      </Tooltip>
-      <DropdownMenuContent className="w-fit min-w-56" align="end" side="bottom" sideOffset={8}>
+        </span>
+        <span className="min-w-0 flex-1 truncate text-sm font-medium group-data-[collapsible=icon]:hidden">
+          {activeOrganization.name}
+        </span>
+        <CaretUpDownIcon className="size-3.5 shrink-0 text-sidebar-foreground/50 opacity-0 transition-opacity group-hover/org:opacity-100 group-focus-visible/org:opacity-100 group-aria-expanded/org:opacity-100 group-data-[collapsible=icon]:hidden" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-fit min-w-56" side="right" align="end" sideOffset={8}>
         <DropdownMenuGroup>
           <DropdownMenuLabel className="text-xs text-muted-foreground">
             Organizaciones

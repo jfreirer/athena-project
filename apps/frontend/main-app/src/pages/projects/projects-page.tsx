@@ -52,7 +52,7 @@ import { useProjects } from "@/hooks/queries/projects/use-projects"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
-import { formatDate, plural } from "@/lib/format"
+import { plural } from "@/lib/format"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
 import type { ProjectSortField } from "@/services/projects/projects.service"
@@ -232,14 +232,6 @@ export function ProjectsPage() {
                   >
                     Miembros
                   </SortableTableHead>
-                  <SortableTableHead
-                    field="created_at"
-                    sorting={sorting}
-                    firstOrder="desc"
-                    className="hidden @3xl/main:table-cell"
-                  >
-                    Creado
-                  </SortableTableHead>
                   {showActions && (
                     <TableHead className="w-12">
                       <span className="sr-only">Acciones</span>
@@ -272,9 +264,6 @@ export function ProjectsPage() {
                     </TableCell>
                     <TableCell className="hidden text-right tabular-nums @lg/main:table-cell">
                       {project.memberCount}
-                    </TableCell>
-                    <TableCell className="hidden text-muted-foreground @3xl/main:table-cell">
-                      {formatDate(project.createdAt)}
                     </TableCell>
                     {showActions && (
                       <TableCell className="text-right">

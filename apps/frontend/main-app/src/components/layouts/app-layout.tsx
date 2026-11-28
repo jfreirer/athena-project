@@ -5,7 +5,6 @@ import { AppBreadcrumb } from "@/components/app-breadcrumb"
 import {
   COMMAND_PALETTE_KEY,
   CommandPalette,
-  CommandPaletteTrigger,
 } from "@/components/command-palette"
 import { AppSidebar } from "@/components/app-sidebar"
 import {
@@ -14,13 +13,41 @@ import {
   AssistantTrigger,
 } from "@/components/assistant-sidebar"
 import { Separator } from "@/components/ui/separator"
-import { UserMenu } from "@/components/user-menu"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePermissions } from "@/hooks/use-permissions"
-import { OrganizationSwitcher } from "@/components/organization-switcher"
 import {
   SidebarInset,
   SidebarProvider,
+  SidebarTrigger,
+  useSidebar,
 } from "@/components/ui/sidebar"
+
+const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
+
+/** Button at the start of the header that folds the navigation sidebar to its icons and back. */
+function NavigationToggle() {
+  const { open } = useSidebar()
+  const label = open ? "Contraer barra lateral" : "Expandir barra lateral"
+  const shortcut = isMac() ? "⌘B" : "Ctrl+B"
+
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <SidebarTrigger
+            size="icon-lg"
+            className="text-muted-foreground hover:text-foreground"
+          />
+        }
+      />
+      <TooltipContent side="bottom">
+        <p>
+          {label} <kbd className="ml-1 rounded border px-1 font-mono text-[0.7rem]">{shortcut}</kbd>
+        </p>
+      </TooltipContent>
+    </Tooltip>
+  )
+}
 
 /** The assistant is a bit wider than the navigation sidebar: it is for reading answers. */
 const ASSISTANT_WIDTH = "28rem"
@@ -65,29 +92,22 @@ export function AppLayout() {
       style={{ "--sidebar-width": ASSISTANT_WIDTH } as React.CSSProperties}
     >
       <SidebarProvider className="min-w-0 flex-1">
-        <AppSidebar />
+        <AppSidebar onOpenPalette={() => setPaletteOpen(true)} />
         <SidebarInset>
-          <header className="@container/header flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+          <header className="flex h-16 shrink-0 items-center justify-between gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
             <div className="flex min-w-0 items-center gap-2 px-4">
+              <NavigationToggle />
+              <Separator orientation="vertical" className="mr-1 h-4 data-vertical:self-center" />
               <AppBreadcrumb />
             </div>
-            <div className="flex items-center gap-1.5 px-4">
-              <CommandPaletteTrigger onOpen={() => setPaletteOpen(true)} />
-              <Separator orientation="vertical" className="mx-1.5 h-6 data-vertical:self-center" />
-              <OrganizationSwitcher />
-              <UserMenu />
-              {canUseAssistant && (
-                <>
-                  {/* Optical spacing: the user's badge sticks out 4px to its right and the halo has
-                      its own 4px margin, so the margins differ to leave 12px on both sides */}
-                  <Separator orientation="vertical" className="ml-2.5 mr-0.5 h-6 data-vertical:self-center" />
-                  <AssistantTrigger
-                    open={assistantOpen}
-                    onToggle={() => setAssistantOpen((open) => !open)}
-                  />
-                </>
-              )}
-            </div>
+            {canUseAssistant && (
+              <div className="flex items-center px-4">
+                <AssistantTrigger
+                  open={assistantOpen}
+                  onToggle={() => setAssistantOpen((open) => !open)}
+                />
+              </div>
+            )}
           </header>
           <Outlet />
         </SidebarInset>

@@ -780,7 +780,7 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
                 <DropdownMenuGroup>
                   <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
                     <TrashIcon />
-                    Eliminar {TASK_TYPE_LABELS[current.type].toLowerCase()}
+                    Eliminar
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>

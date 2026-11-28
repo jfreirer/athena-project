@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import {
   ArrowLeftIcon,
-  InfoIcon,
-  PencilSimpleIcon,
   UserCircleMinusIcon,
   UsersThreeIcon,
   WarningCircleIcon,
@@ -17,7 +15,6 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
   EmptyContent,
@@ -38,12 +35,7 @@ import { formatDate, plural } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { ApiError } from "@/lib/http/api-error"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
-import {
-  ORGANIZATION_ROLE_DESCRIPTIONS,
-  ORGANIZATION_ROLE_LABELS,
-} from "@/services/organizations/organizations.mappers"
 import { MemberActions } from "./member-actions"
-import { MemberEditSheet } from "./member-edit-sheet"
 import { MEMBER_TABS } from "./member-tabs"
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
@@ -54,10 +46,9 @@ function initials(name: string) {
   return letters.toUpperCase()
 }
 
-/** A member of the active organization, in tabs: its data and the teams it belongs to. */
+/** A member of the active organization: its data in the header and the teams it belongs to. */
 export function MemberDetailPage({ userId }: { userId: string }) {
   const navigate = useNavigate()
-  const [editing, setEditing] = useState(false)
   const [tab, setTab] = useUrlTab(MEMBER_TABS)
   const { data: currentUser } = useCurrentUser()
   const { data: organization } = useCurrentOrganization()
@@ -139,7 +130,7 @@ export function MemberDetailPage({ userId }: { userId: string }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="size-14">
             <AvatarFallback className="text-lg">{initials(name)}</AvatarFallback>
@@ -153,137 +144,85 @@ export function MemberDetailPage({ userId }: { userId: string }) {
               {data.disabled && <Badge variant="outline">Desactivado</Badge>}
             </h1>
             <p className="truncate text-sm text-muted-foreground">{data.email}</p>
+            <p className="text-xs text-muted-foreground">Alta el {formatDate(data.joinedAt)}</p>
           </div>
         </div>
         {/* A superadmin account is only managed by a superadmin */}
         {can("members:manage") && (!data.isSuperadmin || can("superadmins:manage")) && (
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setEditing(true)}>
-              <PencilSimpleIcon data-icon="inline-start" />
-              Editar usuario
-            </Button>
+          <div className="flex h-7 items-center">
             <MemberActions
               member={data}
               isSelf={isSelf}
               organizationName={organizationName}
+              headerAction
               onRemoved={() => void navigate({ to: "/members" })}
-            />
-            <MemberEditSheet
-              open={editing}
-              onOpenChange={setEditing}
-              member={data}
-              organizationName={organizationName}
             />
           </div>
         )}
       </div>
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value)} className="gap-4">
+      <Tabs value={tab} onValueChange={(value) => setTab(value)} className="flex-1 gap-4">
         <TabsList variant="line" className="w-full justify-start">
-          <TabsTrigger value="info" className="flex-none">
-            <InfoIcon />
-            Información
-          </TabsTrigger>
           <TabsTrigger value="teams" className="flex-none">
             <UsersThreeIcon />
             Equipos
             <TabCount value={data.teams.length} />
           </TabsTrigger>
         </TabsList>
-        <TabsContent value="info" className="max-w-2xl">
-          <Card variant="flat">
-            <CardHeader>
-              <CardTitle>Información</CardTitle>
-              <CardDescription>Su cuenta en {organizationName}.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-sm">
-                <dt className="text-muted-foreground">Nombre</dt>
-                <dd className="min-w-0 truncate">{data.fullName?.trim() || "Sin nombre"}</dd>
-                <dt className="text-muted-foreground">Correo</dt>
-                <dd className="min-w-0 truncate">
-                  <a href={`mailto:${data.email}`} className="hover:underline">
-                    {data.email}
-                  </a>
-                </dd>
-                <dt className="text-muted-foreground">Rol</dt>
-                <dd className="flex flex-col gap-0.5">
-                  {ORGANIZATION_ROLE_LABELS[data.role]}
-                  <span className="text-xs text-muted-foreground">
-                    {ORGANIZATION_ROLE_DESCRIPTIONS[data.role]}
-                  </span>
-                </dd>
-                <dt className="text-muted-foreground">Estado</dt>
-                <dd>{data.disabled ? "Desactivado: no puede iniciar sesión" : "Activo"}</dd>
-                <dt className="text-muted-foreground">Alta</dt>
-                <dd>{formatDate(data.joinedAt)}</dd>
-              </dl>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        <TabsContent value="teams" className="max-w-2xl">
-          <Card variant="flat">
-            <CardHeader>
-              <CardTitle>Equipos</CardTitle>
-              <CardDescription>
-                {data.teams.length
-                  ? `Pertenece a ${plural(data.teams.length, "equipo", "equipos")}.`
-                  : "Grupos de trabajo de los que forma parte."}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {data.teams.length === 0 ? (
-                <Empty>
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <UsersThreeIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>Sin equipo</EmptyTitle>
-                    <EmptyDescription>
-                      {can("teams:manage")
-                        ? "Añádelo desde la página del equipo que corresponda."
-                        : "Todavía no pertenece a ningún equipo."}
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {can("teams:manage") && (
-                    <EmptyContent>
-                      <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/teams" />}>
-                        Ver equipos
-                      </Button>
-                    </EmptyContent>
-                  )}
-                </Empty>
-              ) : (
-                <ul className="flex flex-col divide-y">
-                  {data.teams.map((team) => (
-                    <li key={team.id} className="flex items-center justify-between gap-4 py-2.5">
-                      <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
-                          <UsersThreeIcon className="size-4" />
-                        </div>
-                        <div className="flex min-w-0 flex-col">
-                          <Link
-                            to="/teams/$teamId"
-                            params={{ teamId: team.id }}
-                            className="truncate text-sm font-medium hover:underline"
-                          >
-                            {team.name}
-                          </Link>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {team.description ?? "Sin descripción"}
-                          </span>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-xs text-muted-foreground">
-                        Desde {formatDate(team.addedAt)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+        <TabsContent value="teams">
+          <div className="mb-4">
+            <p className="text-sm text-muted-foreground">
+              {data.teams.length
+                ? `Pertenece a ${plural(data.teams.length, "equipo", "equipos")}.`
+                : "Grupos de trabajo de los que forma parte."}
+            </p>
+          </div>
+          {data.teams.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <UsersThreeIcon />
+                </EmptyMedia>
+                <EmptyTitle>Sin equipo</EmptyTitle>
+                <EmptyDescription>
+                  {can("teams:manage")
+                    ? "Añádelo desde la página del equipo que corresponda."
+                    : "Todavía no pertenece a ningún equipo."}
+                </EmptyDescription>
+              </EmptyHeader>
+              {can("teams:manage") && (
+                <EmptyContent>
+                  <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/teams" />}>
+                    Ver equipos
+                  </Button>
+                </EmptyContent>
               )}
-            </CardContent>
-          </Card>
+            </Empty>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {data.teams.map((team) => (
+                <li key={team.id} className="flex items-center justify-between gap-4 py-2.5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
+                      <UsersThreeIcon className="size-4" />
+                    </div>
+                    <div className="flex min-w-0 flex-col">
+                      <Link
+                        to="/teams/$teamId"
+                        params={{ teamId: team.id }}
+                        className="truncate text-sm font-medium hover:underline"
+                      >
+                        {team.name}
+                      </Link>
+                      <span className="truncate text-xs text-muted-foreground">
+                        {team.description ?? "Sin descripción"}
+                      </span>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </TabsContent>
       </Tabs>
     </div>

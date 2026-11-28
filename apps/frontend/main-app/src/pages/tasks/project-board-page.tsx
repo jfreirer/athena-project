@@ -30,7 +30,6 @@ import { useCurrentProject, useProjectPermissions } from "../projects/project-co
 import {
   BugSeverityBadge,
   TaskAssigneeAvatar,
-  TaskCommentCount,
   TaskPriorityIcon,
   TaskProgress,
   TaskStatusIcon,
@@ -40,7 +39,6 @@ import { closesBug } from "./bug-closing"
 import { BugResolutionDialog } from "./bug-resolution"
 import { TaskFiltersBar } from "./task-filters-bar"
 import { TaskFormSheet, type TaskDefaults } from "./task-form-sheet"
-import { TaskDueDate } from "./task-row"
 
 /** Cards fetched per column: a larger column is narrowed down with the filters. */
 const COLUMN_SIZE = 100
@@ -158,9 +156,7 @@ function TaskCard({
         <TaskPriorityIcon priority={task.priority} />
         {task.bug && <BugSeverityBadge severity={task.bug.severity} />}
         <TaskProgress done={task.doneChildCount} total={task.childCount} className="[&>div]:w-8" />
-        <TaskCommentCount count={task.commentCount} />
         <span className="ml-auto flex shrink-0 items-center gap-2">
-          <TaskDueDate task={task} />
           <TaskAssigneeAvatar assignee={task.assignee} />
         </span>
       </div>

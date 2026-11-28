@@ -1,71 +1,72 @@
 import * as React from "react"
-import { BankIcon } from "@phosphor-icons/react"
 
 import { NavMain } from "@/components/nav-main"
 import {
   adminNavItems,
   filterNavItems,
-  organizationNavItems,
+  organizationSections,
   workspaceNavItems,
 } from "@/components/nav-items"
+import { OrganizationSwitcher } from "@/components/organization-switcher"
+import { CommandPaletteTrigger } from "@/components/command-palette"
+import { UserMenu } from "@/components/user-menu"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
-  SidebarTrigger,
-  useSidebar,
 } from "@/components/ui/sidebar"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { usePermissions } from "@/hooks/use-permissions"
 
-const isMac = () => /Mac|iPhone|iPad/.test(navigator.platform)
-
-/** Button that folds the navigation sidebar to its icons and unfolds it again. */
-function NavigationToggle() {
-  const { open } = useSidebar()
-  const label = open ? "Contraer barra lateral" : "Expandir barra lateral"
-  const shortcut = isMac() ? "⌘B" : "Ctrl+B"
-
-  return (
-    <Tooltip>
-      <TooltipTrigger render={<SidebarTrigger size="icon-lg" />} />
-      <TooltipContent side="bottom">
-        <p>
-          {label} <kbd className="ml-1 rounded border px-1 font-mono text-[0.7rem]">{shortcut}</kbd>
-        </p>
-      </TooltipContent>
-    </Tooltip>
-  )
-}
-
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  onOpenPalette,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { onOpenPalette: () => void }) {
   const { can, isSuperadmin } = usePermissions()
 
   const visibleWorkspaceNavItems = filterNavItems(workspaceNavItems, can)
-  const visibleOrganizationNavItems = filterNavItems(organizationNavItems, can)
+  const visibleOrganizationSections = organizationSections
+    .map((section) => ({ label: section.label, items: filterNavItems(section.items, can) }))
+    .filter((section) => section.items.length > 0)
   const visibleAdminNavItems = isSuperadmin ? filterNavItems(adminNavItems, can) : []
 
   return (
     <Sidebar variant="inset" collapsible="icon" {...props}>
-      <SidebarHeader className="flex-row items-center justify-between gap-2 group-data-[collapsible=icon]:justify-center">
-        <span className="flex min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:hidden">
-          <BankIcon weight="fill" className="size-6 shrink-0" />
-          <span className="truncate text-base font-semibold tracking-tight">Athena</span>
-        </span>
-        <NavigationToggle />
+      <SidebarHeader>
+        {/* Aligned with the footer rows below: both start 8px inside the header, where the logo and avatar start */}
+        <div className="flex items-start gap-1.5 px-2 group-data-[collapsible=icon]:hidden">
+          <span className="text-[25px] leading-none font-semibold tracking-[-0.035em]">
+            Athena<span className="text-sidebar-primary">.</span>
+          </span>
+          <span className="pt-1 text-[12px] leading-none font-medium tracking-[0.18em] text-sidebar-foreground/55 uppercase">
+            Planner
+          </span>
+        </div>
+        <CommandPaletteTrigger onOpen={onOpenPalette} />
       </SidebarHeader>
-      <SidebarContent className="gap-4">
+      <SidebarContent className="gap-4 pt-3">
         {visibleWorkspaceNavItems.length > 0 && (
           <NavMain label="Mi espacio de trabajo" items={visibleWorkspaceNavItems} />
         )}
-        {visibleOrganizationNavItems.length > 0 && (
-          <NavMain label="Organización" items={visibleOrganizationNavItems} />
-        )}
-        {/* Secondary nav: `mt-auto` pushes it to the bottom of the sidebar content. */}
+        {visibleOrganizationSections.map((section) => (
+          <NavMain key={section.label} label={section.label} items={section.items} />
+        ))}
         {visibleAdminNavItems.length > 0 && (
-          <NavMain className="mt-auto mb-4" label="Plataforma" items={visibleAdminNavItems} />
+          <NavMain label="Plataforma" items={visibleAdminNavItems} />
         )}
       </SidebarContent>
+      <SidebarFooter className="gap-1 border-t border-sidebar-border">
+        <div className="flex flex-col gap-1 rounded-xl p-1 group-data-[collapsible=icon]:p-0">
+          <p className="px-1 text-[10px] leading-none font-medium tracking-[0.14em] text-sidebar-foreground/55 uppercase group-data-[collapsible=icon]:hidden">
+            Organización
+          </p>
+          <OrganizationSwitcher />
+          <p className="mt-2 px-1 text-[10px] leading-none font-medium tracking-[0.14em] text-sidebar-foreground/55 uppercase group-data-[collapsible=icon]:hidden">
+            Tu cuenta
+          </p>
+          <UserMenu />
+        </div>
+      </SidebarFooter>
     </Sidebar>
   )
 }

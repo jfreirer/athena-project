@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import {
   WarningCircleIcon,
   BuildingsIcon,
@@ -16,7 +16,6 @@ import { ListSearchInput } from "@/components/list-search-input"
 import { NoSearchResults } from "@/components/no-search-results"
 import { SortableTableHead } from "@/components/sortable-table-head"
 import { OrganizationFormSheet } from "@/components/organization-form-sheet"
-import { RoleBadge } from "@/components/role-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -61,7 +60,6 @@ import { useAllOrganizations } from "@/hooks/queries/organizations/use-all-organ
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
-import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/http/error-message"
 import type { OrganizationSortField } from "@/services/organizations/organizations.service"
@@ -164,15 +162,6 @@ export function OrganizationsPage() {
                   >
                     Usuarios
                   </SortableTableHead>
-                  <TableHead>Tu rol</TableHead>
-                  <SortableTableHead
-                    field="created_at"
-                    sorting={sorting}
-                    firstOrder="desc"
-                    className="hidden md:table-cell"
-                  >
-                    Creada
-                  </SortableTableHead>
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
                   </TableHead>
@@ -184,7 +173,13 @@ export function OrganizationsPage() {
                     <TableCell>
                       <div className="flex min-w-0 flex-col">
                         <span className="flex items-center gap-2 truncate font-medium">
-                          {organization.name}
+                          <Link
+                            to="/admin/organizations/$organizationId"
+                            params={{ organizationId: organization.id }}
+                            className="truncate hover:underline"
+                          >
+                            {organization.name}
+                          </Link>
                           {organization.id === activeOrganizationId && (
                             <Badge variant="outline">Activa</Badge>
                           )}
@@ -196,16 +191,6 @@ export function OrganizationsPage() {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {organization.memberCount}
-                    </TableCell>
-                    <TableCell>
-                      {organization.role ? (
-                        <RoleBadge role={organization.role} />
-                      ) : (
-                        <span className="text-muted-foreground">No eres miembro</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
-                      {formatDate(organization.createdAt)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -276,14 +261,16 @@ export function OrganizationsPage() {
   )
 }
 
-function DeleteOrganizationDialog({
+export function DeleteOrganizationDialog({
   open,
   onOpenChange,
   organization,
+  onDeleted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   organization: Organization | undefined
+  onDeleted?: () => void
 }) {
   const deleteOrganization = useDeleteOrganization()
 
@@ -293,6 +280,7 @@ function DeleteOrganizationDialog({
       onSuccess: () => {
         toast.add({ type: "success", title: "Organización eliminada", description: organization.name })
         onOpenChange(false)
+        onDeleted?.()
       },
       // The global toast explains why (e.g. it still has members)
       onError: () => onOpenChange(false),

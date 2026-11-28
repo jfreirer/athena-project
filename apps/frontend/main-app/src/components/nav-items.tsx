@@ -1,10 +1,13 @@
 import {
   BookOpenIcon,
   BuildingsIcon,
+  DatabaseIcon,
   GearSixIcon,
   KanbanIcon,
+  MagnifyingGlassIcon,
   SquaresFourIcon,
   UsersIcon,
+  UsersThreeIcon,
 } from "@phosphor-icons/react"
 
 import type { NavItem } from "@/components/nav-main"
@@ -25,28 +28,48 @@ export const workspaceNavItems: NavItem[] = [
   },
 ]
 
-/** "Organización" section: knowledge and people of the organization. */
-export const organizationNavItems: NavItem[] = [
+/** "Conocimiento e IA" section: the organization's documents, search and indexing. */
+export const knowledgeNavItems: NavItem[] = [
   {
-    title: "Conocimiento e IA",
+    title: "Documentación",
+    to: "/documents",
     icon: <BookOpenIcon />,
     permission: "organization:read",
-    defaultOpen: true,
-    items: [
-      { title: "Documentación", to: "/documents", permission: "organization:read" },
-      { title: "Búsqueda", to: "/search", permission: "organization:read" },
-      { title: "Indexación", to: "/indexing", permission: "indexing:manage" },
-    ],
   },
   {
-    title: "Personas",
-    icon: <UsersIcon />,
-    defaultOpen: true,
-    items: [
-      { title: "Usuarios", to: "/members", permission: "members:read" },
-      { title: "Equipos", to: "/teams", permission: "teams:read" },
-    ],
+    title: "Búsqueda",
+    to: "/search",
+    icon: <MagnifyingGlassIcon />,
+    permission: "organization:read",
   },
+  {
+    title: "Indexación",
+    to: "/indexing",
+    icon: <DatabaseIcon />,
+    permission: "indexing:manage",
+  },
+]
+
+/** "Personas" section: the users of the organization and their teams. */
+export const peopleNavItems: NavItem[] = [
+  {
+    title: "Usuarios",
+    to: "/members",
+    icon: <UsersIcon />,
+    permission: "members:read",
+  },
+  {
+    title: "Equipos",
+    to: "/teams",
+    icon: <UsersThreeIcon />,
+    permission: "teams:read",
+  },
+]
+
+/** Labelled sections of the "Organización" area, in the order they are shown. */
+export const organizationSections = [
+  { label: "Conocimiento e IA", items: knowledgeNavItems },
+  { label: "Personas", items: peopleNavItems },
 ]
 
 /** Platform section: superadmin only. */

@@ -96,7 +96,7 @@ export function ProjectOverviewLayout() {
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => setEditing(true)}>
                     <PencilSimpleIcon />
-                    Editar proyecto
+                    Editar
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
                 {isOrganizationAdmin && (
@@ -105,7 +105,7 @@ export function ProjectOverviewLayout() {
                     <DropdownMenuGroup>
                       <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
                         <TrashIcon />
-                        Eliminar proyecto
+                        Eliminar
                       </DropdownMenuItem>
                     </DropdownMenuGroup>
                   </>

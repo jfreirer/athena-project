@@ -25,6 +25,18 @@ function toMember(dto: MemberDto): Member {
   }
 }
 
+function toMemberStats(dto: MemberStatsDto): MemberStats {
+  return {
+    total: dto.total,
+    admins: dto.admins,
+    members: dto.members,
+    active: dto.active,
+    disabled: dto.disabled,
+    recent: dto.recent,
+    recentDays: dto.recent_days,
+  }
+}
+
 /** Fields the member list can be sorted by (`MemberSort` in the API). Default: name. */
 export type MemberSortField = 'name' | 'email' | 'role' | 'joined_at'
 export const MEMBER_SORT_FIELDS: readonly MemberSortField[] = ['name', 'email', 'role', 'joined_at']
@@ -59,18 +71,8 @@ export const membersService = {
   },
 
   /** KPIs over every member of the organization (not just one page). */
-  getStats: async (signal?: AbortSignal): Promise<MemberStats> => {
-    const dto = await domainApiClient.get<MemberStatsDto>('/members/stats', { signal })
-    return {
-      total: dto.total,
-      admins: dto.admins,
-      members: dto.members,
-      active: dto.active,
-      disabled: dto.disabled,
-      recent: dto.recent,
-      recentDays: dto.recent_days,
-    }
-  },
+  getStats: async (signal?: AbortSignal): Promise<MemberStats> =>
+    toMemberStats(await domainApiClient.get<MemberStatsDto>('/members/stats', { signal })),
 
   addMember: async ({ email, role, fullName, password, isSuperadmin }: AddMemberInput) =>
     toMember(

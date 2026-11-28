@@ -49,7 +49,6 @@ import { useCurrentProject, useProjectPermissions } from "../projects/project-co
 import {
   BugSeverityBadge,
   TaskAssigneeAvatar,
-  TaskCommentCount,
   TaskPriorityLabel,
   TaskProgress,
   TaskStatusLabel,
@@ -245,7 +244,6 @@ function TaskTableRow({
             )}
           </div>
           {task.bug && <BugSeverityBadge severity={task.bug.severity} />}
-          <TaskCommentCount count={task.commentCount} />
         </div>
       </TableCell>
       {columns.has("progress") && (

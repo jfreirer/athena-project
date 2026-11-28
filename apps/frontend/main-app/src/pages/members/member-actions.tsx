@@ -45,6 +45,8 @@ interface MemberActionsProps {
   onRemoved?: () => void
   /** Include a "Ver detalle" entry (in lists; not on the detail page itself). */
   showDetailLink?: boolean
+  /** Button of a page header, the size of the other pages' actions (instead of a row action). */
+  headerAction?: boolean
 }
 
 /** Role change and removal of one member. Only rendered for admins/superadmins. */
@@ -54,6 +56,7 @@ export function MemberActions({
   organizationName,
   onRemoved,
   showDetailLink = false,
+  headerAction = false,
 }: MemberActionsProps) {
   const navigate = useNavigate()
   const changeRole = useChangeMemberRole()
@@ -99,8 +102,8 @@ export function MemberActions({
         <DropdownMenuTrigger
           render={
             <Button
-              variant="ghost"
-              size="icon-sm"
+              variant={headerAction ? "outline" : "ghost"}
+              size={headerAction ? "icon" : "icon-sm"}
               aria-label={`Acciones para ${name}`}
               disabled={changeRole.isPending}
             />
@@ -125,7 +128,7 @@ export function MemberActions({
           <DropdownMenuGroup>
             <DropdownMenuItem onClick={() => setEditing(true)}>
               <PencilSimpleIcon />
-              Editar usuario
+              Editar
             </DropdownMenuItem>
             <DropdownMenuItem onClick={onChangeRole}>
               {nextRole === "admin" ? <ShieldIcon /> : <ShieldSlashIcon />}
