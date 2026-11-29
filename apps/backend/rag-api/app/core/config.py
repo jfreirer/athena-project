@@ -94,6 +94,14 @@ class Settings(BaseSettings):
     # People suggested at most
     assignee_max_suggestions: int = 3
 
+    # Related content of a saved work item (tab "Relacionados")
+    related_tasks_limit: int = 5
+    related_documents_limit: int = 3
+    related_min_similarity: float = 0.65
+
+    # Estimate review: finished tasks checked per project listing (the most recent ones)
+    estimate_review_limit: int = 50
+
     # LLM (Gemini API, same key as the embeddings)
     llm_timeout_seconds: int = 180
     assistant_llm_model: str = "gemini-3.8-flash"

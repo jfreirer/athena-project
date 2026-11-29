@@ -8,6 +8,7 @@ import {
   FilesIcon,
   ListBulletsIcon,
   PencilSimpleIcon,
+  TargetIcon,
   TrashIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react"
@@ -40,6 +41,7 @@ const TABS = [
   { value: "time", to: "/projects/$projectId/time", label: "Horas", icon: ClockIcon },
   { value: "comments", to: "/projects/$projectId/comments", label: "Comentarios", icon: ChatCircleIcon },
   { value: "documents", to: "/projects/$projectId/documents", label: "Documentos", icon: FilesIcon },
+  { value: "estimates", to: "/projects/$projectId/estimates", label: "Estimaciones", icon: TargetIcon },
 ] as const
 
 /** The tab of the current route (the backlog is the project's index route). */
@@ -133,7 +135,7 @@ export function ProjectOverviewLayout() {
               nativeButton={false}
               render={<Link to={to} params={params} />}
             >
-              <Icon />
+              <Icon className={value === "estimates" ? "text-ai" : undefined} />
               {label}
               <TabCount value={counts[value]} />
             </TabsTrigger>

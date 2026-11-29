@@ -1,6 +1,6 @@
-import { useMemo, useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeftIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, ListChecksIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, AtIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, GraphIcon, ListChecksIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -33,6 +33,8 @@ import { TaskActivityTab } from "../comments/task-activity-tab"
 import { BugDetailsSection } from "./bug-details-section"
 import { DocumentsBrowser } from "../documents/documents-browser"
 import { BugResolutionPanel } from "./bug-resolution-panel"
+import { MentionsPanel, RelatedPanel } from "./related-panel"
+import { EstimateReviewNote } from "./estimate-review-note"
 import { TaskFormSheet } from "./task-form-sheet"
 import { TASK_TABS } from "./task-tabs"
 import { TaskTimeTab } from "./task-time-tab"
@@ -157,22 +159,84 @@ function TaskChildren({ projectId, task, editable }: { projectId: string; task: 
   )
 }
 
+/** One field of the summary: its name above its value. `wide`: a row of its own. */
+function SummaryField({
+  label,
+  wide,
+  children,
+}: {
+  label: string
+  wide?: boolean
+  children: ReactNode
+}) {
+  return (
+    <div className={cn("flex min-w-0 flex-col gap-1", wide && "sm:col-span-full")}>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <div className="flex flex-wrap items-center gap-2 text-sm">{children}</div>
+    </div>
+  )
+}
+
+/** A group of fields, titled as its section of the form. */
+function SummarySection({
+  title,
+  columns = 2,
+  children,
+}: {
+  title?: string
+  columns?: 2 | 3 | 4
+  children: ReactNode
+}) {
+  return (
+    <section className="flex flex-col gap-3">
+      {title && <h3 className="text-xs font-medium">{title}</h3>}
+      <div
+        className={cn(
+          "grid gap-4",
+          columns === 4 ? "sm:grid-cols-4" : columns === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2",
+        )}
+      >
+        {children}
+      </div>
+    </section>
+  )
+}
+
 /** Main data of the item, read only: it is edited from the form of the actions menu. */
-function TaskSummary({ task }: { task: Task }) {
+function TaskSummary({ projectId, task }: { projectId: string; task: Task }) {
   const estimate = task.type === "epic" ? task.totalEstimateMinutes : task.estimateMinutes
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs">
-      <TaskStatusLabel status={task.status} />
-      <TaskPriorityLabel priority={task.priority} />
-      <span className="inline-flex items-center gap-2">
-        <TaskAssigneeAvatar assignee={task.assignee} />
-        {task.assignee ? task.assignee.fullName?.trim() || task.assignee.email : "Sin asignar"}
-      </span>
-      {task.dueDate && <TaskDueDate task={task} />}
-      {estimate ? (
-        <span className="text-muted-foreground">Estimación {formatDuration(estimate)}</span>
-      ) : null}
-      {task.bug && <BugSeverityBadge severity={task.bug.severity} />}
+    <div className="flex flex-col gap-6">
+      <SummarySection columns={4}>
+        <SummaryField label="Estado">
+          <TaskStatusLabel status={task.status} />
+        </SummaryField>
+        <SummaryField label="Prioridad">
+          <TaskPriorityLabel priority={task.priority} />
+        </SummaryField>
+        <SummaryField label="Responsable">
+          <span className="inline-flex items-center gap-2">
+            <TaskAssigneeAvatar assignee={task.assignee} />
+            {task.assignee ? task.assignee.fullName?.trim() || task.assignee.email : "Sin asignar"}
+          </span>
+        </SummaryField>
+        {task.dueDate && (
+          <SummaryField label="Fecha límite">
+            <TaskDueDate task={task} />
+          </SummaryField>
+        )}
+        {task.bug && (
+          <SummaryField label="Severidad">
+            <BugSeverityBadge severity={task.bug.severity} />
+          </SummaryField>
+        )}
+        {estimate ? (
+          <SummaryField label="Estimación" wide>
+            <span>{formatDuration(estimate)}</span>
+            <EstimateReviewNote projectId={projectId} task={task} />
+          </SummaryField>
+        ) : null}
+      </SummarySection>
     </div>
   )
 }
@@ -297,11 +361,13 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   // Tabs this item has (a `?tab=` of another type falls back to the first one)
   const hasChildren = current.type !== "subtask"
   const tabs = [
-    ...(current.bug ? ["proposals"] : []),
     ...(hasChildren ? ["children"] : []),
     "activity",
     "time",
     "documents",
+    ...(current.bug ? ["proposals"] : []),
+    "related",
+    "mentions",
   ]
   const activeTab = tabs.includes(tab) ? tab : tabs[0]
   const loggedNote = current.loggedMinutes
@@ -323,11 +389,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         title={current.title}
         description={
           <span className="flex flex-col gap-2">
-            {current.description ? (
-              <span className="whitespace-pre-line">{current.description}</span>
-            ) : (
-              "Sin descripción"
-            )}
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
               <TaskTypeIcon type={current.type} />
               <span>{TASK_TYPE_LABELS[current.type]}</span>
@@ -345,6 +406,11 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
                 </>
               )}
             </span>
+            {current.description ? (
+              <span className="whitespace-pre-line">{current.description}</span>
+            ) : (
+              "Sin descripción"
+            )}
           </span>
         }
         actions={
@@ -388,9 +454,11 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             )}
           </div>
         }
-      >
-        <TaskSummary task={current} />
-      </PageHeader>
+      />
+
+      <div className="flex flex-col gap-2">
+        <TaskSummary projectId={projectId} task={current} />
+      </div>
 
       {current.bug && (
         <div className="max-w-4xl [font-size:inherit] [line-height:inherit]">
@@ -400,13 +468,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
 
       <Tabs value={activeTab} onValueChange={(value) => setTab(value)} className="gap-4">
         <TabsList variant="line" className="w-full justify-start">
-          {current.bug && (
-            <TabsTrigger value="proposals" className="flex-none">
-              <SparkleIcon className="text-ai" />
-              Propuestas
-              <TabCount value={proposals.data?.length} />
-            </TabsTrigger>
-          )}
           {hasChildren && (
             <TabsTrigger value="children" className="flex-none">
               <ListChecksIcon />
@@ -429,15 +490,22 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             Documentos
             <TabCount value={documentCount.data} />
           </TabsTrigger>
+          {current.bug && (
+            <TabsTrigger value="proposals" className="flex-none">
+              <SparkleIcon className="text-ai" />
+              Sugerencias
+              <TabCount value={proposals.data?.length} />
+            </TabsTrigger>
+          )}
+          <TabsTrigger value="related" className="flex-none">
+            <GraphIcon className="text-ai" />
+            Relacionados
+          </TabsTrigger>
+          <TabsTrigger value="mentions" className="flex-none">
+            <AtIcon className="text-ai" />
+            Menciones
+          </TabsTrigger>
         </TabsList>
-        {current.bug && (
-          <TabsContent
-            value="proposals"
-            className="max-w-4xl [font-size:inherit] [line-height:inherit]"
-          >
-            <BugResolutionPanel projectId={projectId} task={current} canRequest={editable} />
-          </TabsContent>
-        )}
         {hasChildren && (
           <TabsContent
             value="children"
@@ -471,6 +539,20 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             editable={editable}
             canManageAll={can("project:manage")}
           />
+        </TabsContent>
+        {current.bug && (
+          <TabsContent
+            value="proposals"
+            className="max-w-4xl [font-size:inherit] [line-height:inherit]"
+          >
+            <BugResolutionPanel projectId={projectId} task={current} canRequest={editable} />
+          </TabsContent>
+        )}
+        <TabsContent value="related" className="[font-size:inherit] [line-height:inherit]">
+          <RelatedPanel projectId={projectId} task={current} />
+        </TabsContent>
+        <TabsContent value="mentions" className="[font-size:inherit] [line-height:inherit]">
+          <MentionsPanel projectId={projectId} task={current} />
         </TabsContent>
       </Tabs>
 

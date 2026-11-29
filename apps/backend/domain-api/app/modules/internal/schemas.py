@@ -38,6 +38,15 @@ class TaskEffortResponse(BaseModel):
     items: list[TaskEffort]
 
 
+class FinishedEstimatesRequest(BaseModel):
+    """The finished tasks and bugs of a project that have an estimate, most recently
+    updated first (the estimate review of rag-api)."""
+
+    organization_id: uuid.UUID
+    project_id: uuid.UUID
+    limit: int = Field(ge=1, le=MAX_IDS)
+
+
 class TaskAssigneesRequest(BaseModel):
     """Assignees of work items, only within this organization and these projects (the
     ones rag-api already authorized for the user). ``project_id``: the project the item

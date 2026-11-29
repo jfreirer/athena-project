@@ -187,13 +187,13 @@ export const documentsService = {
     return dtos.map(toVersion)
   },
 
-  /** Opens the file in a new tab through a temporary link. */
-  async download(documentId: string, versionId?: string) {
+  /** Opens the file in a new tab through a temporary link. `page` opens a PDF at that page. */
+  async download(documentId: string, versionId?: string, page?: number) {
     const path = versionId
       ? `/documents/${documentId}/versions/${versionId}/download`
       : `/documents/${documentId}/download`
     const link = await ragApiClient.get<{ url: string }>(path, { params: { redirect: false } })
-    window.open(link.url, '_blank', 'noopener')
+    window.open(page ? `${link.url}#page=${page}` : link.url, '_blank', 'noopener')
   },
 
   async folders(projectId: string | null) {

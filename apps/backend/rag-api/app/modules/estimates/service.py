@@ -94,6 +94,33 @@ async def suggest_estimates(
     if not drafts:
         return []
     vectors = await embedder.embed_queries([draft.text() for draft in drafts])
+    return await suggest_from_vectors(
+        db,
+        effort,
+        drafts,
+        vectors,
+        organization_id=organization_id,
+        visible_project_ids=visible_project_ids,
+        project_id=project_id,
+        embedding_model=embedder.model_id,
+    )
+
+
+async def suggest_from_vectors(
+    db: AsyncSession,
+    effort: EffortSource,
+    drafts: Sequence[Draft],
+    vectors: Sequence[Sequence[float]],
+    *,
+    organization_id: uuid.UUID,
+    visible_project_ids: Sequence[uuid.UUID],
+    project_id: uuid.UUID | None,
+    embedding_model: str,
+) -> list[EstimateSuggestion]:
+    """Like ``suggest_estimates`` with the vectors already computed: a stored vector of a
+    task costs no embedding call (used by the estimate review)."""
+    if not drafts:
+        return []
     candidates_per_draft = []
     for draft, vector in zip(drafts, vectors, strict=True):
         [candidates] = await similar_tasks(
@@ -105,7 +132,7 @@ async def suggest_estimates(
                 task_types=[draft.type],
                 exclude_task_ids=[draft.task_id] if draft.task_id else (),
             ),
-            embedding_model=embedder.model_id,
+            embedding_model=embedding_model,
             limit=settings.estimate_candidates,
         )
         candidates_per_draft.append(

@@ -27,6 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { PageHeader } from "@/components/page-header"
+import { SimilarityBar } from "@/components/similarity-bar"
 import { TabCount } from "@/components/tab-count"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -163,10 +164,12 @@ function References({ references }: { references: ReferenceProject[] }) {
             >
               <span className="font-mono text-muted-foreground">{reference.key}</span> {reference.name}
             </Link>
-            <span className="text-xs text-muted-foreground">
-              {Math.round(reference.score * 100)}% parecido · {reference.taskCount} tareas ·{" "}
-              {formatDuration(reference.actualMinutes)} reales
-              {reference.estimateMinutes > 0 && ` (${formatDuration(reference.estimateMinutes)} estimadas)`}
+            <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <SimilarityBar value={reference.score} />
+              <span>
+                {reference.taskCount} tareas · {formatDuration(reference.actualMinutes)} reales
+                {reference.estimateMinutes > 0 && ` (${formatDuration(reference.estimateMinutes)} estimadas)`}
+              </span>
             </span>
           </li>
         ))}

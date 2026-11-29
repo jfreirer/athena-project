@@ -1,3 +1,4 @@
+import { useProjectEstimateReview } from "@/hooks/queries/estimate-review/use-estimate-review"
 import { useDocumentCount } from "@/hooks/queries/documents/use-documents"
 import { useProjectComments } from "@/hooks/queries/comments/use-comments"
 import { useProjectMembers } from "@/hooks/queries/projects/use-project-members"
@@ -18,6 +19,8 @@ export function useProjectTabCounts(projectId: string) {
   const members = useProjectMembers(projectId)
   const comments = useProjectComments(projectId)
   const documents = useDocumentCount({ scope: "project", projectId })
+  // The estimates tab lists the flagged tasks
+  const estimates = useProjectEstimateReview(projectId)
 
   return {
     backlog: backlog.data?.total,
@@ -25,5 +28,6 @@ export function useProjectTabCounts(projectId: string) {
     members: members.data?.length,
     comments: comments.data?.pages[0]?.total,
     documents: documents.data,
+    estimates: estimates.data?.flagged.length,
   } as const
 }

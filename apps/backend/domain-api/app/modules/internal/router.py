@@ -10,6 +10,7 @@ from .schemas import (
     MAX_TEXT_CHARS,
     BugSnapshot,
     BugSnapshotRequest,
+    FinishedEstimatesRequest,
     CommentSnapshot,
     ProjectStructure,
     ProjectStructureRequest,
@@ -50,6 +51,32 @@ async def task_effort(data: TaskEffortRequest, db: DBSession):
     Used by the estimate suggestions and the project planning of rag-api."""
     rows = await InternalRepository(db).task_effort(
         data.organization_id, data.project_ids, data.task_ids
+    )
+    return TaskEffortResponse(
+        items=[
+            TaskEffort(
+                task_id=row.task_id,
+                project_id=row.project_id,
+                project_key=row.project_key,
+                project_name=row.project_name,
+                key=f"{row.project_key}-{row.number}",
+                type=row.type,
+                title=row.title,
+                status_category=row.status_category,
+                estimate_minutes=row.estimate_minutes,
+                actual_minutes=row.actual_minutes,
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.post("/projects/estimate-candidates", response_model=TaskEffortResponse)
+async def finished_estimates(data: FinishedEstimatesRequest, db: DBSession):
+    """Finished tasks and bugs with an estimate of a project, with their real logged time.
+    Used by the estimate review of rag-api."""
+    rows = await InternalRepository(db).finished_estimates(
+        data.organization_id, data.project_id, data.limit
     )
     return TaskEffortResponse(
         items=[

@@ -167,6 +167,7 @@ async def test_the_project_manager_asks_over_every_project_and_the_documents(api
 
 
 async def test_query_answers_without_storing_anything(api, world, llm):
+    llm.chat_outputs[:] = ["Vacaciones", "Respuesta con fuentes [1] y [2]"]
     headers = auth_headers(world.viewer, world.organization_id)
     response = await api.post(
         "/assistant/query",
@@ -188,7 +189,7 @@ async def test_query_answers_without_storing_anything(api, world, llm):
     ]
 
     # The caller's history reaches the model, followed by the question with its context.
-    sent = llm.chat_calls[0]["messages"]
+    sent = llm.chat_calls[1]["messages"]
     assert [message.content for message in sent[:2]] == ["Hola", "Hola, dime."]
     assert "Contexto recuperado" in sent[-1].content
 
@@ -261,6 +262,7 @@ async def test_query_scope_and_errors(api, world, embedder, llm):
 
 
 async def test_query_keeps_only_the_latest_history(api, world, llm):
+    llm.chat_outputs[:] = ["Hola", "Respuesta"]
     history = [
         {"role": "user" if index % 2 == 0 else "assistant", "content": f"turno {index}"}
         for index in range(settings.assistant_history_messages + 4)
@@ -272,6 +274,65 @@ async def test_query_keeps_only_the_latest_history(api, world, llm):
     )
     assert response.status_code == 200, response.text
 
-    sent = llm.chat_calls[0]["messages"]
+    sent = llm.chat_calls[1]["messages"]
     assert len(sent) == settings.assistant_history_messages + 1
     assert sent[0].content == "turno 4"
+
+
+async def test_follow_up_is_searched_as_a_standalone_question(api, world, embedder, llm):
+    llm.chat_outputs[:] = ["¿Qué dice el manual de vacaciones?", "Respuesta"]
+    response = await api.post(
+        "/assistant/query",
+        json={
+            "query": "¿y esa?",
+            "history": [
+                {"role": "user", "content": "¿Qué dice el manual de vacaciones?"},
+                {"role": "assistant", "content": "Trata de las vacaciones."},
+            ],
+        },
+        headers=auth_headers(world.viewer, world.organization_id),
+    )
+    assert response.status_code == 200, response.text
+
+    assert embedder.queries == ["¿Qué dice el manual de vacaciones?"]
+    assert llm.chat_calls[0]["system"].startswith("Reescribe")
+    assert llm.chat_calls[0]["messages"][-1].content == "Pregunta: ¿y esa?"
+    assert "Pregunta del usuario:\n¿y esa?" in llm.chat_calls[1]["messages"][-1].content
+
+
+async def test_a_failed_rewrite_searches_with_the_question_as_written(api, world, embedder, llm):
+    llm.chat_outputs[:] = [LLMError("down"), "Respuesta"]
+    response = await api.post(
+        "/assistant/query",
+        json={
+            "query": "¿y esa?",
+            "history": [{"role": "user", "content": "Hola"}],
+        },
+        headers=auth_headers(world.viewer, world.organization_id),
+    )
+    assert response.status_code == 200, response.text
+    assert embedder.queries == ["¿y esa?"]
+
+
+async def test_a_code_of_the_question_survives_the_rewrite(api, world, embedder, llm):
+    llm.chat_outputs[:] = ["¿Qué pasó con el bug?", "Respuesta"]
+    await api.post(
+        "/assistant/query",
+        json={
+            "query": "¿y ATH-1?",
+            "history": [{"role": "user", "content": "Hablemos de bugs"}],
+        },
+        headers=auth_headers(world.viewer, world.organization_id),
+    )
+    assert embedder.queries == ["¿Qué pasó con el bug? ATH-1"]
+
+
+async def test_without_history_the_question_is_not_rewritten(api, world, embedder, llm):
+    llm.chat_outputs[:] = ["Respuesta"]
+    await api.post(
+        "/assistant/query",
+        json={"query": "Hola"},
+        headers=auth_headers(world.viewer, world.organization_id),
+    )
+    assert len(llm.chat_calls) == 1
+    assert embedder.queries == ["Hola"]

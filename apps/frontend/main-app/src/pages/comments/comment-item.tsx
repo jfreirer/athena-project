@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { toast } from "@/components/ui/toast"
 import { useDeleteComment, useUpdateComment } from "@/hooks/queries/comments/use-comments"
+import { commentElementId } from "@/lib/comment-anchor"
 import { formatDateTime, formatRelative } from "@/lib/format"
 import type { Comment } from "@/services/comments/comments.types"
 import { userDisplayName } from "@/services/tasks/tasks.mappers"
@@ -36,7 +37,11 @@ export function CommentItem({ projectId, taskNumber, comment, canEdit, canDelete
   const deleteComment = useDeleteComment(projectId, taskNumber)
 
   return (
-    <article className="flex gap-3" aria-label={`Comentario de ${userDisplayName(comment.author)}`}>
+    <article
+      id={commentElementId(comment.id)}
+      className="flex gap-3"
+      aria-label={`Comentario de ${userDisplayName(comment.author)}`}
+    >
       <TaskAssigneeAvatar assignee={comment.author} className="mt-0.5 size-7" />
       <div className="flex min-w-0 flex-1 flex-col gap-1 rounded-2xl border bg-card px-3 py-2">
         <div className="flex items-center gap-2 text-xs">

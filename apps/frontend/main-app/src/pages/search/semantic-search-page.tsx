@@ -17,6 +17,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useProjects } from '@/hooks/queries/projects/use-projects'
+import { SimilarityBar } from '@/components/similarity-bar'
 import { useSemanticSearch } from '@/hooks/queries/search/use-semantic-search'
 import { getSearchErrorMessage } from '@/services/search/search.service'
 import type { SemanticSearchResult, SemanticSourceType } from '@/services/search/search.types'
@@ -245,7 +246,7 @@ export function SemanticSearchPage() {
             <li key={result.chunkId} className="rounded-2xl border p-3">
               <div className="mb-2 flex flex-wrap items-center gap-2 text-xs">
                 <Badge variant="outline">{sourceBadgeLabel(result.sourceType)}</Badge>
-                <Badge variant="secondary">{Math.round(result.similarity * 100)}%</Badge>
+                <SimilarityBar value={result.similarity} />
                 <span className="text-muted-foreground">{sourceSummary(result)}</span>
               </div>
 

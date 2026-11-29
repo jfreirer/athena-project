@@ -235,6 +235,18 @@ export function TaskFormSheet({
   const type = useWatch({ control: form.control, name: "type" })
   const severity = useWatch({ control: form.control, name: "severity" })
   const resolution = useWatch({ control: form.control, name: "resolution" })
+  const watchedTitle = useWatch({ control: form.control, name: "title" })
+  const watchedDescription = useWatch({ control: form.control, name: "description" })
+  const watchedSteps = useWatch({ control: form.control, name: "stepsToReproduce" })
+  const watchedEnvironment = useWatch({ control: form.control, name: "environment" })
+  // Editing a task whose scope changed: its estimate may not fit it anymore
+  const scopeChanged =
+    !!task &&
+    (watchedTitle.trim() !== task.title ||
+      watchedDescription.trim() !== (task.description ?? "") ||
+      (type === "bug" &&
+        (watchedSteps.trim() !== (task.bug?.stepsToReproduce ?? "") ||
+          watchedEnvironment.trim() !== (task.bug?.environment ?? ""))))
   const rootCause = useWatch({ control: form.control, name: "rootCause" })
   const resolutionSummary = useWatch({ control: form.control, name: "resolutionSummary" })
   const fixedInVersion = useWatch({ control: form.control, name: "fixedInVersion" })
@@ -667,6 +679,7 @@ export function TaskFormSheet({
                                 description: values.description,
                                 stepsToReproduce: values.stepsToReproduce,
                                 environment: values.environment,
+                                taskId: task?.id,
                               }
                             }}
                             onUse={(minutes) =>
@@ -680,6 +693,11 @@ export function TaskFormSheet({
                         <FieldDescription>
                           Tiempo previsto, para compararlo con el registrado.
                         </FieldDescription>
+                        {scopeChanged && (
+                          <p className="text-xs text-warning">
+                            El alcance ha cambiado: revisa la estimación con el botón de sugerencia.
+                          </p>
+                        )}
                         {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                       </Field>
                     )}

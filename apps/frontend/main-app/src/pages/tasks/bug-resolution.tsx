@@ -13,7 +13,6 @@ import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { BUG_RESOLUTION_LABELS } from "@/services/tasks/tasks.mappers"
 import type { BugDetails, BugResolution } from "@/services/tasks/tasks.types"
 import { BugResolutionSelect } from "./task-field-selects"
 
@@ -149,46 +148,5 @@ export function BugResolutionDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** The resolution of a bug in its "Datos del bug" section (edited from the task's menu). */
-export function BugResolutionBlock({ bug }: { bug: BugDetails }) {
-  const documented =
-    bug.resolution || bug.rootCause || bug.resolutionSummary || bug.fixedInVersion
-  return (
-    <div className="flex flex-col gap-3">
-      <h3 className="text-xs text-muted-foreground">Resolución</h3>
-      {documented ? (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs text-muted-foreground">Resolución</dt>
-            <dd className={bug.resolution ? undefined : "text-muted-foreground"}>
-              {bug.resolution ? BUG_RESOLUTION_LABELS[bug.resolution] : "Sin indicar"}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1">
-            <dt className="text-xs text-muted-foreground">Versión corregida</dt>
-            <dd className={bug.fixedInVersion ? "font-mono" : "text-muted-foreground"}>
-              {bug.fixedInVersion ?? "Sin indicar"}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">Causa raíz</dt>
-            <dd className={bug.rootCause ? "whitespace-pre-wrap" : "text-muted-foreground"}>
-              {bug.rootCause ?? "Sin indicar"}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <dt className="text-xs text-muted-foreground">Solución aplicada</dt>
-            <dd className={bug.resolutionSummary ? "whitespace-pre-wrap" : "text-muted-foreground"}>
-              {bug.resolutionSummary ?? "Sin indicar"}
-            </dd>
-          </div>
-        </dl>
-      ) : (
-        <p className="text-sm text-muted-foreground">Sin documentar.</p>
-      )}
-    </div>
   )
 }

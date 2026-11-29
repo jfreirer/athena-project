@@ -51,6 +51,35 @@ class InternalRepository:
         )
         return result.all()
 
+    async def finished_estimates(
+        self, organization_id: uuid.UUID, project_id: uuid.UUID, limit: int
+    ) -> Sequence[Row]:
+        result = await self.db.execute(
+            select(
+                Task.task_id,
+                Task.project_id,
+                Project.key.label("project_key"),
+                Project.name.label("project_name"),
+                Task.number,
+                Task.type,
+                Task.title,
+                category_of(Task.status_id).label("status_category"),
+                Task.estimate_minutes,
+                logged_minutes_of(Task.task_id).label("actual_minutes"),
+            )
+            .join(Project, Project.project_id == Task.project_id)
+            .where(
+                Task.organization_id == organization_id,
+                Task.project_id == project_id,
+                Task.type.in_([TaskType.TASK, TaskType.BUG]),
+                Task.estimate_minutes.is_not(None),
+                category_of(Task.status_id) == StatusCategory.DONE,
+            )
+            .order_by(Task.updated_at.desc(), Task.task_id)
+            .limit(limit)
+        )
+        return result.all()
+
     async def task_assignees(
         self,
         organization_id: uuid.UUID,

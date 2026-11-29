@@ -1,4 +1,5 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import { useLocation } from "@tanstack/react-router"
 import { ChatCircleIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -47,6 +48,20 @@ export function TaskActivityTab({
   const activity = useTaskActivity(projectId, task.number, only)
   const addComment = useAddComment(projectId, task.number)
   const { data: user } = useCurrentUser()
+
+  // A link to a comment (from the assistant) scrolls to it; it may be on a page not loaded yet
+  const hash = useLocation({ select: (location) => location.hash.replace(/^#/, "") })
+  const anchorFound = useRef(false)
+  useEffect(() => {
+    if (!hash.startsWith("comentario-") || anchorFound.current) return
+    const element = document.getElementById(hash)
+    if (element) {
+      anchorFound.current = true
+      element.scrollIntoView({ block: "center" })
+    } else if (activity.hasNextPage && !activity.isFetchingNextPage) {
+      void activity.fetchNextPage()
+    }
+  }, [hash, activity.data, activity.hasNextPage, activity.isFetchingNextPage, activity])
 
   // Pages come newest first: the timeline reads oldest first
   const items = (activity.data?.pages.flatMap((page) => page.items) ?? []).toReversed()

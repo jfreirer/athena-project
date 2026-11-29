@@ -1,3 +1,4 @@
+import re
 import uuid
 from collections.abc import Sequence
 
@@ -10,13 +11,21 @@ from app.modules.auth.dependencies import TenantContext
 from app.modules.indexing.embeddings import Embedder, EmbeddingError
 from app.modules.search.service import Hit, SearchFilters, hybrid_search
 
-from .schemas import HistoryMessage, QueryResponse, SourceRead
+from .schemas import MAX_MESSAGE_LENGTH, HistoryMessage, QueryResponse, SourceRead
 
 SYSTEM_PROMPT = (
     "Eres el asistente de Athena. Responde en espanol de forma clara y accionable. "
     "Si usas el contexto recuperado, cita las fuentes con [n]. "
     "Si no hay informacion suficiente en el contexto, dilo explicitamente y evita inventar."
 )
+
+REWRITE_PROMPT = (
+    "Reescribe la ultima pregunta del usuario para que se entienda sin la conversacion, "
+    "usando solo lo que aparece en ella. No anadas datos nuevos. Responde unicamente con la "
+    "pregunta reescrita, sin explicaciones. Si ya se entiende sola, devuelvela igual."
+)
+
+CODE_PATTERN = re.compile(r"\b[A-Za-z]{2,10}-\d+\b")
 
 
 class ProjectNotFound(Exception):
@@ -64,6 +73,30 @@ def context_prompt(query: str, sources: Sequence[dict]) -> str:
     )
 
 
+async def standalone_query(query: str, history: Sequence[HistoryMessage], llm: LLM) -> str:
+    """The question as it reads without the conversation, to search with it. Without history,
+    or if the rewrite fails, the question is used as it is."""
+    if not history:
+        return query
+    recent = list(history)[-max(0, settings.assistant_history_messages) :]
+    messages = [ChatMessage(role=message.role, content=message.content) for message in recent]
+    messages.append(ChatMessage(role="user", content=f"Pregunta: {query}"))
+    try:
+        generation = await llm.chat(
+            model=settings.assistant_llm_model,
+            system=REWRITE_PROMPT,
+            messages=messages,
+        )
+    except LLMError:
+        return query
+    rewritten = generation.text.strip()
+    if not rewritten or len(rewritten) > MAX_MESSAGE_LENGTH:
+        return query
+    # A code of the question (ATH-12) must reach the search even if the rewrite drops it
+    missing = [code for code in CODE_PATTERN.findall(query) if code not in rewritten]
+    return " ".join([rewritten, *missing])
+
+
 class AssistantService:
     """Answers questions over the indexed content. It stores nothing: the caller keeps the
     conversation and sends the previous turns as ``history``."""
@@ -87,15 +120,16 @@ class AssistantService:
             raise ProjectNotFound()
         visible = [project_id] if project_id is not None else visible_project_ids
 
+        search_query = await standalone_query(query, history, llm)
         try:
-            vector = await embedder.embed_query(query)
+            vector = await embedder.embed_query(search_query)
         except EmbeddingError as exc:
             raise AssistantUnavailable() from exc
 
         hits = await hybrid_search(
             self.db,
             vector,
-            query,
+            search_query,
             SearchFilters(
                 organization_id=self.tenant.organization_id,
                 visible_project_ids=visible,

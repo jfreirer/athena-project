@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Spinner } from "@/components/ui/spinner"
+import { SimilarityBar } from "@/components/similarity-bar"
 import {
   useRateSuggestion,
   useRequestSuggestion,
@@ -23,6 +24,7 @@ import { formatDay, formatRelative } from "@/lib/format"
 import { getBugResolutionErrorMessage } from "@/services/bug-resolution/bug-resolution.service"
 import {
   isInProgress,
+  type Proposal,
   type ProposalConfidence,
   type SimilarBug,
   type Suggestion,
@@ -35,6 +37,14 @@ const STAGE_LABELS: Record<SuggestionStage | "pending", string> = {
   searching: "Buscando bugs parecidos…",
   reading: "Leyendo cómo se resolvieron…",
   drafting: "Redactando propuestas…",
+}
+
+/** How close the bugs a proposal is based on are to this one (the best of them). */
+function referenceSimilarity(suggestion: Suggestion, proposal: Proposal): number | null {
+  const similarities = suggestion.similarBugs
+    .filter((bug) => proposal.referenceKeys.includes(bug.key))
+    .map((bug) => bug.similarity)
+  return similarities.length > 0 ? Math.max(...similarities) : null
 }
 
 const CONFIDENCE_LABELS: Record<ProposalConfidence, string> = {
@@ -64,9 +74,7 @@ function SimilarBugs({ bugs }: { bugs: SimilarBug[] }) {
           <li key={bug.taskId} className="flex flex-col gap-1 p-3 text-sm">
             <div className="flex items-baseline justify-between gap-2">
               <BugLink bug={bug} />
-              <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                {Math.round(bug.similarity * 100)}% parecido
-              </span>
+              <SimilarityBar value={bug.similarity} />
             </div>
             {bug.resolution ? (
               <p className="text-xs text-muted-foreground">
@@ -128,16 +136,19 @@ function SuggestionResult({
         <>
           <ol className="flex flex-col gap-3">
             {suggestion.proposals.map((proposal, index) => (
-              <li key={index} className="flex flex-col gap-2 rounded-2xl border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-medium">{proposal.title}</h3>
+              <li key={index} className="flex flex-col gap-1.5 rounded-2xl border p-3 text-xs">
+                <div className="flex items-center justify-end gap-2">
                   <Badge variant="secondary">{CONFIDENCE_LABELS[proposal.confidence]}</Badge>
+                  {referenceSimilarity(suggestion, proposal) !== null && (
+                    <SimilarityBar value={referenceSimilarity(suggestion, proposal) ?? 0} />
+                  )}
                 </div>
-                <p className="text-sm">
+                <h3 className="text-xs font-medium">{proposal.title}</h3>
+                <p className="text-xs">
                   <span className="text-muted-foreground">Causa probable: </span>
                   {proposal.probableCause}
                 </p>
-                <ol className="ml-5 list-decimal text-sm">
+                <ol className="ml-4 list-decimal text-xs">
                   {proposal.steps.map((step, stepIndex) => (
                     <li key={stepIndex}>{step}</li>
                   ))}

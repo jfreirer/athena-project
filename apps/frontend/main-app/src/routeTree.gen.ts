@@ -35,6 +35,7 @@ import { Route as AuthenticatedProjectsProjectIdOverviewIndexRouteImport } from 
 import { Route as AuthenticatedProjectsProjectIdOverviewBoardRouteImport } from './routes/_authenticated/projects/$projectId/_overview/board'
 import { Route as AuthenticatedProjectsProjectIdOverviewCommentsRouteImport } from './routes/_authenticated/projects/$projectId/_overview/comments'
 import { Route as AuthenticatedProjectsProjectIdOverviewDocumentsRouteImport } from './routes/_authenticated/projects/$projectId/_overview/documents'
+import { Route as AuthenticatedProjectsProjectIdOverviewEstimatesRouteImport } from './routes/_authenticated/projects/$projectId/_overview/estimates'
 import { Route as AuthenticatedProjectsProjectIdOverviewMembersRouteImport } from './routes/_authenticated/projects/$projectId/_overview/members'
 import { Route as AuthenticatedProjectsProjectIdOverviewTimeRouteImport } from './routes/_authenticated/projects/$projectId/_overview/time'
 import { Route as AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport } from './routes/_authenticated/projects/$projectId/tasks/$taskNumber'
@@ -186,6 +187,12 @@ const AuthenticatedProjectsProjectIdOverviewDocumentsRoute =
     path: '/documents',
     getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
   } as any)
+const AuthenticatedProjectsProjectIdOverviewEstimatesRoute =
+  AuthenticatedProjectsProjectIdOverviewEstimatesRouteImport.update({
+    id: '/estimates',
+    path: '/estimates',
+    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
+  } as any)
 const AuthenticatedProjectsProjectIdOverviewMembersRoute =
   AuthenticatedProjectsProjectIdOverviewMembersRouteImport.update({
     id: '/members',
@@ -229,6 +236,7 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
   '/projects/$projectId/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
+  '/projects/$projectId/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
@@ -255,6 +263,7 @@ export interface FileRoutesByTo {
   '/projects/$projectId/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
   '/projects/$projectId/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
+  '/projects/$projectId/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
@@ -286,6 +295,7 @@ export interface FileRoutesById {
   '/_authenticated/projects/$projectId/_overview/board': typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
   '/_authenticated/projects/$projectId/_overview/comments': typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
   '/_authenticated/projects/$projectId/_overview/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
+  '/_authenticated/projects/$projectId/_overview/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/_authenticated/projects/$projectId/_overview/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   '/_authenticated/projects/$projectId/_overview/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/_authenticated/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
@@ -317,6 +327,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/board'
     | '/projects/$projectId/comments'
     | '/projects/$projectId/documents'
+    | '/projects/$projectId/estimates'
     | '/projects/$projectId/members'
     | '/projects/$projectId/time'
     | '/projects/$projectId/tasks/$taskNumber'
@@ -343,6 +354,7 @@ export interface FileRouteTypes {
     | '/projects/$projectId/board'
     | '/projects/$projectId/comments'
     | '/projects/$projectId/documents'
+    | '/projects/$projectId/estimates'
     | '/projects/$projectId/members'
     | '/projects/$projectId/time'
     | '/projects/$projectId/tasks/$taskNumber'
@@ -373,6 +385,7 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$projectId/_overview/board'
     | '/_authenticated/projects/$projectId/_overview/comments'
     | '/_authenticated/projects/$projectId/_overview/documents'
+    | '/_authenticated/projects/$projectId/_overview/estimates'
     | '/_authenticated/projects/$projectId/_overview/members'
     | '/_authenticated/projects/$projectId/_overview/time'
     | '/_authenticated/projects/$projectId/tasks/$taskNumber'
@@ -568,6 +581,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewDocumentsRouteImport
       parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
     }
+    '/_authenticated/projects/$projectId/_overview/estimates': {
+      id: '/_authenticated/projects/$projectId/_overview/estimates'
+      path: '/estimates'
+      fullPath: '/projects/$projectId/estimates'
+      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewEstimatesRouteImport
+      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
+    }
     '/_authenticated/projects/$projectId/_overview/members': {
       id: '/_authenticated/projects/$projectId/_overview/members'
       path: '/members'
@@ -612,6 +632,7 @@ interface AuthenticatedProjectsProjectIdOverviewRouteChildren {
   AuthenticatedProjectsProjectIdOverviewBoardRoute: typeof AuthenticatedProjectsProjectIdOverviewBoardRoute
   AuthenticatedProjectsProjectIdOverviewCommentsRoute: typeof AuthenticatedProjectsProjectIdOverviewCommentsRoute
   AuthenticatedProjectsProjectIdOverviewDocumentsRoute: typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
+  AuthenticatedProjectsProjectIdOverviewEstimatesRoute: typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   AuthenticatedProjectsProjectIdOverviewMembersRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
   AuthenticatedProjectsProjectIdOverviewTimeRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   AuthenticatedProjectsProjectIdOverviewIndexRoute: typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
@@ -625,6 +646,8 @@ const AuthenticatedProjectsProjectIdOverviewRouteChildren: AuthenticatedProjects
       AuthenticatedProjectsProjectIdOverviewCommentsRoute,
     AuthenticatedProjectsProjectIdOverviewDocumentsRoute:
       AuthenticatedProjectsProjectIdOverviewDocumentsRoute,
+    AuthenticatedProjectsProjectIdOverviewEstimatesRoute:
+      AuthenticatedProjectsProjectIdOverviewEstimatesRoute,
     AuthenticatedProjectsProjectIdOverviewMembersRoute:
       AuthenticatedProjectsProjectIdOverviewMembersRoute,
     AuthenticatedProjectsProjectIdOverviewTimeRoute:

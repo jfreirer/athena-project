@@ -94,6 +94,37 @@ async def test_task_effort_never_crosses_organizations(client, factory, world):
     assert response.json() == {"items": []}
 
 
+async def test_finished_estimates_are_the_done_estimated_tasks_of_the_project(client, factory, world):
+    project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
+    done = await factory.task(
+        project, "Exportar", world.admin_a, status="Hecho", estimate_minutes=120
+    )
+    await factory.time_entry(done, world.admin_a, 90)
+    await factory.task(project, "Abierta", world.admin_a, estimate_minutes=60)  # not finished
+    await factory.task(project, "Sin estimar", world.admin_a, status="Hecho")  # no estimate
+    await factory.task(
+        project, "Subtarea", world.admin_a, type=TaskType.SUBTASK, parent=done, status="Hecho"
+    )
+
+    response = await client.post(
+        "/internal/projects/estimate-candidates",
+        json={
+            "organization_id": str(world.org_a.organization_id),
+            "project_id": str(project.project_id),
+            "limit": 10,
+        },
+        headers={"X-Internal-Token": TOKEN},
+    )
+    assert response.status_code == 200
+    [item] = response.json()["items"]
+    assert (item["task_id"], item["title"], item["status_category"]) == (
+        str(done.task_id),
+        "Exportar",
+        "done",
+    )
+    assert (item["estimate_minutes"], item["actual_minutes"]) == (120, 90)
+
+
 async def test_task_assignees(client, factory, world):
     project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
     await factory.project_member(project, world.member_a)

@@ -446,7 +446,7 @@ export function AssistantSidebar() {
               onChange={(event) => setDraft(event.target.value)}
               ref={textareaRef}
               onKeyDown={onKeyDown}
-              placeholder="Pregunta sobre tareas, comentarios y documentos…"
+              placeholder="Pregunta sobre tareas, bugs, comentarios, historial y documentos…"
               aria-label="Mensaje para Athena"
               rows={2}
               maxLength={4000}
