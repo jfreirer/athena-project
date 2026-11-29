@@ -14,8 +14,6 @@ import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { HomeKpis } from "./home-kpis"
 import { MyProjectsCard } from "./my-projects-card"
 import { MyTasksCard } from "./my-tasks-card"
-import { RecentActivityCard } from "./recent-activity-card"
-import { UpcomingCard } from "./upcoming-card"
 
 const dateFormatter = new Intl.DateTimeFormat("es-ES", {
   weekday: "long",
@@ -61,13 +59,9 @@ export default function Dashboard() {
       ) : (
         <>
           <HomeKpis />
-          <div className="grid items-start gap-6 @5xl/main:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-            <div className="flex min-w-0 flex-col gap-6">
-              <MyTasksCard />
-              <UpcomingCard />
-              <MyProjectsCard />
-            </div>
-            <RecentActivityCard />
+          <div className="flex min-w-0 flex-col gap-6">
+            <MyProjectsCard />
+            <MyTasksCard />
           </div>
         </>
       )}

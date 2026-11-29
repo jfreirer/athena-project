@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeftIcon, BugIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, ListChecksIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, ListChecksIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -17,7 +17,7 @@ import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { useTask } from "@/hooks/queries/tasks/use-task"
-import { useCreateTask, useDeleteTask, useUpdateTask } from "@/hooks/queries/tasks/use-task-mutations"
+import { useCreateTask, useDeleteTask } from "@/hooks/queries/tasks/use-task-mutations"
 import { useTasks } from "@/hooks/queries/tasks/use-tasks"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDuration } from "@/lib/duration"
@@ -26,7 +26,7 @@ import { getErrorMessage } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
 import { parseTaskNumber, TASK_TYPE_LABELS, taskTypeWords } from "@/services/tasks/tasks.mappers"
 import { getTaskErrorMessage } from "@/services/tasks/tasks.service"
-import type { Task, TaskUpdateInput } from "@/services/tasks/tasks.types"
+import type { Task } from "@/services/tasks/tasks.types"
 import { useCurrentProject, useProjectPermissions } from "../projects/project-context"
 import { BugSeverityBadge, TaskAssigneeAvatar, TaskPriorityLabel, TaskProgress, TaskStatusLabel, TaskTypeIcon } from "./task-badges"
 import { TaskActivityTab } from "../comments/task-activity-tab"
@@ -43,7 +43,6 @@ const CHILDREN_SIZE = 100
 
 const isNotFound = (error: unknown) => error instanceof ApiError && error.status === 404
 
-type Update = (input: TaskUpdateInput, options?: { onSuccess?: () => void }) => void
 
 /** The title, editable in place: click (or "Editar") to change it, Enter saves, Esc cancels. */
 function QuickAddSubtask({ projectId, task }: { projectId: string; task: Task }) {
@@ -185,7 +184,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   const editable = can("tasks:write")
   const navigate = useNavigate()
   const task = useTask(projectId, number ?? 0, { enabled: number !== null })
-  const updateTask = useUpdateTask(projectId)
   const deleteTask = useDeleteTask(projectId)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -272,8 +270,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   }
 
   const current = task.data
-  const update: Update = (input, options) =>
-    updateTask.mutate({ number: current.number, input }, { onSuccess: options?.onSuccess })
 
   const onDelete = () =>
     deleteTask.mutate(current.number, {
@@ -301,7 +297,7 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   // Tabs this item has (a `?tab=` of another type falls back to the first one)
   const hasChildren = current.type !== "subtask"
   const tabs = [
-    ...(current.bug ? ["bug", "proposals"] : []),
+    ...(current.bug ? ["proposals"] : []),
     ...(hasChildren ? ["children"] : []),
     "activity",
     "time",
@@ -327,15 +323,18 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         title={current.title}
         description={
           <span className="flex flex-col gap-2">
-            <span className="flex flex-col gap-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <TaskTypeIcon type={current.type} />
-                <span>{TASK_TYPE_LABELS[current.type]}</span>
-                <span className="font-mono font-medium text-foreground">{current.identifier}</span>
-              </span>
+            {current.description ? (
+              <span className="whitespace-pre-line">{current.description}</span>
+            ) : (
+              "Sin descripción"
+            )}
+            <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+              <TaskTypeIcon type={current.type} />
+              <span>{TASK_TYPE_LABELS[current.type]}</span>
+              <span className="font-mono font-medium text-foreground">{current.identifier}</span>
               {current.parent && (
-                <span>
-                  Padre:{" "}
+                <>
+                  <span>en</span>
                   <Link
                     to="/projects/$projectId/tasks/$taskNumber"
                     params={{ projectId, taskNumber: String(current.parent.number) }}
@@ -343,14 +342,9 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
                   >
                     {current.parent.identifier} · {current.parent.title}
                   </Link>
-                </span>
+                </>
               )}
             </span>
-            {current.description ? (
-              <span className="whitespace-pre-line">{current.description}</span>
-            ) : (
-              "Sin descripción"
-            )}
           </span>
         }
         actions={
@@ -398,14 +392,14 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         <TaskSummary task={current} />
       </PageHeader>
 
+      {current.bug && (
+        <div className="max-w-4xl [font-size:inherit] [line-height:inherit]">
+          <BugDetailsSection bug={current.bug} />
+        </div>
+      )}
+
       <Tabs value={activeTab} onValueChange={(value) => setTab(value)} className="gap-4">
         <TabsList variant="line" className="w-full justify-start">
-          {current.bug && (
-            <TabsTrigger value="bug" className="flex-none">
-              <BugIcon />
-              Datos del bug
-            </TabsTrigger>
-          )}
           {current.bug && (
             <TabsTrigger value="proposals" className="flex-none">
               <SparkleIcon className="text-ai" />
@@ -436,16 +430,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
             <TabCount value={documentCount.data} />
           </TabsTrigger>
         </TabsList>
-        {current.bug && (
-          <TabsContent value="bug" className="max-w-4xl [font-size:inherit] [line-height:inherit]">
-            <BugDetailsSection
-              bug={current.bug}
-              editable={editable}
-              update={update}
-              saving={updateTask.isPending}
-            />
-          </TabsContent>
-        )}
         {current.bug && (
           <TabsContent
             value="proposals"

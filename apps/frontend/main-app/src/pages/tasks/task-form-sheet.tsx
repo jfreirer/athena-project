@@ -51,7 +51,9 @@ import {
 import { formatDuration, parseDuration } from "@/lib/duration"
 import { getTaskErrorMessage } from "@/services/tasks/tasks.service"
 import type { Task, TaskType } from "@/services/tasks/tasks.types"
+import { AssigneeSuggestionButton } from "./assignee-suggestion-button"
 import { EstimateSuggestionButton } from "./estimate-suggestion-button"
+import { ResolutionFields } from "./bug-resolution"
 import { TaskTypeIcon } from "./task-badges"
 import {
   BugSeveritySelect,
@@ -81,6 +83,11 @@ const taskSchema = z.object({
   stepsToReproduce: z.string().trim().max(20000, "Máximo 20000 caracteres"),
   environment: z.string().trim().max(255, "Máximo 255 caracteres"),
   affectedVersion: z.string().trim().max(50, "Máximo 50 caracteres"),
+  // Resolution of a bug: edited from its menu only (empty: not documented)
+  resolution: z.enum(["", "fixed", "duplicate", "cannot_reproduce", "wont_fix", "works_as_designed"]),
+  rootCause: z.string().trim().max(10000, "Máximo 10000 caracteres"),
+  resolutionSummary: z.string().trim().max(10000, "Máximo 10000 caracteres"),
+  fixedInVersion: z.string().trim().max(50, "Máximo 50 caracteres"),
 })
 
 type TaskFormValues = z.infer<typeof taskSchema>
@@ -125,6 +132,10 @@ function valuesOf(task: Task): TaskFormValues {
     stepsToReproduce: task.bug?.stepsToReproduce ?? "",
     environment: task.bug?.environment ?? "",
     affectedVersion: task.bug?.affectedVersion ?? "",
+    resolution: task.bug?.resolution ?? "",
+    rootCause: task.bug?.rootCause ?? "",
+    resolutionSummary: task.bug?.resolutionSummary ?? "",
+    fixedInVersion: task.bug?.fixedInVersion ?? "",
   }
 }
 
@@ -146,6 +157,10 @@ function toUpdateInput(values: TaskFormValues) {
           stepsToReproduce: values.stepsToReproduce || null,
           environment: values.environment || null,
           affectedVersion: values.affectedVersion || null,
+          resolution: values.resolution || null,
+          rootCause: values.rootCause || null,
+          resolutionSummary: values.resolutionSummary || null,
+          fixedInVersion: values.fixedInVersion || null,
         }
       : undefined,
   }
@@ -211,10 +226,18 @@ export function TaskFormSheet({
       stepsToReproduce: "",
       environment: "",
       affectedVersion: "",
+      resolution: "",
+      rootCause: "",
+      resolutionSummary: "",
+      fixedInVersion: "",
     },
   })
   const type = useWatch({ control: form.control, name: "type" })
   const severity = useWatch({ control: form.control, name: "severity" })
+  const resolution = useWatch({ control: form.control, name: "resolution" })
+  const rootCause = useWatch({ control: form.control, name: "rootCause" })
+  const resolutionSummary = useWatch({ control: form.control, name: "resolutionSummary" })
+  const fixedInVersion = useWatch({ control: form.control, name: "fixedInVersion" })
 
   // Blank form (with the defaults of where it was opened) every time it opens
   const { reset } = form
@@ -236,6 +259,10 @@ export function TaskFormSheet({
       stepsToReproduce: "",
       environment: "",
       affectedVersion: "",
+      resolution: "",
+      rootCause: "",
+      resolutionSummary: "",
+      fixedInVersion: "",
     }),
     [defaults],
   )
@@ -531,12 +558,37 @@ export function TaskFormSheet({
                         <FieldLabel htmlFor="task-assignee" optional>
                           Responsable
                         </FieldLabel>
-                        <TaskAssigneeSelect
-                          id="task-assignee"
-                          projectId={projectId}
-                          value={field.value}
-                          onChange={field.onChange}
-                        />
+                        <div className="flex gap-2">
+                          <TaskAssigneeSelect
+                            id="task-assignee"
+                            projectId={projectId}
+                            value={field.value}
+                            onChange={field.onChange}
+                            className="min-w-0 flex-1"
+                          />
+                          <AssigneeSuggestionButton
+                            projectId={projectId}
+                            getDraft={() => {
+                              const values = form.getValues()
+                              const title = values.title.trim()
+                              if (!title || (values.type !== "task" && values.type !== "bug")) {
+                                return null
+                              }
+                              return {
+                                type: values.type,
+                                title,
+                                description: values.description,
+                                taskId: task?.id ?? null,
+                              }
+                            }}
+                            onUse={(userId) =>
+                              form.setValue("assigneeId", userId, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                            }
+                          />
+                        </div>
                       </Field>
                     )}
                   />
@@ -561,6 +613,26 @@ export function TaskFormSheet({
                 </FormSheetRow>
               </FieldGroup>
             </FormSheetSection>
+
+            {type === "bug" && task && (
+              <FormSheetSection title="Resolución">
+                <ResolutionFields
+                  draft={{
+                    resolution: resolution || null,
+                    rootCause,
+                    resolutionSummary,
+                    fixedInVersion,
+                  }}
+                  onChange={(next) => {
+                    form.setValue("resolution", next.resolution ?? "", { shouldDirty: true })
+                    form.setValue("rootCause", next.rootCause, { shouldDirty: true })
+                    form.setValue("resolutionSummary", next.resolutionSummary, { shouldDirty: true })
+                    form.setValue("fixedInVersion", next.fixedInVersion, { shouldDirty: true })
+                  }}
+                  idPrefix="task-bug"
+                />
+              </FormSheetSection>
+            )}
 
             {(type === "task" || type === "bug") && (
               <FormSheetSection title="Planificación">

@@ -1,3 +1,5 @@
+import type { MemberTeam, MemberTeamDto } from '@/services/members/members.types'
+
 /** `ProjectRole` in the domain API. Hierarchy: admin > member > viewer. */
 export type ProjectRole = 'admin' | 'member' | 'viewer'
 
@@ -56,6 +58,7 @@ export interface ProjectMemberDto {
   role: ProjectRole
   added_at: string
   added_by: string | null
+  teams: MemberTeamDto[]
 }
 
 export interface ProjectMember {
@@ -64,4 +67,6 @@ export interface ProjectMember {
   fullName: string | null
   role: ProjectRole
   addedAt: string
+  /** Teams of the organization the member belongs to. */
+  teams: MemberTeam[]
 }

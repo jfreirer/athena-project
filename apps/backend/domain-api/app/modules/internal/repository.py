@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.modules.activity.models import TaskEvent, TaskEventKind
 from app.modules.comments.models import Comment
-from app.modules.projects.models import Project
+from app.modules.projects.models import Project, ProjectMember
 from app.modules.tasks.models import BugDetails, BugResolution, Task, TaskType
 from app.modules.time_entries.repository import logged_minutes_of
 from app.modules.users.models import User
@@ -43,6 +43,42 @@ class InternalRepository:
                 logged_minutes_of(Task.task_id).label("actual_minutes"),
             )
             .join(Project, Project.project_id == Task.project_id)
+            .where(
+                Task.organization_id == organization_id,
+                Task.project_id.in_(project_ids),
+                Task.task_id.in_(task_ids),
+            )
+        )
+        return result.all()
+
+    async def task_assignees(
+        self,
+        organization_id: uuid.UUID,
+        project_id: uuid.UUID,
+        project_ids: Sequence[uuid.UUID],
+        task_ids: Sequence[uuid.UUID],
+    ) -> Sequence[Row]:
+        if not project_ids or not task_ids:
+            return []
+        result = await self.db.execute(
+            select(
+                Task.task_id,
+                Project.key.label("project_key"),
+                Task.number,
+                Task.title,
+                category_of(Task.status_id).label("status_category"),
+                Task.assignee_id,
+                User.full_name,
+                User.email,
+                ProjectMember.user_id.is_not(None).label("assignee_is_member"),
+            )
+            .join(Project, Project.project_id == Task.project_id)
+            .outerjoin(User, User.user_id == Task.assignee_id)
+            .outerjoin(
+                ProjectMember,
+                (ProjectMember.project_id == project_id)
+                & (ProjectMember.user_id == Task.assignee_id),
+            )
             .where(
                 Task.organization_id == organization_id,
                 Task.project_id.in_(project_ids),

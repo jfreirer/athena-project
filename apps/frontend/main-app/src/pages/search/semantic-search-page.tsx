@@ -174,7 +174,7 @@ export function SemanticSearchPage() {
           <SelectTrigger variant="pill" aria-label="Proyecto">
             <SelectValue placeholder={projects.isPending ? 'Cargando proyectos...' : 'Toda la organizacion'} />
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent className="w-max max-w-[min(36rem,calc(100vw-2rem))]">
             <SelectGroup>
               {projectSelectItems.map((item) => (
                 <SelectItem key={item.value} value={item.value}>

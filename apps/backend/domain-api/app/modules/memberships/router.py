@@ -62,7 +62,7 @@ def _already_member() -> HTTPException:
     )
 
 
-@router.get("", response_model=Page[OrganizationMemberRead])
+@router.get("", response_model=Page[OrganizationMemberDetail])
 async def list_members(
     tenant: OrganizationReader,
     pagination: Pagination,

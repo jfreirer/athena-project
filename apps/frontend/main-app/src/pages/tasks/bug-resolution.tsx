@@ -1,5 +1,4 @@
-import { useState, type FormEvent } from "react"
-import { PencilSimpleIcon } from "@phosphor-icons/react"
+import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -15,12 +14,10 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { BUG_RESOLUTION_LABELS } from "@/services/tasks/tasks.mappers"
-import type { BugDetails, BugResolution, TaskUpdateInput } from "@/services/tasks/tasks.types"
+import type { BugDetails, BugResolution } from "@/services/tasks/tasks.types"
 import { BugResolutionSelect } from "./task-field-selects"
 
-type Update = (input: TaskUpdateInput, options?: { onSuccess?: () => void }) => void
-
-interface ResolutionDraft {
+export interface ResolutionDraft {
   resolution: BugResolution | null
   rootCause: string
   resolutionSummary: string
@@ -42,7 +39,7 @@ const resolutionInput = (draft: ResolutionDraft): Partial<BugDetails> => ({
 })
 
 /** Resolution, root cause, what was done and fixed version, edited together. */
-function ResolutionFields({
+export function ResolutionFields({
   draft,
   onChange,
   idPrefix,
@@ -155,54 +152,13 @@ export function BugResolutionDialog({
   )
 }
 
-/** The resolution of a bug in its "Datos del bug" section, read or edited in place. */
-export function BugResolutionBlock({
-  bug,
-  editable,
-  update,
-  saving,
-}: {
-  bug: BugDetails
-  editable: boolean
-  update: Update
-  saving: boolean
-}) {
-  const [draft, setDraft] = useState<ResolutionDraft | null>(null)
-
-  if (draft) {
-    const onSubmit = (event: FormEvent) => {
-      event.preventDefault()
-      update({ bug: resolutionInput(draft) }, { onSuccess: () => setDraft(null) })
-    }
-    return (
-      <form onSubmit={onSubmit} className="flex flex-col gap-3">
-        <ResolutionFields draft={draft} onChange={setDraft} idPrefix="bug-detail" autoFocus />
-        <div className="flex gap-2">
-          <Button type="submit" size="sm" disabled={saving}>
-            {saving && <Spinner data-icon="inline-start" />}
-            Guardar
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={() => setDraft(null)}>
-            Cancelar
-          </Button>
-        </div>
-      </form>
-    )
-  }
-
+/** The resolution of a bug in its "Datos del bug" section (edited from the task's menu). */
+export function BugResolutionBlock({ bug }: { bug: BugDetails }) {
   const documented =
     bug.resolution || bug.rootCause || bug.resolutionSummary || bug.fixedInVersion
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs text-muted-foreground">Resolución</h3>
-        {editable && (
-          <Button variant="ghost" size="sm" onClick={() => setDraft(draftOf(bug))}>
-            <PencilSimpleIcon data-icon="inline-start" />
-            {documented ? "Editar" : "Documentar"}
-          </Button>
-        )}
-      </div>
+      <h3 className="text-xs text-muted-foreground">Resolución</h3>
       {documented ? (
         <dl className="grid gap-3 text-sm sm:grid-cols-2">
           <div className="flex flex-col gap-1">

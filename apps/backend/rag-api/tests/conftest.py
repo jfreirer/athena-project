@@ -118,7 +118,7 @@ RAG_TABLES = (
 )
 CORE_TABLES = (
     "core.task_events, core.comments, core.time_entries, core.bug_details, core.tasks, "
-    "core.workflow_transitions, core.workflow_statuses, core.project_members, "
+    "core.project_members, "
     "core.projects, core.memberships, core.users, core.organizations"
 )
 

@@ -6,6 +6,7 @@ from pydantic import SecretStr
 from conftest import auth
 
 from app.core.config import settings
+from app.modules.memberships.models import MembershipRole
 from app.modules.tasks.models import TaskType
 
 TOKEN = "internal-token-for-tests-0123456789abcdef"
@@ -91,6 +92,51 @@ async def test_task_effort_never_crosses_organizations(client, factory, world):
         headers={"X-Internal-Token": TOKEN},
     )
     assert response.json() == {"items": []}
+
+
+async def test_task_assignees(client, factory, world):
+    project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
+    await factory.project_member(project, world.member_a)
+    other = await factory.project(world.org_a, "OPS", "Ops", world.admin_a)
+    # Member of OPS only: never a member of ATH
+    ops_only = await factory.user("ops@acme.test")
+    await factory.membership(ops_only, world.org_a, MembershipRole.CONTRIBUTOR)
+    await factory.project_member(other, ops_only)
+    done = await factory.task(
+        project, "Exportar", world.admin_a, status="Hecho", assignee_id=world.member_a.user_id
+    )
+    unassigned = await factory.task(project, "Sin responsable", world.admin_a, status="Hecho")
+    # Member of OPS, not of ATH: the suggestion must not offer them for ATH
+    elsewhere = await factory.task(
+        other, "Otro proyecto", world.admin_a, status="Hecho", assignee_id=ops_only.user_id
+    )
+
+    response = await client.post(
+        "/internal/tasks/assignees",
+        json={
+            "organization_id": str(world.org_a.organization_id),
+            "project_id": str(project.project_id),
+            "project_ids": [str(project.project_id), str(other.project_id)],
+            "task_ids": [str(done.task_id), str(unassigned.task_id), str(elsewhere.task_id)],
+        },
+        headers={"X-Internal-Token": TOKEN},
+    )
+    assert response.status_code == 200
+    by_task = {item["task_id"]: item for item in response.json()["items"]}
+    assert by_task[str(done.task_id)] == {
+        "task_id": str(done.task_id),
+        "key": "ATH-1",
+        "title": "Exportar",
+        "status_category": "done",
+        "assignee_id": str(world.member_a.user_id),
+        "assignee_name": world.member_a.full_name or world.member_a.email,
+        "assignee_is_member": True,
+    }
+    assert by_task[str(unassigned.task_id)]["assignee_id"] is None
+    assert by_task[str(unassigned.task_id)]["assignee_name"] is None
+    assert by_task[str(unassigned.task_id)]["assignee_is_member"] is False
+    assert by_task[str(elsewhere.task_id)]["assignee_id"] == str(ops_only.user_id)
+    assert by_task[str(elsewhere.task_id)]["assignee_is_member"] is False
 
 
 # BUGS

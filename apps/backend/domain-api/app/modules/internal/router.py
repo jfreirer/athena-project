@@ -19,6 +19,9 @@ from .schemas import (
     ResolvedBug,
     StructureEpic,
     StructureItem,
+    TaskAssignee,
+    TaskAssigneesRequest,
+    TaskAssigneesResponse,
     TaskEffort,
     TaskEffortRequest,
     TaskEffortResponse,
@@ -61,6 +64,29 @@ async def task_effort(data: TaskEffortRequest, db: DBSession):
                 status_category=row.status_category,
                 estimate_minutes=row.estimate_minutes,
                 actual_minutes=row.actual_minutes,
+            )
+            for row in rows
+        ]
+    )
+
+
+@router.post("/tasks/assignees", response_model=TaskAssigneesResponse)
+async def task_assignees(data: TaskAssigneesRequest, db: DBSession):
+    """Assignee and status category of work items. Used by the assignee suggestions of
+    rag-api."""
+    rows = await InternalRepository(db).task_assignees(
+        data.organization_id, data.project_id, data.project_ids, data.task_ids
+    )
+    return TaskAssigneesResponse(
+        items=[
+            TaskAssignee(
+                task_id=row.task_id,
+                key=f"{row.project_key}-{row.number}",
+                title=row.title,
+                status_category=row.status_category,
+                assignee_id=row.assignee_id,
+                assignee_name=(row.full_name or row.email) if row.assignee_id else None,
+                assignee_is_member=bool(row.assignee_is_member),
             )
             for row in rows
         ]

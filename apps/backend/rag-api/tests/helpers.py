@@ -50,27 +50,14 @@ async def create_project(session, organization_id, key: str = "ATH") -> uuid.UUI
 
 
 async def create_task(session, organization_id, project_id, number: int = 1) -> uuid.UUID:
-    status_id = await insert_returning(
-        session,
-        "INSERT INTO core.workflow_statuses "
-        "(organization_id, project_id, name, category, position, is_initial) "
-        "VALUES (:organization_id, :project_id, :name, 'todo', :number, :initial) "
-        "RETURNING status_id",
-        organization_id=organization_id,
-        project_id=project_id,
-        name=f"Status {number}",
-        number=number,
-        initial=number == 1,
-    )
     return await insert_returning(
         session,
         "INSERT INTO core.tasks (organization_id, project_id, number, type, title, status_id) "
-        "VALUES (:organization_id, :project_id, :number, 'task', 'A task', :status_id) "
+        "VALUES (:organization_id, :project_id, :number, 'task', 'A task', 'todo') "
         "RETURNING task_id",
         organization_id=organization_id,
         project_id=project_id,
         number=number,
-        status_id=status_id,
     )
 
 

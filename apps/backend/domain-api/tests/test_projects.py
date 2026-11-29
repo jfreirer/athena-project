@@ -321,3 +321,17 @@ async def test_leaving_the_organization_removes_project_memberships(client, worl
     assert (await client.delete(f"/members/{world.member_a.user_id}", headers=headers)).status_code == 204
     response = await client.get(f"/projects/{project.project_id}/members", headers=headers)
     assert response.json() == []
+
+
+async def test_project_members_come_with_their_teams(client, world: World, factory):
+    project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
+    await factory.project_member(project, world.member_a)
+    data = await factory.team(world.org_a, "Data", world.admin_a)
+    await factory.team_member(data, world.member_a)
+
+    response = await client.get(
+        f"/projects/{project.project_id}/members", headers=auth(world.admin_a, world.org_a)
+    )
+    assert response.status_code == 200
+    [member] = [m for m in response.json() if m["user_id"] == str(world.member_a.user_id)]
+    assert "Data" in [team["name"] for team in member["teams"]]

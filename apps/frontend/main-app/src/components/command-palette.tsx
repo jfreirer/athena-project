@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { useNavigate } from "@tanstack/react-router"
 import { useQueries } from "@tanstack/react-query"
+import { defaultFilter } from "cmdk"
 import {
   ArrowRightIcon,
   BuildingsIcon,
@@ -89,6 +90,9 @@ interface CommandPaletteProps {
   onOpenAssistant?: () => void
 }
 
+/** Lowercase and without accents, so that "ambito" finds "Ámbito". */
+const plain = (text: string) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase()
+
 /**
  * Command palette (⌘K): jump to a page, a project or a task (type `ATH-12`, or search tasks by
  * title), switch organization, change the theme or open the assistant. What the user cannot do
@@ -176,7 +180,13 @@ function PaletteContent({
   const others = organizations.data?.filter((organization) => organization.id !== organizationId) ?? []
 
   return (
-    <Command loop className="rounded-xl bg-popover">
+    <Command
+      loop
+      className="rounded-xl bg-popover"
+      filter={(value, search, keywords) =>
+        defaultFilter(plain(value), plain(search), keywords?.map(plain))
+      }
+    >
       <CommandInput value={query} onValueChange={setQuery} placeholder="Busca una página, un proyecto, una tarea o un comando…" />
       <CommandList>
         {showEmpty && <CommandEmpty>Nada coincide con «{query}».</CommandEmpty>}

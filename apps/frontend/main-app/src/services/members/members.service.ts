@@ -25,6 +25,18 @@ function toMember(dto: MemberDto): Member {
   }
 }
 
+function toMemberDetail(dto: MemberDetailDto): MemberDetail {
+  return {
+    ...toMember(dto),
+    teams: dto.teams.map((team) => ({
+      id: team.team_id,
+      name: team.name,
+      description: team.description,
+      addedAt: team.added_at,
+    })),
+  }
+}
+
 function toMemberStats(dto: MemberStatsDto): MemberStats {
   return {
     total: dto.total,
@@ -47,28 +59,19 @@ export type MembersRequest = ListRequest<MemberSortField>
 /** Members of the active organization (`X-Organization-Id`). Writes require admin or superadmin. */
 export const membersService = {
   /** One page of members (by name unless `request.sort` says otherwise). */
+  /** One page of members, each with the teams it belongs to. */
   getMembers: async (request: MembersRequest, signal?: AbortSignal) =>
     toPage(
-      await domainApiClient.get<PageDto<MemberDto>>('/members', {
+      await domainApiClient.get<PageDto<MemberDetailDto>>('/members', {
         params: toListParams(request),
         signal,
       }),
-      toMember,
+      toMemberDetail,
     ),
 
   /** A member and the teams it belongs to. 404 if it is not a member of the organization. */
-  getMember: async (userId: string, signal?: AbortSignal): Promise<MemberDetail> => {
-    const dto = await domainApiClient.get<MemberDetailDto>(`/members/${userId}`, { signal })
-    return {
-      ...toMember(dto),
-      teams: dto.teams.map((team) => ({
-        id: team.team_id,
-        name: team.name,
-        description: team.description,
-        addedAt: team.added_at,
-      })),
-    }
-  },
+  getMember: async (userId: string, signal?: AbortSignal): Promise<MemberDetail> =>
+    toMemberDetail(await domainApiClient.get<MemberDetailDto>(`/members/${userId}`, { signal })),
 
   /** KPIs over every member of the organization (not just one page). */
   getStats: async (signal?: AbortSignal): Promise<MemberStats> =>

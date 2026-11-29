@@ -9,6 +9,7 @@ from app.core.listing import Sorting
 from app.modules.activity.recorder import record_unassignment
 from app.modules.organizations.schemas import OrganizationRead
 from app.modules.organizations.service import OrganizationService
+from app.modules.teams.models import Team
 from app.modules.users.models import User
 from app.modules.users.schemas import UserCreate
 from app.modules.users.service import UserService
@@ -41,6 +42,23 @@ from .schemas import (
 
 # Window of the "recently joined" KPI
 RECENT_MEMBER_DAYS = 30
+
+
+def _member_detail(
+    user: User, membership: Membership, teams: Sequence[tuple[Team, datetime.datetime]]
+) -> OrganizationMemberDetail:
+    return OrganizationMemberDetail(
+        **_member_read(user, membership).model_dump(),
+        teams=[
+            MemberTeamRead(
+                team_id=team.team_id,
+                name=team.name,
+                description=team.description,
+                added_at=added_at,
+            )
+            for team, added_at in teams
+        ],
+    )
 
 
 def _member_read(user: User, membership: Membership) -> OrganizationMemberRead:
@@ -143,9 +161,9 @@ class MembershipService:
         offset: int,
         search: str | None = None,
         sorting: Sorting[MemberSort] = DEFAULT_MEMBER_SORTING,
-    ) -> tuple[list[OrganizationMemberRead], int]:
-        """One page of members (by name unless ``sorting`` says otherwise) and the total
-        number of matching members.
+    ) -> tuple[list[OrganizationMemberDetail], int]:
+        """One page of members (by name unless ``sorting`` says otherwise), each with its
+        teams, and the total number of matching members.
 
         ``search`` filters by email or full name (case-insensitive, contains).
         """
@@ -153,7 +171,15 @@ class MembershipService:
             organization_id, limit=limit, offset=offset, search=search, sorting=sorting
         )
         total = await self.repository.count_members(organization_id, search)
-        return [_member_read(user, membership) for user, membership in rows], total
+        teams: dict[uuid.UUID, list[tuple[Team, datetime.datetime]]] = {}
+        for user_id, team, added_at in await self.repository.list_teams_of_members(
+            organization_id, [user.user_id for user, _ in rows]
+        ):
+            teams.setdefault(user_id, []).append((team, added_at))
+        return [
+            _member_detail(user, membership, teams.get(user.user_id, []))
+            for user, membership in rows
+        ], total
 
     async def member_stats(self, organization_id: uuid.UUID) -> MemberStats:
         since = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=RECENT_MEMBER_DAYS)
@@ -180,24 +206,31 @@ class MembershipService:
         assert user is not None  # guaranteed by the FK users <- memberships
         return user, membership
 
-    async def get_member_detail(
-        self, organization_id: uuid.UUID, user_id: uuid.UUID
-    ) -> OrganizationMemberDetail:
-        """A member and the teams of the organization it belongs to."""
-        user, membership = await self.get_member(organization_id, user_id)
-        rows = await self.repository.list_member_teams(organization_id, user_id)
-        return OrganizationMemberDetail(
-            **_member_read(user, membership).model_dump(),
-            teams=[
+    async def teams_of_members(
+        self, organization_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
+    ) -> dict[uuid.UUID, list[MemberTeamRead]]:
+        """The teams of each user (of the organization), by name."""
+        teams: dict[uuid.UUID, list[MemberTeamRead]] = {}
+        for user_id, team, added_at in await self.repository.list_teams_of_members(
+            organization_id, user_ids
+        ):
+            teams.setdefault(user_id, []).append(
                 MemberTeamRead(
                     team_id=team.team_id,
                     name=team.name,
                     description=team.description,
                     added_at=added_at,
                 )
-                for team, added_at in rows
-            ],
-        )
+            )
+        return teams
+
+    async def get_member_detail(
+        self, organization_id: uuid.UUID, user_id: uuid.UUID
+    ) -> OrganizationMemberDetail:
+        """A member and the teams of the organization it belongs to."""
+        user, membership = await self.get_member(organization_id, user_id)
+        rows = await self.repository.list_member_teams(organization_id, user_id)
+        return _member_detail(user, membership, rows)
 
     async def add_member_by_email(
         self, organization_id: uuid.UUID, data: MemberAdd, *, actor_is_superadmin: bool = False

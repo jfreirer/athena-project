@@ -23,6 +23,7 @@ from .schemas import (
     MyProjectRead,
     ProjectCreate,
     ProjectMemberAdd,
+    ProjectMemberDetail,
     ProjectMemberRead,
     ProjectMemberRoleUpdate,
     ProjectSort,
@@ -155,7 +156,7 @@ async def delete_project(project_id: uuid.UUID, tenant: AdminTenant, db: DBSessi
 # Members
 
 
-@router.get("/{project_id}/members", response_model=list[ProjectMemberRead])
+@router.get("/{project_id}/members", response_model=list[ProjectMemberDetail])
 async def list_project_members(project_id: uuid.UUID, context: ProjectViewer, db: DBSession):
     try:
         return await ProjectService(db).list_members(project_id, context.tenant.organization_id)

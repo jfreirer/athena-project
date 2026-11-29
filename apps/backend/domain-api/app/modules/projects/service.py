@@ -23,6 +23,7 @@ from .repository import DEFAULT_PROJECT_SORTING, ProjectRepository
 from .schemas import (
     MyProjectRead,
     ProjectCreate,
+    ProjectMemberDetail,
     ProjectMemberRead,
     ProjectRead,
     ProjectSort,
@@ -207,10 +208,19 @@ class ProjectService:
 
     async def list_members(
         self, project_id: uuid.UUID, organization_id: uuid.UUID
-    ) -> list[ProjectMemberRead]:
+    ) -> list[ProjectMemberDetail]:
         await self.get_project(project_id, organization_id)
         rows = await self.repository.list_members(project_id, organization_id)
-        return [_member_read(user, member) for user, member in rows]
+        teams = await self.memberships.teams_of_members(
+            organization_id, [user.user_id for user, _ in rows]
+        )
+        return [
+            ProjectMemberDetail(
+                **_member_read(user, member).model_dump(),
+                teams=teams.get(user.user_id, []),
+            )
+            for user, member in rows
+        ]
 
     async def add_member(
         self,

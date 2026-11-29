@@ -38,6 +38,34 @@ class TaskEffortResponse(BaseModel):
     items: list[TaskEffort]
 
 
+class TaskAssigneesRequest(BaseModel):
+    """Assignees of work items, only within this organization and these projects (the
+    ones rag-api already authorized for the user). ``project_id``: the project the item
+    is being created in; it tells whether each assignee is one of its members."""
+
+    organization_id: uuid.UUID
+    project_id: uuid.UUID
+    project_ids: list[uuid.UUID] = Field(max_length=MAX_IDS)
+    task_ids: list[uuid.UUID] = Field(max_length=MAX_IDS)
+
+
+class TaskAssignee(BaseModel):
+    task_id: uuid.UUID
+    # ATH-12
+    key: str
+    title: str
+    status_category: StatusCategory
+    # Null: unassigned
+    assignee_id: uuid.UUID | None
+    assignee_name: str | None
+    # Member of the requested project (not necessarily of the item's project)
+    assignee_is_member: bool
+
+
+class TaskAssigneesResponse(BaseModel):
+    items: list[TaskAssignee]
+
+
 # BUGS (resolution proposals of rag-api)
 
 # Characters kept of each long text sent to rag-api (it goes into an LLM prompt)

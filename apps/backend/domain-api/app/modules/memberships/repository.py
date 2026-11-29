@@ -176,6 +176,27 @@ class MembershipRepository:
         )
         return result.all()
 
+    async def list_teams_of_members(
+        self, organization_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
+    ) -> Sequence[Row[tuple[uuid.UUID, Team, datetime.datetime]]]:
+        """Teams of the organization of each of these users, with the date each was added."""
+        if not user_ids:
+            return []
+        result = await self.db.execute(
+            select(TeamMember.user_id, Team, TeamMember.created_at)
+            .join(
+                Team,
+                (TeamMember.team_id == Team.team_id)
+                & (TeamMember.organization_id == Team.organization_id),
+            )
+            .where(
+                TeamMember.organization_id == organization_id,
+                TeamMember.user_id.in_(user_ids),
+            )
+            .order_by(func.lower(Team.name), Team.team_id)
+        )
+        return result.all()
+
     async def member_stats(
         self, organization_id: uuid.UUID, joined_since: datetime.datetime
     ) -> Row[tuple[int, int, int, int, int]]:

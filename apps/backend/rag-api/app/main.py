@@ -10,6 +10,7 @@ from app.modules.assistant.router import router as assistant_router
 from app.modules.bug_resolution.router import router as bug_resolution_router
 from app.modules.documents.router import router as documents_router
 from app.modules.estimates.router import router as estimates_router
+from app.modules.assignees.router import router as assignees_router
 from app.modules.indexing.router import router as indexing_router
 from app.modules.indexing.models import EMBEDDING_DIMENSIONS
 from app.modules.planning.router import router as planning_router
@@ -68,6 +69,7 @@ app.include_router(indexing_router)
 app.include_router(settings_router)
 app.include_router(assistant_router)
 app.include_router(estimates_router)
+app.include_router(assignees_router)
 app.include_router(bug_resolution_router)
 app.include_router(planning_router)
 

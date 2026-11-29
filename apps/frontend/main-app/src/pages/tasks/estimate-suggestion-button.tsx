@@ -12,8 +12,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { Spinner } from "@/components/ui/spinner"
-import { useEstimateSuggestion } from "@/hooks/queries/estimates/use-estimate-suggestion"
 import { aiButtonClassName } from "@/lib/ai-button"
+import { useEstimateSuggestion } from "@/hooks/queries/estimates/use-estimate-suggestion"
 import { formatDuration } from "@/lib/duration"
 import { getEstimateErrorMessage } from "@/services/estimates/estimates.service"
 import type {

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { UsersThreeIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { Badge } from "@/components/ui/badge"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -139,6 +140,7 @@ export function ProjectMembersPage() {
               <TableRow>
                 <TableHead>Miembro</TableHead>
                 <TableHead>Rol</TableHead>
+                <TableHead>Equipos</TableHead>
                 {canManage && (
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
@@ -173,6 +175,20 @@ export function ProjectMembersPage() {
                   </TableCell>
                   <TableCell>
                     <ProjectRoleBadge role={member.role} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {member.teams.map((team) => (
+                        <Badge
+                          key={team.id}
+                          variant="secondary"
+                          className="h-4 px-1.5 text-[0.625rem]"
+                          title={team.description ?? undefined}
+                        >
+                          {team.name}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">

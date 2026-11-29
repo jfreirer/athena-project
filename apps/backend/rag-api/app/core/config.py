@@ -87,6 +87,13 @@ class Settings(BaseSettings):
     # Weight multiplier of the references of the same project
     estimate_same_project_boost: float = 1.25
 
+    # Assignee suggestions: similar tasks read from the index per draft
+    assignee_candidates: int = 20
+    # Similar tasks below this similarity are ignored
+    assignee_min_similarity: float = 0.65
+    # People suggested at most
+    assignee_max_suggestions: int = 3
+
     # LLM (Gemini API, same key as the embeddings)
     llm_timeout_seconds: int = 180
     assistant_llm_model: str = "gemini-3.8-flash"

@@ -5,6 +5,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, field_validator
 
+from app.modules.memberships.schemas import MemberTeamRead
+
 from .models import ProjectRole
 
 # Accepted in any casing and stored uppercase (" ath " -> "ATH"). Same rule as
@@ -102,6 +104,12 @@ class ProjectMemberRead(BaseModel):
     added_at: datetime.datetime
     # Audit: user_id of who added the member. null = unknown
     added_by: uuid.UUID | None
+
+
+class ProjectMemberDetail(ProjectMemberRead):
+    """A project member with the teams of the organization it belongs to."""
+
+    teams: list[MemberTeamRead]
 
 
 class ProjectMemberAdd(BaseModel):
