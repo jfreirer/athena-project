@@ -268,6 +268,10 @@ async def test_report(client, world: World, setup: Setup, factory: Factory):
         ("2026-10-05", 0),
         ("2026-10-12", 45),
     ]
+    assert [(u["user"]["email"], u["week_start"], u["minutes"]) for u in body["by_user_week"]] == [
+        ("member@a.example.com", "2026-09-28", 150),
+        ("admin@a.example.com", "2026-10-12", 45),
+    ]
 
     # Without a period: everything, weeks from the first to the last entry
     body = (await client.get(f"{setup.url}/time/report", headers=headers)).json()
@@ -283,5 +287,5 @@ async def test_report(client, world: World, setup: Setup, factory: Factory):
 
 async def test_empty_report(client, world: World, setup: Setup):
     body = (await client.get(f"{setup.url}/time/report", headers=auth(world.member_a, world.org_a))).json()
-    assert (body["total_minutes"], body["by_user"], body["by_week"]) == (0, [], [])
+    assert (body["total_minutes"], body["by_user"], body["by_week"], body["by_user_week"]) == (0, [], [], [])
     assert [e["epic"]["identifier"] for e in body["by_epic"] if e["epic"]] == ["ATH-1"]

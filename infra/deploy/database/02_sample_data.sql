@@ -10,11 +10,12 @@
 --     están deshabilitados
 --   - 4 equipos por organización, con sus miembros
 --   - 20 proyectos por organización (100 en total), con sus miembros
---   - entre 50 y 64 elementos de trabajo por proyecto (épicas, tareas, bugs y
+--   - entre 120 y 199 elementos de trabajo por proyecto (épicas, tareas, bugs y
 --     subtareas), con detalles de bug, historial, tiempo registrado y comentarios
 --     repartidos entre los miembros de cada proyecto
---   - rag.app_settings con su fila única (sin clave de Gemini ni indexación
---     automática); el resto de tablas de rag quedan vacías
+--   - rag.app_settings: su fila la crea 01_schema.sql y aquí se asigna al
+--     superadministrador; el resto de tablas de rag quedan vacías (los cursores del
+--     sondeo también los crea 01_schema.sql)
 --
 -- Títulos, descripciones, bugs, comentarios y tiempo se generan con los documentos de
 -- cada tipo de proyecto (infra/deploy/database/<organización>/), así que los datos
@@ -44,6 +45,14 @@ INSERT INTO text_template (kind, body) VALUES
     ('description', 'Alcance mínimo: el caso principal. Fuera de alcance: la migración de datos históricos.'),
     ('description', 'Petición de varios usuarios en las últimas semanas. Hay que decidir si se resuelve de forma puntual o con un cambio más amplio.'),
     ('description', 'Parte del plan trimestral. Criterio de hecho: probado en preproducción y comunicado al equipo de soporte.'),
+    ('description', 'Problema observado por operaciones durante el último cierre de mes; afecta a varios equipos.'),
+    ('description', 'Hay que mantener la compatibilidad con la versión anterior de la API durante dos ciclos.'),
+    ('description', 'Requisito del cliente piloto: la exportación debe respetar el formato del informe corporativo.'),
+    ('description', 'Deuda técnica acumulada: se aprovecha para limpiar el módulo antes de tocarlo.'),
+    ('description', 'Pendiente desde la revisión de seguridad del trimestre; prioridad alta para el equipo.'),
+    ('description', 'Duplicado parcial de una petición anterior; conviene revisar lo ya entregado.'),
+    ('description', 'Medir antes y después con los datos del entorno de preproducción.'),
+    ('description', 'Impacta en el tiempo de respuesta del panel de control para usuarios con muchos proyectos.'),
     ('comment', 'Lo reviso hoy y te comento.'),
     ('comment', 'Ya tengo una primera versión en la rama, pendiente de revisión.'),
     ('comment', '¿Podemos acordar el alcance antes de seguir? Creo que se está ampliando.'),
@@ -59,6 +68,40 @@ INSERT INTO text_template (kind, body) VALUES
     ('comment', '¿Alguien más ha visto este comportamiento? Me pasa de forma intermitente.'),
     ('comment', 'Ojo con el rendimiento: con muchos registros tarda varios segundos.'),
     ('comment', 'Cerrado por mi parte, que alguien confirme en producción.'),
+    ('comment', 'Me bloquea para seguir: necesito un ejemplo de datos reales para validarlo.'),
+    ('comment', 'Hablado con soporte: el caso se repite cuando el usuario cambia de organización.'),
+    ('comment', '¿Esto ya estaba en la versión anterior o es nuevo?'),
+    ('comment', 'Revisé el diff: falta la prueba de los casos vacíos.'),
+    ('comment', 'Pasado a revisión; hay que confirmar con el equipo de datos antes de cerrar.'),
+    ('comment', 'Con el cambio de la semana pasada debería funcionar; pendiente de comprobar en staging.'),
+    ('comment', 'Coordinado con plataforma: comparten el mismo problema en el balanceador.'),
+    ('comment', 'La métrica no cuadra con el informe de cierre; reviso la fuente de datos.'),
+    ('comment', 'Abro un bug aparte para los permisos; esta tarea cubre solo la interfaz.'),
+    ('comment', 'Estimación ajustada tras ver el historial: el primer intento subestimó la integración.'),
+    ('comment', 'Necesito confirmación de si el valor por defecto debe ser el anterior.'),
+    ('comment', 'En producción desde el martes sin incidencias reportadas.'),
+    ('comment', 'Falla solo con archivos grandes; el límite del proxy está en 10 MB.'),
+    ('comment', 'Documentación actualizada en el runbook, enlazada en la descripción.'),
+    ('comment', 'Pendiente de la aprobación de seguridad para la rotación de claves.'),
+    ('comment', 'No hay capacidad esta semana; lo retomo la siguiente.'),
+    ('comment', 'Revisado con accesibilidad: falta el texto alternativo en dos pantallas.'),
+    ('comment', 'Los tiempos de respuesta mejoran un 30 % con la caché nueva; adjunto la medición.'),
+    ('comment', 'Propongo cerrar esta parte y abrir otra tarea para la exportación a PDF.'),
+    ('comment', 'Queda una duda sobre la zona horaria de los informes diarios; lo miro mañana.'),
+    ('comment', 'El cliente piloto confirma que el flujo es correcto; solo pide cambiar un texto.'),
+    ('comment', 'Hay que avisar a finanzas antes de cambiar la fórmula del cálculo mensual.'),
+    ('comment', 'Se repite el fallo en el entorno de pruebas de la semana pasada.'),
+    ('comment', 'He dejado el plan de pruebas en la wiki del equipo.'),
+    ('comment', 'No lo cierro hasta que el índice nuevo esté en producción.'),
+    ('comment', 'Con los datos de octubre el resultado cambia; conviene revisarlo antes del informe.'),
+    ('comment', 'Aplico los cambios de la revisión y vuelvo a pedirla.'),
+    ('comment', '¿Lo puede revisar alguien de datos? Afecta a las tablas que consume el cuadro de mando.'),
+    ('comment', 'Primera versión desplegada en preproducción; faltan las pruebas de carga.'),
+    ('comment', 'El error desaparece al reiniciar el servicio: probablemente es una fuga de memoria.'),
+    ('comment', 'Depende de la integración de facturación; no empezamos hasta que esté cerrada.'),
+    ('comment', 'Pasa en Safari y en Chrome con zoom al 125 %; adjunto captura.'),
+    ('comment', 'Se puede reutilizar lo que hizo el equipo de la otra organización: mirad la tarea relacionada.'),
+    ('comment', 'Sacamos esta funcionalidad del alcance del trimestre y la movemos al siguiente.'),
     ('project_comment', 'Objetivo de este trimestre: cerrar la primera versión y empezar las pruebas con clientes piloto.'),
     ('project_comment', 'Reunión de seguimiento el viernes a las 10:00. Traed el estado de vuestras tareas.'),
     ('project_comment', 'Recordad actualizar las estimaciones antes de la planificación del siguiente ciclo.'),
@@ -1181,7 +1224,7 @@ FROM project_map;
 CREATE TEMP TABLE project_plan ON COMMIT DROP AS
 SELECT p.*,
     8 + floor(random() * 8)::int AS team_size,
-    50 + floor(random() * 15)::int AS n_items,
+    120 + floor(random() * 80)::int AS n_items,
     3 + floor(random() * 3)::int AS n_epics,
     least(1.0::float8, greatest(0.0::float8,
         extract(epoch FROM CURRENT_TIMESTAMP - p.created_at)::float8 / 86400 / 200 + (random() - 0.5) * 0.3)) AS maturity
@@ -1501,24 +1544,30 @@ WHERE i.type <> 'epic' AND i.rank > 0 AND i.assignee_id IS NOT NULL;
 
 CREATE TEMP TABLE comment_seed ON COMMIT DROP AS
 SELECT x.organization_id, x.project_id, x.task_id, x.n, x.ts, x.pick_doc, x.pick_checklist,
+    x.project_key, x.n_items,
     x.ts + (CURRENT_TIMESTAMP - x.ts) * random() * 0.5 AS edited_ts,
-    random() AS roll_edit
+    random() AS roll_edit,
+    random() AS roll_ref
 FROM (
     SELECT i.organization_id, i.project_id, i.item_id AS task_id, n,
         i.created_at + (CURRENT_TIMESTAMP - i.created_at) * random() AS ts,
-        i.pick_doc, i.pick_checklist
+        i.pick_doc, i.pick_checklist, p.key AS project_key, p.n_items
     FROM item_full i
-    CROSS JOIN LATERAL generate_series(1, 1 + floor(random() * 3)::int) AS n
-    WHERE i.detail_roll > 0.6
+    JOIN project_plan p ON p.project_id = i.project_id
+    CROSS JOIN LATERAL generate_series(1, 1 + floor(random() * 5)::int) AS n
+    WHERE i.detail_roll > 0.3
 ) x;
 
 INSERT INTO core.comments (comment_id, organization_id, project_id, task_id, author_id, body, created_at, updated_at, edited_at)
 SELECT uuidv7(), c.organization_id, c.project_id, c.task_id, author.user_id,
-    CASE WHEN c.roll_edit > 0.5
+    (CASE WHEN c.roll_edit > 0.5
         THEN format('Esto está recogido en «%s»; falta cumplir: %s.', c.pick_doc,
             lower(left(rtrim(c.pick_checklist, '.'), 1)) || substr(rtrim(c.pick_checklist, '.'), 2))
         ELSE (SELECT tt.body FROM text_template tt WHERE tt.kind = 'comment' ORDER BY random() + c.n * 0 LIMIT 1)
-    END,
+    END)
+    || CASE WHEN c.roll_ref < 0.3
+        THEN ' Relacionado con ' || c.project_key || '-' || (1 + floor(random() * c.n_items))::int || '.'
+        ELSE '' END,
     c.ts,
     CASE WHEN c.roll_edit < 0.25 THEN c.edited_ts ELSE c.ts END,
     CASE WHEN c.roll_edit < 0.25 THEN c.edited_ts END
@@ -1550,11 +1599,11 @@ CROSS JOIN LATERAL (
 ) author;
 
 -- ---------------------------------------------------------------------------
--- Ajustes de rag: la fila única, sin clave de Gemini y sin indexación automática
+-- Ajustes de rag: quien los guardó es el superadministrador de la demo
 -- ---------------------------------------------------------------------------
 
-INSERT INTO rag.app_settings (singleton, google_api_key_encrypted, auto_indexing, updated_by, updated_at)
-SELECT true, NULL, false, u.user_id, CURRENT_TIMESTAMP
+UPDATE rag.app_settings
+SET updated_by = u.user_id
 FROM user_map u
 WHERE u.is_superadmin;
 

@@ -18,6 +18,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from sqlalchemy import Select, and_, delete, func, select, tuple_
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -85,9 +86,37 @@ def _job_row(source_type: SyncedSourceType, row) -> dict:
     return job
 
 
+async def ensure_cursors(db: AsyncSession) -> None:
+    """A source without its cursor would be skipped by every polling pass, and nothing would
+    be indexed. The missing cursors start now: only the changes from here on are read (no
+    backfill of the existing rows)."""
+    now = datetime.datetime.now(datetime.UTC)
+    created = (
+        (
+            await db.execute(
+                pg_insert(SyncCursor)
+                .values(
+                    [
+                        {"source_type": source, "last_seen_at": now, "last_seen_id": None}
+                        for source in SyncedSourceType
+                    ]
+                )
+                .on_conflict_do_nothing(index_elements=[SyncCursor.source_type])
+                .returning(SyncCursor.source_type)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if created:
+        logger.warning("Created the missing sync cursors, starting now: %s", ", ".join(created))
+    await db.commit()
+
+
 async def poll_core(db: AsyncSession) -> int:
     """One polling pass over every source. Returns the number of changed rows read.
     The cursors are locked (SKIP LOCKED): two workers never poll the same source."""
+    await ensure_cursors(db)
     overlap = datetime.timedelta(minutes=settings.sync_overlap_minutes)
     feeds = _feeds()
     total = 0

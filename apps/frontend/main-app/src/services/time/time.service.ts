@@ -89,6 +89,11 @@ export const timeService = {
       })),
       byUser: dto.by_user.map((row) => ({ user: toUser(row.user), minutes: row.minutes })),
       byWeek: dto.by_week.map((row) => ({ weekStart: row.week_start, minutes: row.minutes })),
+      byUserWeek: dto.by_user_week.map((row) => ({
+        user: toUser(row.user),
+        weekStart: row.week_start,
+        minutes: row.minutes,
+      })),
     }
   },
 }

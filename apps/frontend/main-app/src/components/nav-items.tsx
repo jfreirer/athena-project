@@ -1,6 +1,7 @@
 import {
   BookOpenIcon,
   BuildingsIcon,
+  ChartBarIcon,
   DatabaseIcon,
   GearSixIcon,
   KanbanIcon,
@@ -24,6 +25,12 @@ export const workspaceNavItems: NavItem[] = [
     title: "Proyectos",
     to: "/projects",
     icon: <KanbanIcon />,
+    permission: "projects:read",
+  },
+  {
+    title: "Análisis",
+    to: "/analysis",
+    icon: <ChartBarIcon />,
     permission: "projects:read",
   },
 ]

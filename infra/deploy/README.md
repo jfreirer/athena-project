@@ -298,7 +298,7 @@ Flexible Server.
 Para la demo, después de `01_schema.sql` se ejecuta
 [`infra/deploy/database/02_sample_data.sql`](./database/02_sample_data.sql): 5
 organizaciones, 100 usuarios (incluido el superadministrador) con roles mezclados en las
-organizaciones y los proyectos, 100 proyectos con 50 a 64 elementos de trabajo cada uno, y su historial, tiempo, comentarios y
+organizaciones y los proyectos, 100 proyectos con 120 a 199 elementos de trabajo cada uno, y su historial, tiempo, comentarios y
 equipos. La contraseña de todos los usuarios es `tfguocjuliofr` y sus correos
 terminan en `@athenatfg.dev`. No es compatible con los
 `sample_data*.sql` antiguos: no hace falta ejecutarlos. Los títulos, descripciones, bugs y comentarios

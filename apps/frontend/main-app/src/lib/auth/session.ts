@@ -25,6 +25,9 @@ interface EndSessionOptions {
 export async function endSession({ router, queryClient, preserveLocation = false }: EndSessionOptions) {
   const redirect = preserveLocation ? sanitizeRedirect(router.state.location.href) : undefined
   clearCredentials()
-  await router.navigate({ to: '/login', search: { redirect }, replace: true })
+  // Requests still in flight belong to the ended session: stop them, and the polling with them
+  await queryClient.cancelQueries()
+  // Not awaited: a navigation that waits on pending work must not keep the session from ending
+  void router.navigate({ to: '/login', search: { redirect }, replace: true })
   queryClient.clear()
 }

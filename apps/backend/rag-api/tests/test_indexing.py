@@ -576,6 +576,33 @@ async def test_cursor_advances_and_backfill_resets_it(db, world, embedder):
     assert cursor.last_seen_at is None
 
 
+async def test_missing_cursors_start_now_without_backfilling(db, world, embedder):
+    # A row changed a day ago: it is history, not a change to index
+    await db.execute(
+        text("UPDATE core.tasks SET updated_at = now() - interval '1 day' WHERE task_id = :id"),
+        {"id": world.task_id},
+    )
+    await db.execute(text("DELETE FROM rag.sync_cursors"))
+    await db.commit()
+    try:
+        await poll_core(db)
+        cursors = (await db.execute(select(SyncCursor))).scalars().all()
+        assert len(cursors) == 4
+        assert all(cursor.last_seen_at is not None for cursor in cursors)
+        assert await scalar(db, "SELECT count(*) FROM rag.ingestion_jobs WHERE task_id = :id", id=world.task_id) == 0
+    finally:
+        await db.rollback()
+        await db.execute(text("DELETE FROM rag.sync_cursors"))
+        await db.execute(
+            text(
+                "INSERT INTO rag.sync_cursors (source_type, last_seen_at, last_seen_id) VALUES"
+                " ('project', NULL, NULL), ('task', NULL, NULL), ('comment', NULL, NULL),"
+                " ('task_history', NULL, NULL)"
+            )
+        )
+        await db.commit()
+
+
 async def test_polling_pages_through_many_rows(db, world, embedder, monkeypatch):
     monkeypatch.setattr(settings, "sync_batch_size", 2)
     for number in range(2, 7):

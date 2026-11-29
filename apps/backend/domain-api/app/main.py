@@ -14,6 +14,7 @@ from app.modules.projects.router import router as projects_router
 from app.modules.tasks.router import router as tasks_router
 from app.modules.teams.router import router as teams_router
 from app.modules.time_entries.router import router as time_router
+from app.modules.analysis.router import router as analysis_router
 from app.modules.users.router import router as users_router
 from app.modules.workflows.router import router as workflow_router
 
@@ -59,6 +60,7 @@ app.include_router(projects_router)
 app.include_router(tasks_router)
 app.include_router(workflow_router)
 app.include_router(time_router)
+app.include_router(analysis_router)
 app.include_router(comments_router)
 app.include_router(activity_router)
 app.include_router(home_router)

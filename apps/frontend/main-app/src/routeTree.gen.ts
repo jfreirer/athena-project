@@ -18,6 +18,7 @@ import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedProjectsRouteRouteImport } from './routes/_authenticated/projects/route'
 import { Route as AuthenticatedTeamsRouteRouteImport } from './routes/_authenticated/teams/route'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin/settings'
+import { Route as AuthenticatedAnalysisIndexRouteImport } from './routes/_authenticated/analysis/index'
 import { Route as AuthenticatedDocumentsIndexRouteImport } from './routes/_authenticated/documents/index'
 import { Route as AuthenticatedIndexingIndexRouteImport } from './routes/_authenticated/indexing/index'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members/index'
@@ -37,7 +38,6 @@ import { Route as AuthenticatedProjectsProjectIdOverviewCommentsRouteImport } fr
 import { Route as AuthenticatedProjectsProjectIdOverviewDocumentsRouteImport } from './routes/_authenticated/projects/$projectId/_overview/documents'
 import { Route as AuthenticatedProjectsProjectIdOverviewEstimatesRouteImport } from './routes/_authenticated/projects/$projectId/_overview/estimates'
 import { Route as AuthenticatedProjectsProjectIdOverviewMembersRouteImport } from './routes/_authenticated/projects/$projectId/_overview/members'
-import { Route as AuthenticatedProjectsProjectIdOverviewTimeRouteImport } from './routes/_authenticated/projects/$projectId/_overview/time'
 import { Route as AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport } from './routes/_authenticated/projects/$projectId/tasks/$taskNumber'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
@@ -85,6 +85,12 @@ const AuthenticatedAdminSettingsRoute =
   AuthenticatedAdminSettingsRouteImport.update({
     id: '/admin/settings',
     path: '/admin/settings',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedAnalysisIndexRoute =
+  AuthenticatedAnalysisIndexRouteImport.update({
+    id: '/analysis/',
+    path: '/analysis/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedDocumentsIndexRoute =
@@ -199,12 +205,6 @@ const AuthenticatedProjectsProjectIdOverviewMembersRoute =
     path: '/members',
     getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
   } as any)
-const AuthenticatedProjectsProjectIdOverviewTimeRoute =
-  AuthenticatedProjectsProjectIdOverviewTimeRouteImport.update({
-    id: '/time',
-    path: '/time',
-    getParentRoute: () => AuthenticatedProjectsProjectIdOverviewRoute,
-  } as any)
 const AuthenticatedProjectsProjectIdTasksTaskNumberRoute =
   AuthenticatedProjectsProjectIdTasksTaskNumberRouteImport.update({
     id: '/tasks/$taskNumber',
@@ -224,6 +224,7 @@ export interface FileRoutesByFullPath {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
+  '/analysis/': typeof AuthenticatedAnalysisIndexRoute
   '/documents/': typeof AuthenticatedDocumentsIndexRoute
   '/indexing/': typeof AuthenticatedIndexingIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
@@ -238,7 +239,6 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/projects/$projectId/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
-  '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
   '/projects/$projectId/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
@@ -251,6 +251,7 @@ export interface FileRoutesByTo {
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
+  '/analysis': typeof AuthenticatedAnalysisIndexRoute
   '/documents': typeof AuthenticatedDocumentsIndexRoute
   '/indexing': typeof AuthenticatedIndexingIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
@@ -265,7 +266,6 @@ export interface FileRoutesByTo {
   '/projects/$projectId/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/projects/$projectId/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/projects/$projectId/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
-  '/projects/$projectId/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
 }
 export interface FileRoutesById {
@@ -282,6 +282,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/_authenticated/teams/$teamId': typeof AuthenticatedTeamsTeamIdRoute
+  '/_authenticated/analysis/': typeof AuthenticatedAnalysisIndexRoute
   '/_authenticated/documents/': typeof AuthenticatedDocumentsIndexRoute
   '/_authenticated/indexing/': typeof AuthenticatedIndexingIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
@@ -297,7 +298,6 @@ export interface FileRoutesById {
   '/_authenticated/projects/$projectId/_overview/documents': typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   '/_authenticated/projects/$projectId/_overview/estimates': typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   '/_authenticated/projects/$projectId/_overview/members': typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
-  '/_authenticated/projects/$projectId/_overview/time': typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   '/_authenticated/projects/$projectId/tasks/$taskNumber': typeof AuthenticatedProjectsProjectIdTasksTaskNumberRoute
   '/_authenticated/projects/$projectId/_overview/': typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
@@ -315,6 +315,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/members/$userId'
     | '/teams/$teamId'
+    | '/analysis/'
     | '/documents/'
     | '/indexing/'
     | '/members/'
@@ -329,7 +330,6 @@ export interface FileRouteTypes {
     | '/projects/$projectId/documents'
     | '/projects/$projectId/estimates'
     | '/projects/$projectId/members'
-    | '/projects/$projectId/time'
     | '/projects/$projectId/tasks/$taskNumber'
     | '/projects/$projectId/'
   fileRoutesByTo: FileRoutesByTo
@@ -342,6 +342,7 @@ export interface FileRouteTypes {
     | '/admin/settings'
     | '/members/$userId'
     | '/teams/$teamId'
+    | '/analysis'
     | '/documents'
     | '/indexing'
     | '/members'
@@ -356,7 +357,6 @@ export interface FileRouteTypes {
     | '/projects/$projectId/documents'
     | '/projects/$projectId/estimates'
     | '/projects/$projectId/members'
-    | '/projects/$projectId/time'
     | '/projects/$projectId/tasks/$taskNumber'
   id:
     | '__root__'
@@ -372,6 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/settings'
     | '/_authenticated/members/$userId'
     | '/_authenticated/teams/$teamId'
+    | '/_authenticated/analysis/'
     | '/_authenticated/documents/'
     | '/_authenticated/indexing/'
     | '/_authenticated/members/'
@@ -387,7 +388,6 @@ export interface FileRouteTypes {
     | '/_authenticated/projects/$projectId/_overview/documents'
     | '/_authenticated/projects/$projectId/_overview/estimates'
     | '/_authenticated/projects/$projectId/_overview/members'
-    | '/_authenticated/projects/$projectId/_overview/time'
     | '/_authenticated/projects/$projectId/tasks/$taskNumber'
     | '/_authenticated/projects/$projectId/_overview/'
   fileRoutesById: FileRoutesById
@@ -460,6 +460,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/settings'
       fullPath: '/admin/settings'
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/analysis/': {
+      id: '/_authenticated/analysis/'
+      path: '/analysis'
+      fullPath: '/analysis/'
+      preLoaderRoute: typeof AuthenticatedAnalysisIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/documents/': {
@@ -595,13 +602,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRouteImport
       parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
     }
-    '/_authenticated/projects/$projectId/_overview/time': {
-      id: '/_authenticated/projects/$projectId/_overview/time'
-      path: '/time'
-      fullPath: '/projects/$projectId/time'
-      preLoaderRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRouteImport
-      parentRoute: typeof AuthenticatedProjectsProjectIdOverviewRoute
-    }
     '/_authenticated/projects/$projectId/tasks/$taskNumber': {
       id: '/_authenticated/projects/$projectId/tasks/$taskNumber'
       path: '/tasks/$taskNumber'
@@ -634,7 +634,6 @@ interface AuthenticatedProjectsProjectIdOverviewRouteChildren {
   AuthenticatedProjectsProjectIdOverviewDocumentsRoute: typeof AuthenticatedProjectsProjectIdOverviewDocumentsRoute
   AuthenticatedProjectsProjectIdOverviewEstimatesRoute: typeof AuthenticatedProjectsProjectIdOverviewEstimatesRoute
   AuthenticatedProjectsProjectIdOverviewMembersRoute: typeof AuthenticatedProjectsProjectIdOverviewMembersRoute
-  AuthenticatedProjectsProjectIdOverviewTimeRoute: typeof AuthenticatedProjectsProjectIdOverviewTimeRoute
   AuthenticatedProjectsProjectIdOverviewIndexRoute: typeof AuthenticatedProjectsProjectIdOverviewIndexRoute
 }
 
@@ -650,8 +649,6 @@ const AuthenticatedProjectsProjectIdOverviewRouteChildren: AuthenticatedProjects
       AuthenticatedProjectsProjectIdOverviewEstimatesRoute,
     AuthenticatedProjectsProjectIdOverviewMembersRoute:
       AuthenticatedProjectsProjectIdOverviewMembersRoute,
-    AuthenticatedProjectsProjectIdOverviewTimeRoute:
-      AuthenticatedProjectsProjectIdOverviewTimeRoute,
     AuthenticatedProjectsProjectIdOverviewIndexRoute:
       AuthenticatedProjectsProjectIdOverviewIndexRoute,
   }
@@ -723,6 +720,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAnalysisIndexRoute: typeof AuthenticatedAnalysisIndexRoute
   AuthenticatedDocumentsIndexRoute: typeof AuthenticatedDocumentsIndexRoute
   AuthenticatedIndexingIndexRoute: typeof AuthenticatedIndexingIndexRoute
   AuthenticatedSearchIndexRoute: typeof AuthenticatedSearchIndexRoute
@@ -738,6 +736,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+  AuthenticatedAnalysisIndexRoute: AuthenticatedAnalysisIndexRoute,
   AuthenticatedDocumentsIndexRoute: AuthenticatedDocumentsIndexRoute,
   AuthenticatedIndexingIndexRoute: AuthenticatedIndexingIndexRoute,
   AuthenticatedSearchIndexRoute: AuthenticatedSearchIndexRoute,

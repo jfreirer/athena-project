@@ -11,6 +11,8 @@
 --   - schema rag (rag-api): 12 tablas
 --   - tablas alembic_version de cada schema, con el head de su cadena de
 --     migraciones: core = 5c1e7a9b3d20, rag = e4b8c2f1a7d3
+--   - una fila por fuente en rag.sync_cursors (sin ella el worker no indexa esa fuente)
+--   - la fila única de rag.app_settings (sin clave de Gemini y sin indexación automática)
 --
 -- Todo va en una transaccion: si algo falla, no queda nada a medias.
 --
@@ -2285,6 +2287,16 @@ ALTER TABLE ONLY rag.project_plan_drafts
 -- ============================================================
 INSERT INTO core.alembic_version (version_num) VALUES ('5c1e7a9b3d20');
 INSERT INTO rag.alembic_version (version_num) VALUES ('e4b8c2f1a7d3');
+
+-- Ajustes de rag: la fila única, sin clave de Gemini y sin indexación automática. Sin
+-- ella la aplicación usa esos mismos valores por defecto.
+INSERT INTO rag.app_settings (singleton, google_api_key_encrypted, auto_indexing, updated_by, updated_at)
+VALUES (true, NULL, false, NULL, CURRENT_TIMESTAMP);
+
+-- Cursores del sondeo de indexación, como la migracion a134f587e17a: una fila por fuente.
+-- Sin ellas el worker salta la fuente y no indexa nada. En una base vacia empiezan sin
+-- posicion (no hay historico que reindexar).
+INSERT INTO rag.sync_cursors (source_type) VALUES ('project'), ('task'), ('comment'), ('task_history');
 
 COMMIT;
 

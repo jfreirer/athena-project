@@ -76,6 +76,7 @@ export interface TimeReportDto {
   by_epic: { epic: TimeTaskDto | null; estimate_minutes: number; logged_minutes: number }[]
   by_user: { user: TimeUserDto; minutes: number }[]
   by_week: { week_start: string; minutes: number }[]
+  by_user_week: { user: TimeUserDto; week_start: string; minutes: number }[]
 }
 
 export interface TimeReport {
@@ -90,6 +91,8 @@ export interface TimeReport {
   byUser: { user: TimeUser; minutes: number }[]
   /** Every week of the period (Monday), even empty ones. */
   byWeek: { weekStart: string; minutes: number }[]
+  /** Time of each person in each week with entries. */
+  byUserWeek: { user: TimeUser; weekStart: string; minutes: number }[]
 }
 
 /** Period of the report, both ends included (`YYYY-MM-DD`); open when omitted. */

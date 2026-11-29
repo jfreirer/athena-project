@@ -16,6 +16,7 @@ from .repository import TimeEntryRepository
 from .schemas import (
     ReportEpicRead,
     ReportUserRead,
+    ReportUserWeekRead,
     ReportWeekRead,
     TaskTimeRead,
     TimeEntryCreate,
@@ -192,6 +193,11 @@ class TimeEntryService:
             for user, minutes in await self.repository.logged_by_user(pid, date_from, date_to)
         ]
 
+        by_user_week = [
+            ReportUserWeekRead(user=_user_ref(user), week_start=week, minutes=minutes)
+            for user, week, minutes in await self.repository.logged_by_user_week(pid, date_from, date_to)
+        ]
+
         weeks = dict(await self.repository.logged_by_week(pid, date_from, date_to))
         # A closed period (validated by the router) is shown whole; otherwise from the
         # first to the last week with entries
@@ -217,4 +223,5 @@ class TimeEntryService:
             by_epic=by_epic,
             by_user=by_user,
             by_week=by_week,
+            by_user_week=by_user_week,
         )

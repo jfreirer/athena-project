@@ -2,7 +2,6 @@ import { useState } from "react"
 import { Link, Outlet, useMatchRoute, useNavigate } from "@tanstack/react-router"
 import {
   ChatCircleIcon,
-  ClockIcon,
   ColumnsIcon,
   DotsThreeIcon,
   FilesIcon,
@@ -38,7 +37,6 @@ const TABS = [
   { value: "backlog", to: "/projects/$projectId", label: "Backlog", icon: ListBulletsIcon },
   { value: "board", to: "/projects/$projectId/board", label: "Tablero", icon: ColumnsIcon },
   { value: "members", to: "/projects/$projectId/members", label: "Miembros", icon: UsersThreeIcon },
-  { value: "time", to: "/projects/$projectId/time", label: "Horas", icon: ClockIcon },
   { value: "comments", to: "/projects/$projectId/comments", label: "Comentarios", icon: ChatCircleIcon },
   { value: "documents", to: "/projects/$projectId/documents", label: "Documentos", icon: FilesIcon },
   { value: "estimates", to: "/projects/$projectId/estimates", label: "Estimaciones", icon: TargetIcon },

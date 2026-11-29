@@ -100,6 +100,13 @@ class ReportWeekRead(BaseModel):
     minutes: int
 
 
+class ReportUserWeekRead(BaseModel):
+    user: TimeEntryUserRead
+    # Monday of the week
+    week_start: datetime.date
+    minutes: int
+
+
 class TimeReportRead(BaseModel):
     """Time logged on a project in a period (both ends included; open if omitted)."""
 
@@ -115,3 +122,5 @@ class TimeReportRead(BaseModel):
     by_user: list[ReportUserRead]
     # Every week of the period (or between the first and the last entry), even empty
     by_week: list[ReportWeekRead]
+    # Time of each person in each week with entries (the other weeks are left out)
+    by_user_week: list[ReportUserWeekRead]
