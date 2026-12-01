@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
-import { ArrowLeftIcon, AtIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, GraphIcon, ListChecksIcon, MagnifyingGlassIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { ArrowLeftIcon, AtIcon, ChatCircleIcon, ClockIcon, DotsThreeIcon, FilesIcon, GraphIcon, ListChecksIcon, PencilSimpleIcon, PlusIcon, SparkleIcon, TrashIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -34,6 +34,8 @@ import { BugDetailsSection } from "./bug-details-section"
 import { DocumentsBrowser } from "../documents/documents-browser"
 import { BugResolutionPanel } from "./bug-resolution-panel"
 import { MentionsPanel, RelatedPanel } from "./related-panel"
+import { useTaskMentions } from "@/hooks/queries/mentions/use-mentions"
+import { useRelatedItems } from "@/hooks/queries/related/use-related-items"
 import { EstimateReviewNote } from "./estimate-review-note"
 import { TaskFormSheet } from "./task-form-sheet"
 import { TASK_TABS } from "./task-tabs"
@@ -259,6 +261,10 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
   const documentCount = useDocumentCount(
     task.data ? { scope: "task", projectId, taskId: task.data.id } : null,
   )
+  // The panels of "Relacionados" and "Menciones" read the same queries
+  const related = useRelatedItems(projectId, task.data?.id ?? "", !!task.data)
+  const mentions = useTaskMentions(projectId, task.data?.id ?? "", !!task.data)
+  const relatedCount = related.data ? related.data.tasks.length + related.data.documents.length : 0
 
   const backToBacklog = (
     <Button
@@ -415,10 +421,6 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
         }
         actions={
           <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm" nativeButton={false} render={<Link to="/search" />}>
-              <MagnifyingGlassIcon data-icon="inline-start" />
-              Buscar contexto
-            </Button>
             {(editable || can("tasks:delete")) && (
               <DropdownMenu>
                 <DropdownMenuTrigger
@@ -500,10 +502,12 @@ export function TaskDetailPage({ projectId, taskNumber }: { projectId: string; t
           <TabsTrigger value="related" className="flex-none">
             <GraphIcon className="text-ai" />
             Relacionados
+            <TabCount value={relatedCount} />
           </TabsTrigger>
           <TabsTrigger value="mentions" className="flex-none">
             <AtIcon className="text-ai" />
             Menciones
+            <TabCount value={mentions.data?.length} />
           </TabsTrigger>
         </TabsList>
         {hasChildren && (

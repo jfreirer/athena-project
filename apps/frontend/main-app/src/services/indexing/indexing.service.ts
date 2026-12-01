@@ -59,6 +59,8 @@ export const indexingService = {
         source_type: request.sourceType,
         status: request.status,
         search: request.search?.trim() || undefined,
+        sort: request.sort,
+        order: request.sort ? request.order : undefined,
       },
       signal,
     })

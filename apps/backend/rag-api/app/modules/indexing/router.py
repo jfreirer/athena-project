@@ -13,6 +13,7 @@ from app.modules.auth.dependencies import AdminTenant
 from .admin_schemas import (
     ExclusionInput,
     IndexItem,
+    IndexItemSort,
     IndexOverview,
     ItemStatus,
     QueuedResponse,
@@ -21,6 +22,7 @@ from .admin_schemas import (
     ReindexInput,
     ReindexPendingInput,
 )
+from app.core.listing import SortOrder
 from .admin_service import ExclusionNotFound, IndexAdminService, ItemExcluded, ItemNotFound
 from .models import ExclusionScope, SourceType
 
@@ -45,9 +47,14 @@ async def list_items(
     source_type: Annotated[SourceType | None, Query()] = None,
     item_status: Annotated[ItemStatus | None, Query(alias="status")] = None,
     search: Annotated[str | None, Query(max_length=255)] = None,
+    sort: Annotated[
+        IndexItemSort | None,
+        Query(description="Field to sort by (the most recently changed first when omitted)"),
+    ] = None,
+    order: Annotated[SortOrder, Query(description="asc or desc")] = SortOrder.ASC,
 ):
     items, total = await IndexAdminService(db, tenant).list_items(
-        source_type, status=item_status, search=search, pagination=pagination
+        source_type, status=item_status, search=search, pagination=pagination, sort=sort, order=order
     )
     return Page.build(items, total, pagination)
 

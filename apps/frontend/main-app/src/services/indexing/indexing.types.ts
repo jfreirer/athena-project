@@ -1,4 +1,4 @@
-import type { PageDto } from '@/lib/http/pagination'
+import type { PageDto, SortOrder } from '@/lib/http/pagination'
 
 /** What an item is: a project, a task (and its history), a comment or a document. */
 export type IndexSourceType = 'project' | 'task' | 'task_history' | 'comment' | 'document'
@@ -80,11 +80,18 @@ export interface IndexOverview {
   lastJobFinishedAt: string | null
 }
 
+/** What the list of items can be sorted by (`IndexItemSort` in the API). */
+export const INDEX_SORT_FIELDS = ['type', 'title', 'scope', 'status', 'chunks', 'indexed_at'] as const
+export type IndexItemSortField = (typeof INDEX_SORT_FIELDS)[number]
+
 export interface IndexItemsRequest {
   /** Omitted: every type together. */
   sourceType?: IndexSourceType
   status?: IndexItemStatus
   search?: string
+  /** Omitted: the most recently changed first. */
+  sort?: IndexItemSortField
+  order?: SortOrder
   page: number
   pageSize: number
 }

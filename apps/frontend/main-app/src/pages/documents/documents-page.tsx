@@ -1,8 +1,4 @@
-import { MagnifyingGlassIcon } from "@phosphor-icons/react"
-import { Link } from "@tanstack/react-router"
-
 import { PageHeader } from "@/components/page-header"
-import { Button } from "@/components/ui/button"
 import { usePermissions } from "@/hooks/use-permissions"
 import { DocumentsBrowser } from "./documents-browser"
 import { useUrlBrowserState } from "./documents-state"
@@ -23,12 +19,6 @@ export function DocumentsPage() {
       <PageHeader
         title="Documentación"
         description="Documentos de la organización, de sus proyectos y de sus tareas."
-        actions={
-          <Button variant="outline" size="sm" nativeButton={false} render={<Link to="/search" />}>
-            <MagnifyingGlassIcon data-icon="inline-start" />
-            Buscar en documentación
-          </Button>
-        }
       />
       <DocumentsBrowser
         container={ORGANIZATION}

@@ -22,6 +22,19 @@ class ItemStatus(StrEnum):
     EXCLUDED = "excluded"
 
 
+class IndexItemSort(StrEnum):
+    """What the list of items can be sorted by. Without one, the most recently changed first."""
+
+    TYPE = "type"
+    TITLE = "title"
+    # By project code, then by task code: what is of the organization (no code) goes last
+    SCOPE = "scope"
+    # Problems first: failed, queued, not indexed, indexed, excluded
+    STATUS = "status"
+    CHUNKS = "chunks"
+    INDEXED_AT = "indexed_at"
+
+
 class ExcludedBy(StrEnum):
     """Why an item is excluded: itself, or something that contains it."""
 

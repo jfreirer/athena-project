@@ -12,7 +12,7 @@ export const HEADER_MARK =
 interface PageHeaderProps {
   title: ReactNode
   description?: ReactNode
-  /** Buttons at the end of the title row. */
+  /** Buttons right next to the title, on its row. */
   actions?: ReactNode
   /** Anything that belongs under the description (links, badges). */
   children?: ReactNode
@@ -35,13 +35,15 @@ export function PageHeader({
   markClassName,
 }: PageHeaderProps) {
   return (
-    <header className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-2", className)}>
+    <header className={className}>
       <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK, markClassName)}>
-        <h1 className="text-xl font-semibold tracking-tight break-words">{title}</h1>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="min-w-0 text-xl font-semibold tracking-tight break-words">{title}</h1>
+          {actions && <div className="flex h-7 shrink-0 items-center gap-2">{actions}</div>}
+        </div>
         {description && <p className="max-w-2xl text-sm text-muted-foreground">{description}</p>}
         {children}
       </div>
-      {actions && <div className="flex h-7 shrink-0 items-center gap-2">{actions}</div>}
     </header>
   )
 }

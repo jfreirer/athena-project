@@ -46,7 +46,7 @@ import {
   useReindexPending,
 } from "@/hooks/queries/indexing/use-indexing"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
-import { useClampPage, useListSearch } from "@/hooks/use-list-search"
+import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { formatRelative, plural } from "@/lib/format"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import type { ListSearch } from "@/lib/list-search"
@@ -56,7 +56,12 @@ import {
   SOURCE_TYPE_LABELS,
   SOURCE_TYPES,
 } from "@/services/indexing/indexing.labels"
-import type { IndexItem, IndexItemStatus, IndexSourceType } from "@/services/indexing/indexing.types"
+import type {
+  IndexItem,
+  IndexItemSortField,
+  IndexItemStatus,
+  IndexSourceType,
+} from "@/services/indexing/indexing.types"
 import { IndexItemsTable, itemKey } from "./index-items-table"
 import { IndexIssuesChart } from "./index-issues-chart"
 import { IndexRadialChart } from "./index-radial-chart"
@@ -91,13 +96,23 @@ export function IndexingPage() {
   const organizationId = useActiveOrganizationId()
   const navigate = useNavigate({ from: ROUTE_PATH })
   const { page, pageSize, query, setPage, setPageSize } = useListSearch()
+  // No column is the default: without a sort the most recently changed come first
+  const sorting = useListSorting<IndexItemSortField | "updated">("updated")
   const search: IndexingSearch = useSearch({ from: ROUTE_ID })
   const sourceType = search.type
 
   const overview = useIndexOverview()
   const queued = (overview.data?.pendingJobs ?? 0) > 0
   const items = useIndexItems(
-    { sourceType, status: search.status, search: query, page, pageSize },
+    {
+      sourceType,
+      status: search.status,
+      search: query,
+      sort: search.sort as IndexItemSortField | undefined,
+      order: search.order,
+      page,
+      pageSize,
+    },
     queued,
   )
   useClampPage(page, items.data?.pages, items.isPlaceholderData, setPage)
@@ -347,6 +362,7 @@ export function IndexingPage() {
                 selected={new Set(selection.keys())}
                 onToggle={toggleItem}
                 onTogglePage={togglePage}
+                sorting={sorting}
               />
               <ListPagination
                 label="Paginación del índice"

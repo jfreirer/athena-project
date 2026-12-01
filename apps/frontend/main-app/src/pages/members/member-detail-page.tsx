@@ -130,35 +130,37 @@ export function MemberDetailPage({ userId }: { userId: string }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 items-center gap-4">
           <Avatar className="size-14">
             <AvatarFallback className="text-lg">{initials(name)}</AvatarFallback>
           </Avatar>
           <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
-            <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-              <span className="truncate">{name}</span>
-              {isSelf && <span className="text-base font-normal text-muted-foreground">(tú)</span>}
-              <RoleBadge role={data.role} />
-              {data.isSuperadmin && <RoleBadge role="superadmin" />}
-              {data.disabled && <Badge variant="outline">Desactivado</Badge>}
-            </h1>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
+                <span className="truncate">{name}</span>
+                {isSelf && <span className="text-base font-normal text-muted-foreground">(tú)</span>}
+                <RoleBadge role={data.role} />
+                {data.isSuperadmin && <RoleBadge role="superadmin" />}
+                {data.disabled && <Badge variant="outline">Desactivado</Badge>}
+              </h1>
+              {/* A superadmin account is only managed by a superadmin */}
+              {can("members:manage") && (!data.isSuperadmin || can("superadmins:manage")) && (
+                <div className="flex h-7 items-center">
+                  <MemberActions
+                    member={data}
+                    isSelf={isSelf}
+                    organizationName={organizationName}
+                    headerAction
+                    onRemoved={() => void navigate({ to: "/members" })}
+                  />
+                </div>
+              )}
+            </div>
             <p className="truncate text-sm text-muted-foreground">{data.email}</p>
             <p className="text-xs text-muted-foreground">Alta el {formatDate(data.joinedAt)}</p>
           </div>
         </div>
-        {/* A superadmin account is only managed by a superadmin */}
-        {can("members:manage") && (!data.isSuperadmin || can("superadmins:manage")) && (
-          <div className="flex h-7 items-center">
-            <MemberActions
-              member={data}
-              isSelf={isSelf}
-              organizationName={organizationName}
-              headerAction
-              onRemoved={() => void navigate({ to: "/members" })}
-            />
-          </div>
-        )}
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value)} className="flex-1 gap-4">

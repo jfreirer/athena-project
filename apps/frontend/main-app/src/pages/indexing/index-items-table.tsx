@@ -16,6 +16,7 @@ import {
 } from "@phosphor-icons/react"
 
 import { ConfirmDialog } from "@/components/confirm-dialog"
+import { SortableTableHead } from "@/components/sortable-table-head"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -41,6 +42,7 @@ import {
   useIncludeInIndex,
   useReindexItem,
 } from "@/hooks/queries/indexing/use-indexing"
+import type { ListSorting } from "@/hooks/use-list-search"
 import { formatDateTime, formatNumber, formatRelative, plural } from "@/lib/format"
 import { ItemScope } from "@/components/item-scope"
 import { getIndexingErrorMessage } from "@/services/indexing/indexing.service"
@@ -51,6 +53,7 @@ import {
 } from "@/services/indexing/indexing.labels"
 import type {
   IndexItem,
+  IndexItemSortField,
   IndexItemStatus,
   IndexSourceType,
 } from "@/services/indexing/indexing.types"
@@ -137,6 +140,7 @@ export function IndexItemsTable({
   selected,
   onToggle,
   onTogglePage,
+  sorting,
 }: {
   items: IndexItem[]
   /** Keys (`itemKey`) of the selected items, across pages. */
@@ -144,6 +148,8 @@ export function IndexItemsTable({
   onToggle: (item: IndexItem) => void
   /** Selects the items of this page, or clears them if they all are selected already. */
   onTogglePage: (items: IndexItem[]) => void
+  /** The column the list is sorted by (none while it is in its default order). */
+  sorting: ListSorting<IndexItemSortField | "updated">
 }) {
   const selectedOnPage = items.filter((item) => selected.has(itemKey(item))).length
   const allSelected = items.length > 0 && selectedOnPage === items.length
@@ -210,12 +216,35 @@ export function IndexItemsTable({
                   aria-label="Seleccionar todos los elementos de la página"
                 />
               </TableHead>
-              <TableHead className="hidden @xl/main:table-cell">Tipo</TableHead>
-              <TableHead>Elemento</TableHead>
-              <TableHead className="hidden @2xl/main:table-cell">Ámbito</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="hidden text-right @3xl/main:table-cell">Fragmentos</TableHead>
-              <TableHead className="hidden @4xl/main:table-cell">Última indexación</TableHead>
+              <SortableTableHead field="type" sorting={sorting} className="hidden @xl/main:table-cell">
+                Tipo
+              </SortableTableHead>
+              <SortableTableHead field="title" sorting={sorting}>
+                Elemento
+              </SortableTableHead>
+              <SortableTableHead field="scope" sorting={sorting} className="hidden @2xl/main:table-cell">
+                Ámbito
+              </SortableTableHead>
+              <SortableTableHead field="status" sorting={sorting}>
+                Estado
+              </SortableTableHead>
+              <SortableTableHead
+                field="chunks"
+                sorting={sorting}
+                firstOrder="desc"
+                align="right"
+                className="hidden @3xl/main:table-cell"
+              >
+                Fragmentos
+              </SortableTableHead>
+              <SortableTableHead
+                field="indexed_at"
+                sorting={sorting}
+                firstOrder="desc"
+                className="hidden @4xl/main:table-cell"
+              >
+                Última indexación
+              </SortableTableHead>
               <TableHead className="w-10">
                 <span className="sr-only">Acciones</span>
               </TableHead>

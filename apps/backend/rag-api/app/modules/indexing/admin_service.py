@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.external_tables import comments, projects, task_events, tasks
-from app.core.listing import contains
+from app.core.listing import SortOrder, contains, order_by
 from app.core.pagination import PaginationParams
 from app.modules.auth.dependencies import TenantContext
 from app.modules.documents.models import Document, DocumentVersion, DocumentVersionStatus
@@ -36,6 +36,7 @@ from . import exclusions, jobs
 from .admin_schemas import (
     ExcludedBy,
     IndexItem,
+    IndexItemSort,
     IndexOverview,
     ItemStatus,
     TypeSummary,
@@ -331,6 +332,33 @@ class IndexAdminService:
 
     # LIST
 
+    @staticmethod
+    def _ordering(statuses, sort: IndexItemSort | None, order: SortOrder) -> list:
+        tiebreakers = (statuses.c.source_type, statuses.c.item_id)
+        if sort is None:
+            return [statuses.c.source_updated_at.desc().nulls_last(), *tiebreakers]
+        # Equal values keep the same order from one page to the next: by title, then by id
+        rank = case(
+            (statuses.c.status == ItemStatus.FAILED.value, 0),
+            (statuses.c.status == ItemStatus.PENDING.value, 1),
+            (statuses.c.status == ItemStatus.NOT_INDEXED.value, 2),
+            (statuses.c.status == ItemStatus.INDEXED.value, 3),
+            else_=4,
+        )
+        columns = {
+            IndexItemSort.TYPE: (statuses.c.source_type, func.lower(statuses.c.title)),
+            IndexItemSort.TITLE: (func.lower(statuses.c.title),),
+            IndexItemSort.SCOPE: (
+                statuses.c.project_key,
+                statuses.c.task_identifier,
+                func.lower(statuses.c.title),
+            ),
+            IndexItemSort.STATUS: (rank, func.lower(statuses.c.title)),
+            IndexItemSort.CHUNKS: (statuses.c.chunk_count, func.lower(statuses.c.title)),
+            IndexItemSort.INDEXED_AT: (statuses.c.indexed_at, func.lower(statuses.c.title)),
+        }[sort]
+        return order_by(columns, order, *tiebreakers)
+
     async def list_items(
         self,
         source_type: SourceType | None,
@@ -338,8 +366,11 @@ class IndexAdminService:
         status: ItemStatus | None,
         search: str | None,
         pagination: PaginationParams,
+        sort: IndexItemSort | None = None,
+        order: SortOrder = SortOrder.ASC,
     ) -> tuple[list[IndexItem], int]:
-        """A page of items of one type, or of every type together (``source_type`` None)."""
+        """A page of items of one type, or of every type together (``source_type`` None).
+        Sorted by ``sort``, or by the most recently changed when there is none."""
         types = LISTED_TYPES if source_type is None else (source_type,)
         parts = [self._with_status(self._items(listed)) for listed in types]
         statuses = (
@@ -366,11 +397,7 @@ class IndexAdminService:
             await self.db.execute(
                 select(statuses)
                 .where(*where)
-                .order_by(
-                    statuses.c.source_updated_at.desc().nulls_last(),
-                    statuses.c.source_type,
-                    statuses.c.item_id,
-                )
+                .order_by(*self._ordering(statuses, sort, order))
                 .limit(pagination.limit)
                 .offset(pagination.offset)
             )

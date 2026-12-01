@@ -242,6 +242,64 @@ async def test_documents_tell_their_project_and_task_by_code(api, world, storage
     assert by_id[str(world.project_id)]["task_identifier"] is None
 
 
+async def test_list_can_be_sorted(api, db, world, embedder):
+    await sync(db, embedder)
+    # One failed item, to tell the status order apart
+    await db.execute(
+        text(
+            "INSERT INTO rag.ingestion_jobs (organization_id, source_type, kind, status, project_id)"
+            " VALUES (:o, 'project', 'sync', 'failed', :p)"
+        ),
+        {"o": world.organization_id, "p": world.project_id},
+    )
+    await db.commit()
+
+    async def listed(**params) -> list[dict]:
+        response = await api.get(
+            "/indexing/items", params={"page_size": 100, **params}, headers=headers(world)
+        )
+        assert response.status_code == 200, response.text
+        return response.json()["items"]
+
+    default = await listed()
+    titles = [item["title"] for item in default]
+    # By title, in either direction (case-insensitive), the same items every time
+    ascending = [item["title"] for item in await listed(sort="title")]
+    assert ascending == sorted(titles, key=str.lower)
+    assert [item["title"] for item in await listed(sort="title", order="desc")] == ascending[::-1]
+
+    # Status: what failed first, then queued, not indexed, indexed and excluded
+    by_status = [item["status"] for item in await listed(sort="status")]
+    assert by_status[0] == "failed"
+    rank = {"failed": 0, "pending": 1, "not_indexed": 2, "indexed": 3, "excluded": 4}
+    assert [rank[value] for value in by_status] == sorted(rank[value] for value in by_status)
+
+    # Type, scope, chunks and last indexing
+    types = [item["source_type"] for item in await listed(sort="type")]
+    assert types == sorted(types)
+    chunks = [item["chunk_count"] for item in await listed(sort="chunks", order="desc")]
+    assert chunks == sorted(chunks, reverse=True)
+    scopes = [item["project_key"] for item in await listed(sort="scope")]
+    present = [value for value in scopes if value is not None]
+    assert present == sorted(present)
+    indexed = [item["indexed_at"] for item in await listed(sort="indexed_at", order="desc")]
+    dated = [value for value in indexed if value is not None]
+    assert dated == sorted(dated, reverse=True)
+    # What has no value goes last in both directions
+    assert indexed[len(dated) :] == [None] * (len(indexed) - len(dated))
+
+    # Pages follow the order and do not repeat items
+    first = await listed(sort="title", page=1, page_size=2)
+    second = await listed(sort="title", page=2, page_size=2)
+    assert [item["title"] for item in first + second] == ascending[:4]
+
+    # It combines with the filters, and an unknown field is rejected
+    only_tasks = await listed(sort="title", source_type="task")
+    assert {item["source_type"] for item in only_tasks} == {"task"}
+    response = await api.get("/indexing/items", params={"sort": "nope"}, headers=headers(world))
+    assert response.status_code == 422
+
+
 async def test_list_every_type_together(api, db, world, embedder):
     await sync(db, embedder)
     response = await api.get("/indexing/items", params={"page_size": 100}, headers=headers(world))
