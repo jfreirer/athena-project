@@ -23,6 +23,10 @@ type RoutePath = NonNullable<LinkOptions["to"]>
 
 const COMING_SOON = "Próximamente"
 
+/** Entries of the menu: a bit bigger than the base size of the sidebar (text and icon). */
+const ITEM = "h-9 gap-3 text-[15px] [&_svg]:size-5"
+const SUB_ITEM = "text-sm"
+
 export interface NavSubItem {
   title: string
   /** Omit it while the page doesn't exist yet: the entry is shown disabled. */
@@ -68,7 +72,7 @@ export function NavMain({
 
   return (
     <SidebarGroup className={className}>
-      <SidebarGroupLabel className="text-[0.6875rem] font-medium tracking-[0.08em] text-sidebar-foreground/55 uppercase">
+      <SidebarGroupLabel className="text-[10px] font-medium tracking-[0.1em] text-sidebar-foreground/55 uppercase">
         {label}
       </SidebarGroupLabel>
       <SidebarMenu>
@@ -84,7 +88,7 @@ export function NavMain({
               render={<SidebarMenuItem />}
             >
               <CollapsibleTrigger
-                render={<SidebarMenuButton tooltip={item.title} />}
+                render={<SidebarMenuButton tooltip={item.title} className={ITEM} />}
               >
                 {item.icon}
                 <span>{item.title}</span>
@@ -101,13 +105,13 @@ export function NavMain({
                       {subItem.to ? (
                         <SidebarMenuSubButton
                           isActive={isActive(subItem.to, true)}
-                          className="rounded-md data-active:bg-transparent data-active:font-medium data-active:text-sidebar-primary"
+                          className={`${SUB_ITEM} rounded-md data-active:bg-transparent data-active:font-medium data-active:text-sidebar-primary`}
                           render={<Link to={subItem.to} />}
                         >
                           <span>{subItem.title}</span>
                         </SidebarMenuSubButton>
                       ) : (
-                        <SidebarMenuSubButton aria-disabled="true">
+                        <SidebarMenuSubButton aria-disabled="true" className={SUB_ITEM}>
                           <span>{subItem.title}</span>
                         </SidebarMenuSubButton>
                       )}
@@ -121,7 +125,7 @@ export function NavMain({
               <SidebarMenuButton
                 tooltip={item.title}
                 isActive={isItemActive(item)}
-                className="rounded-lg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary before:opacity-0 data-active:bg-transparent data-active:text-sidebar-primary data-active:before:opacity-100"
+                className={`${ITEM} rounded-lg before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-sidebar-primary before:opacity-0 data-active:bg-transparent data-active:text-sidebar-primary data-active:before:opacity-100`}
                 render={<Link to={item.to} />}
               >
                 {withIconWeight(item.icon, isItemActive(item))}
@@ -131,7 +135,7 @@ export function NavMain({
           ) : (
             // The disabled button ignores pointer events, so the hint lives on the <li>.
             <SidebarMenuItem key={item.title} title={`${item.title} · ${COMING_SOON}`}>
-              <SidebarMenuButton disabled>
+              <SidebarMenuButton disabled className={ITEM}>
                 {item.icon}
                 <span>{item.title}</span>
               </SidebarMenuButton>

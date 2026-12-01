@@ -53,7 +53,7 @@ import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { getAssistantErrorMessage } from "@/services/assistant/assistant.service"
 import type { AssistantSource } from "@/services/assistant/assistant.types"
 
-const LOGO_SRC = "/halo_athena.svg"
+const LOGO_SRC = "/halo_logo_v5.svg"
 
 interface ChatMessage {
   id: string

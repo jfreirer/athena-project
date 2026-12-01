@@ -3,7 +3,7 @@ import { useEffect, useState } from "react"
 import { cn } from "@/lib/utils"
 
 const NAME = "Athena"
-const DESCRIPTOR = "Planner"
+const DESCRIPTOR = "Manager"
 /** Time between two letters. */
 const LETTER_MS = 140
 
