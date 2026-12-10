@@ -106,6 +106,10 @@ def load_database_state():
 def plan_documents(organizations, admins, projects):
     documents = []
     for slug, org_name in ORG_NAMES.items():
+        if org_name not in organizations:
+            # The demo does not create every area (02_sample_data.sql uses three)
+            print(f"Sin organización «{org_name}» en la base: se omiten sus documentos")
+            continue
         org_id = organizations[org_name]
         org_dir = DOCS / slug
         for path in sorted(org_dir.iterdir()):
@@ -119,6 +123,9 @@ def plan_documents(organizations, admins, projects):
                 })
         for project_dir in sorted(p for p in org_dir.iterdir() if p.is_dir()):
             key = project_dir.name.upper()
+            if (org_id, key) not in projects:
+                # Only the projects of the demo are loaded
+                continue
             project_id, created_by = projects[(org_id, key)]
             for path in sorted(project_dir.iterdir()):
                 documents.append({

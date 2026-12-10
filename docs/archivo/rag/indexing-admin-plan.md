@@ -35,7 +35,7 @@ Con la indexación automática desactivada (valor por defecto, ver [Configuraci�
 | Método | Ruta | Respuesta |
 |---|---|---|
 | GET | `/indexing/overview` | Totales por tipo y estado, trabajos en cola y con error, y cuándo terminó el último trabajo |
-| GET | `/indexing/items?source_type=&status=&search=&page=&page_size=` | Página de elementos de un tipo, o de todos juntos si se omite `source_type` |
+| GET | `/indexing/items?source_type=&status=&search=&sort=&order=&page=&page_size=` | Página de elementos de un tipo, o de todos juntos si se omite `source_type`. `sort`: `type`, `title`, `scope`, `status` (los problemas primero), `chunks`, `indexed_at`; sin `sort`, lo cambiado más recientemente primero |
 | POST | `/indexing/reindex` `{source_type, item_id}` | `{queued}`. 404 si no existe, 409 si está excluido |
 | POST | `/indexing/reindex-batch` `{items: [{source_type, item_id}]}` (1–500) | `{queued, skipped}`: se omiten excluidos, ya en cola e inexistentes |
 | POST | `/indexing/reindex-pending` `{source_type?}` | `{queued}`: lo `not_indexed` y `failed` |

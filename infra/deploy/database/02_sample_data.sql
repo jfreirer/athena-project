@@ -2,20 +2,23 @@
 -- ATHENA - datos de prueba (02_sample_data.sql)
 --
 -- Rellena una base de datos recién creada con 01_schema.sql:
---   - 5 organizaciones: áreas tecnológicas de la compañía
---   - 100 usuarios: 99 generados más un superadministrador sin membresías.
+--   - 3 organizaciones: áreas tecnológicas de la compañía
+--   - 36 usuarios: 35 generados más un superadministrador sin membresías.
 --     Cada usuario tiene una organización principal y, en torno a un 40%,
 --     una segunda. Los roles de organización (admin, member, contributor) y
---     de proyecto (admin, member, viewer) están mezclados; 3 usuarios
+--     de proyecto (admin, member, viewer) están mezclados; 2 usuarios
 --     están deshabilitados
 --   - 4 equipos por organización, con sus miembros
---   - 20 proyectos por organización (100 en total), con sus miembros
---   - entre 120 y 199 elementos de trabajo por proyecto (épicas, tareas, bugs y
+--   - 9 proyectos por organización (27 en total), con sus miembros
+--   - entre 50 y 90 elementos de trabajo por proyecto (épicas, tareas, bugs y
 --     subtareas), con detalles de bug, historial, tiempo registrado y comentarios
 --     repartidos entre los miembros de cada proyecto
 --   - rag.app_settings: su fila la crea 01_schema.sql y aquí se asigna al
 --     superadministrador; el resto de tablas de rag quedan vacías (los cursores del
 --     sondeo también los crea 01_schema.sql)
+--   - menciones entre elementos: en comentarios (~10 %) y en descripciones (~8 %)
+--   - casos de demo escritos a mano al final (bugs parecidos, estimación alejada,
+--     cadena de menciones, tareas parecidas con responsables distintos y una vencida)
 --
 -- Títulos, descripciones, bugs, comentarios y tiempo se generan con los documentos de
 -- cada tipo de proyecto (infra/deploy/database/<organización>/), así que los datos
@@ -116,15 +119,82 @@ INSERT INTO text_template (kind, body) VALUES
     ('environment', 'Android 15 / Pixel 8'),
     ('environment', 'iOS 18 / iPhone 15'),
     ('environment', 'Producción (eu-west-1)'),
+    ('environment', 'Edge 131 / Windows 11'),
+    ('environment', 'Chrome 131 / macOS 15'),
+    ('environment', 'Safari 17 / iPadOS 17'),
+    ('environment', 'Firefox 133 / macOS 14'),
+    ('environment', 'Android 14 / Samsung Galaxy S23'),
+    ('environment', 'iOS 17 / iPhone 13'),
+    ('environment', 'Preproducción (eu-west-1)'),
+    ('environment', 'Producción (eu-central-1)'),
+    ('environment', 'Entorno de pruebas con datos anonimizados'),
+    ('environment', 'Chrome 130 / Android 14'),
+    ('environment', 'Navegador en modo lector con zoom al 150 %'),
+    ('environment', 'Windows Server 2022 / IIS'),
+    ('environment', 'Ubuntu 22.04 / Docker 27'),
+    ('environment', 'Kubernetes 1.31 / clúster de pruebas'),
     ('root_cause', 'Condición de carrera al guardar dos veces seguidas.'),
     ('root_cause', 'Falta una validación en el servidor para valores nulos.'),
     ('root_cause', 'Consulta sin índice que agotaba el tiempo con muchos registros.'),
     ('root_cause', 'Zona horaria mal aplicada al convertir fechas.'),
     ('root_cause', 'Caché obsoleta tras actualizar el registro.'),
+    ('root_cause', 'Permiso de lectura no comprobado en la consulta de detalle.'),
+    ('root_cause', 'Paginación calculada con un desplazamiento incorrecto en la última página.'),
+    ('root_cause', 'Biblioteca sin mantenimiento que falla con caracteres especiales.'),
+    ('root_cause', 'Reintentos sin límite que saturan la cola de trabajos.'),
+    ('root_cause', 'Índice compuesto ausente en la tabla de eventos.'),
+    ('root_cause', 'Redondeo de decimales distinto entre el cliente y el servidor.'),
+    ('root_cause', 'Variable de entorno sin valor en el despliegue de la región secundaria.'),
+    ('root_cause', 'Cabecera de caché que impide actualizar el contenido en el navegador.'),
+    ('root_cause', 'El filtro de estado ignora las tareas sin responsable.'),
+    ('root_cause', 'Conversión de moneda con el tipo de cambio del día anterior.'),
+    ('root_cause', 'Sesión que no se renueva al cambiar de organización.'),
+    ('root_cause', 'Esquema de validación desactualizado respecto al de la API.'),
+    ('root_cause', 'Ordenación por fecha en texto y no en formato de fecha.'),
+    ('root_cause', 'Transacción que no se revierte cuando falla una escritura parcial.'),
+    ('root_cause', 'Librería de gráficos que recalcula todo el lienzo en cada cambio.'),
+    ('root_cause', 'Límite de tamaño del proxy por debajo del de la aplicación.'),
+    ('root_cause', 'Codificación UTF-8 perdida en la exportación a CSV.'),
+    ('root_cause', 'Listener registrado dos veces: el evento de actualización llega duplicado.'),
+    ('root_cause', 'Migración incompleta: una columna nueva quedó sin valor por defecto.'),
+    ('root_cause', 'Plantilla de correo que usaba el campo de nombre en lugar del de empresa.'),
+    ('root_cause', 'Cálculo de la media que incluía elementos cancelados.'),
+    ('root_cause', 'Timeout de la conexión a la base de datos demasiado corto para lotes grandes.'),
+    ('root_cause', 'Configuración de CORS sin el dominio nuevo de preproducción.'),
+    ('root_cause', 'Búsqueda que no normaliza mayúsculas ni tildes.'),
+    ('root_cause', 'Carga diaria con una operación duplicada que contaba dos veces las ventas.'),
+    ('root_cause', 'Plantilla de informes sin aplicar a los proyectos anteriores a su publicación.'),
     ('summary', 'Se añadió la validación y una prueba de regresión.'),
     ('summary', 'Se creó un índice y se paginó la consulta.'),
     ('summary', 'Se normalizan las fechas a UTC antes de guardarlas.'),
     ('summary', 'Se invalida la caché al editar y se añade una prueba.'),
+    ('summary', 'Se añade el control de permisos y una prueba de acceso denegado.'),
+    ('summary', 'Se corrige el cálculo de la última página y se cubre con pruebas.'),
+    ('summary', 'Se sustituye la biblioteca por una alternativa mantenida y se revisa la entrada.'),
+    ('summary', 'Se limita el número de reintentos y se registra cada fallo.'),
+    ('summary', 'Se crea el índice compuesto y se mide la mejora en la consulta.'),
+    ('summary', 'Se unifica el redondeo en el servidor y se documenta.'),
+    ('summary', 'Se completa la variable en la región secundaria y se comprueba al desplegar.'),
+    ('summary', 'Se ajustan las cabeceras de caché y se fuerza la recarga del recurso.'),
+    ('summary', 'El filtro incluye ahora las tareas sin responsable.'),
+    ('summary', 'Se usa el tipo de cambio de la fecha de la operación.'),
+    ('summary', 'La sesión se renueva al cambiar de organización.'),
+    ('summary', 'Se regenera el esquema de validación a partir de la especificación de la API.'),
+    ('summary', 'Se ordena por la fecha real y se conservan los datos antiguos.'),
+    ('summary', 'Se envuelve la escritura en una transacción con reversión automática.'),
+    ('summary', 'Se memoriza el cálculo del gráfico y solo se recalculan las series que cambian.'),
+    ('summary', 'Se sube el límite del proxy al mismo valor que la aplicación.'),
+    ('summary', 'Se fuerza UTF-8 con BOM en la exportación y se añade una prueba.'),
+    ('summary', 'Se elimina el segundo registro del listener y se comprueba que el evento llega una vez.'),
+    ('summary', 'Se completa el valor por defecto en la migración y se revisan el resto de columnas nuevas.'),
+    ('summary', 'La plantilla usa ahora el campo de empresa y se prueba con varios perfiles.'),
+    ('summary', 'La media excluye los elementos cancelados.'),
+    ('summary', 'Se aumenta el timeout para lotes grandes y el proceso se divide en bloques.'),
+    ('summary', 'Se añade el nuevo dominio a la configuración de CORS del entorno de preproducción.'),
+    ('summary', 'La búsqueda normaliza mayúsculas y tildes antes de comparar.'),
+    ('summary', 'Se deduplica la carga diaria por identificador de operación.'),
+    ('summary', 'La plantilla de informes se aplica también a los proyectos anteriores.'),
+    ('summary', 'Se revisa la cobertura de pruebas del módulo y se amplían los casos de error.'),
     ('time_comment', 'Desarrollo'),
     ('time_comment', 'Revisión'),
     ('time_comment', 'Pruebas'),
@@ -140,103 +210,30 @@ INSERT INTO project_profile (key, type_slug, type_name, description, purpose, de
     ('DASH', 'cuadro-mando', 'Cuadro de mando e informes', 'Tipo de proyecto: Cuadro de mando e informes. Objetivo: Mostrar a la dirección los KPI principales en un panel único. Dependencias: Data warehouse de Plataforma de Datos y catálogo de KPI. Métrica de éxito: Tiempo de carga inferior a 3 segundos en el 95% de las consultas.', 'Mostrar a la dirección los KPI principales en un panel único', 'Data warehouse de Plataforma de Datos y catálogo de KPI', 'Tiempo de carga inferior a 3 segundos en el 95% de las consultas', 'Métricas duplicadas entre áreas con definiciones distintas', 'ANA'),
     ('CHURN', 'modelo-predictivo', 'Modelo predictivo', 'Tipo de proyecto: Modelo predictivo. Objetivo: Predecir qué clientes abandonarán en los próximos 30 días. Dependencias: Datos de facturación y de uso de Plataforma de Datos. Métrica de éxito: AUC de al menos 0,80 en el conjunto de validación.', 'Predecir qué clientes abandonarán en los próximos 30 días', 'Datos de facturación y de uso de Plataforma de Datos', 'AUC de al menos 0,80 en el conjunto de validación', 'Deriva de datos tras cambios en el producto', 'ANA'),
     ('FCST', 'modelo-predictivo', 'Modelo predictivo', 'Tipo de proyecto: Modelo predictivo. Objetivo: Prever las ventas mensuales por región y canal. Dependencias: Histórico de pedidos del data warehouse. Métrica de éxito: Error medio porcentual inferior al 8% a tres meses.', 'Prever las ventas mensuales por región y canal', 'Histórico de pedidos del data warehouse', 'Error medio porcentual inferior al 8% a tres meses', 'Estacionalidad de campañas no reflejada en el modelo', 'ANA'),
-    ('MKTG', 'experimentacion', 'Experimentación y análisis de producto', 'Tipo de proyecto: Experimentación y análisis de producto. Objetivo: Repartir el mérito de cada conversión entre los canales de marketing. Dependencias: Eventos de campañas y analítica web. Métrica de éxito: Al menos el 95% de las conversiones atribuidas.', 'Repartir el mérito de cada conversión entre los canales de marketing', 'Eventos de campañas y analítica web', 'Al menos el 95% de las conversiones atribuidas', 'Datos de cookies sin consentimiento', 'ANA'),
-    ('COHRT', 'experimentacion', 'Experimentación y análisis de producto', 'Tipo de proyecto: Experimentación y análisis de producto. Objetivo: Calcular la retención de clientes por cohorte mensual. Dependencias: Tabla de altas y bajas del data warehouse. Métrica de éxito: Refresco diario antes de las 08:00.', 'Calcular la retención de clientes por cohorte mensual', 'Tabla de altas y bajas del data warehouse', 'Refresco diario antes de las 08:00', 'Cambios retroactivos en las fechas de alta', 'ANA'),
-    ('NPS', 'experimentacion', 'Experimentación y análisis de producto', 'Tipo de proyecto: Experimentación y análisis de producto. Objetivo: Medir trimestralmente la satisfacción de los clientes. Dependencias: Encuestas del proveedor externo de encuestas. Métrica de éxito: Tasa de respuesta de al menos el 25%.', 'Medir trimestralmente la satisfacción de los clientes', 'Encuestas del proveedor externo de encuestas', 'Tasa de respuesta de al menos el 25%', 'Sesgo de muestra en clientes corporativos', 'ANA'),
     ('ABTST', 'experimentacion', 'Experimentación y análisis de producto', 'Tipo de proyecto: Experimentación y análisis de producto. Objetivo: Diseñar y analizar experimentos A/B de producto. Dependencias: Feature flags gestionados por Ingeniería de Software. Métrica de éxito: Potencia estadística de al menos el 80% antes de decidir.', 'Diseñar y analizar experimentos A/B de producto', 'Feature flags gestionados por Ingeniería de Software', 'Potencia estadística de al menos el 80% antes de decidir', 'Detener experimentos antes de tiempo', 'ANA'),
     ('REPRT', 'cuadro-mando', 'Cuadro de mando e informes', 'Tipo de proyecto: Cuadro de mando e informes. Objetivo: Enviar cada mes el informe ejecutivo a la dirección. Dependencias: Cuadros de mando y tablas publicadas por Plataforma de Datos. Métrica de éxito: Entrega sin errores el tercer día hábil.', 'Enviar cada mes el informe ejecutivo a la dirección', 'Cuadros de mando y tablas publicadas por Plataforma de Datos', 'Entrega sin errores el tercer día hábil', 'Cambios de formato sin aviso previo', 'ANA'),
     ('SEGM', 'modelo-predictivo', 'Modelo predictivo', 'Tipo de proyecto: Modelo predictivo. Objetivo: Crear segmentos de comportamiento para el equipo de CRM. Dependencias: Eventos de uso y datos del CRM. Métrica de éxito: Estabilidad de los segmentos superior al 85% mes a mes.', 'Crear segmentos de comportamiento para el equipo de CRM', 'Eventos de uso y datos del CRM', 'Estabilidad de los segmentos superior al 85% mes a mes', 'Sesgo geográfico en algunos segmentos', 'ANA'),
-    ('PRICE', 'modelo-predictivo', 'Modelo predictivo', 'Tipo de proyecto: Modelo predictivo. Objetivo: Estimar la elasticidad de precio por producto. Dependencias: Histórico de precios y de ventas. Métrica de éxito: Intervalos de confianza publicados con cada estimación.', 'Estimar la elasticidad de precio por producto', 'Histórico de precios y de ventas', 'Intervalos de confianza publicados con cada estimación', 'Confundir estacionalidad con efecto del precio', 'ANA'),
     ('KPIS', 'catalogo-analisis', 'Catálogo y análisis de datos de negocio', 'Tipo de proyecto: Catálogo y análisis de datos de negocio. Objetivo: Mantener el catálogo oficial de KPI corporativos. Dependencias: Propietarios de cada área. Métrica de éxito: El 100% de los KPI con propietario y definición.', 'Mantener el catálogo oficial de KPI corporativos', 'Propietarios de cada área', 'El 100% de los KPI con propietario y definición', 'Definiciones paralelas en hojas de cálculo', 'ANA'),
-    ('HRANL', 'catalogo-analisis', 'Catálogo y análisis de datos de negocio', 'Tipo de proyecto: Catálogo y análisis de datos de negocio. Objetivo: Ofrecer indicadores agregados de la plantilla. Dependencias: Datos de RRHH anonimizados. Métrica de éxito: Ningún indicador calculado sobre grupos menores de 5 personas.', 'Ofrecer indicadores agregados de la plantilla', 'Datos de RRHH anonimizados', 'Ningún indicador calculado sobre grupos menores de 5 personas', 'Reidentificación por cruce de variables', 'ANA'),
     ('FINAN', 'analisis-financiero', 'Análisis financiero y de escenarios', 'Tipo de proyecto: Análisis financiero y de escenarios. Objetivo: Preparar el reporting financiero mensual. Dependencias: Contabilidad y data warehouse. Métrica de éxito: Diferencia cero con contabilidad al cierre.', 'Preparar el reporting financiero mensual', 'Contabilidad y data warehouse', 'Diferencia cero con contabilidad al cierre', 'Cambios tardíos en el plan contable', 'ANA'),
     ('SUPP', 'catalogo-analisis', 'Catálogo y análisis de datos de negocio', 'Tipo de proyecto: Catálogo y análisis de datos de negocio. Objetivo: Medir tiempos de respuesta y resolución del soporte. Dependencias: Herramienta de tickets del área de Soporte. Métrica de éxito: SLA de primera respuesta medido por hora.', 'Medir tiempos de respuesta y resolución del soporte', 'Herramienta de tickets del área de Soporte', 'SLA de primera respuesta medido por hora', 'Tickets reabiertos contados como nuevos', 'ANA'),
-    ('TEXT', 'catalogo-analisis', 'Catálogo y análisis de datos de negocio', 'Tipo de proyecto: Catálogo y análisis de datos de negocio. Objetivo: Clasificar automáticamente los comentarios de encuestas. Dependencias: Comentarios de NPS y de tickets de soporte. Métrica de éxito: Precisión de al menos el 85% sobre una muestra revisada a mano.', 'Clasificar automáticamente los comentarios de encuestas', 'Comentarios de NPS y de tickets de soporte', 'Precisión de al menos el 85% sobre una muestra revisada a mano', 'Datos personales en comentarios de texto libre', 'ANA'),
-    ('CAMP', 'analisis-financiero', 'Análisis financiero y de escenarios', 'Tipo de proyecto: Análisis financiero y de escenarios. Objetivo: Calcular el coste por adquisición y el retorno publicitario semanal. Dependencias: Plataformas publicitarias conectadas. Métrica de éxito: Costes cargados antes de las 10:00 cada día.', 'Calcular el coste por adquisición y el retorno publicitario semanal', 'Plataformas publicitarias conectadas', 'Costes cargados antes de las 10:00 cada día', 'Diferencias de moneda y de zona horaria', 'ANA'),
-    ('UNIT', 'analisis-financiero', 'Análisis financiero y de escenarios', 'Tipo de proyecto: Análisis financiero y de escenarios. Objetivo: Calcular LTV, CAC y margen por cliente. Dependencias: Facturación y tabla de costes. Métrica de éxito: Recalcular LTV y CAC cada mes.', 'Calcular LTV, CAC y margen por cliente', 'Facturación y tabla de costes', 'Recalcular LTV y CAC cada mes', 'Costes imputados de forma incorrecta entre productos', 'ANA'),
-    ('ALERT', 'cuadro-mando', 'Cuadro de mando e informes', 'Tipo de proyecto: Cuadro de mando e informes. Objetivo: Avisar cuando un KPI sale de su rango esperado. Dependencias: Catálogo de KPI y cuadro de mando DASH. Métrica de éxito: Alerta publicada en menos de 15 minutos tras la carga.', 'Avisar cuando un KPI sale de su rango esperado', 'Catálogo de KPI y cuadro de mando DASH', 'Alerta publicada en menos de 15 minutos tras la carga', 'Exceso de alertas falsas', 'ANA'),
-    ('SIMUL', 'analisis-financiero', 'Análisis financiero y de escenarios', 'Tipo de proyecto: Análisis financiero y de escenarios. Objetivo: Construir escenarios de presupuesto a 12 meses. Dependencias: Previsión de ventas y de costes. Métrica de éxito: Tres escenarios publicados por trimestre.', 'Construir escenarios de presupuesto a 12 meses', 'Previsión de ventas y de costes', 'Tres escenarios publicados por trimestre', 'Supuestos no documentados', 'ANA'),
-    ('OKR', 'cuadro-mando', 'Cuadro de mando e informes', 'Tipo de proyecto: Cuadro de mando e informes. Objetivo: Seguir el avance de los objetivos trimestrales por equipo. Dependencias: Herramienta de objetivos y cuadro DASH. Métrica de éxito: Actualización semanal de todos los OKR.', 'Seguir el avance de los objetivos trimestrales por equipo', 'Herramienta de objetivos y cuadro DASH', 'Actualización semanal de todos los OKR', 'Objetivos sin métrica medible', 'ANA'),
-    ('LAKE', 'plataforma-servicios', 'Plataforma y servicios de datos', 'Tipo de proyecto: Plataforma y servicios de datos. Objetivo: Almacenar los datos brutos de todas las fuentes corporativas. Dependencias: Fuentes de Ingeniería de Software y de Soporte. Métrica de éxito: Ningún dato bruto sin catalogar en 24 horas.', 'Almacenar los datos brutos de todas las fuentes corporativas', 'Fuentes de Ingeniería de Software y de Soporte', 'Ningún dato bruto sin catalogar en 24 horas', 'Crecimiento de costes por duplicados', 'PLA'),
     ('ETL', 'pipeline-batch', 'Pipeline de ingesta por lotes', 'Tipo de proyecto: Pipeline de ingesta por lotes. Objetivo: Cargar por lotes los datos de los sistemas de gestión cada noche. Dependencias: Lago de datos LAKE. Métrica de éxito: El 99% de las cargas terminadas antes de las 06:00.', 'Cargar por lotes los datos de los sistemas de gestión cada noche', 'Lago de datos LAKE', 'El 99% de las cargas terminadas antes de las 06:00', 'Cambios de esquema en los sistemas de origen', 'PLA'),
     ('STRM', 'ingesta-streaming', 'Ingesta en tiempo real', 'Tipo de proyecto: Ingesta en tiempo real. Objetivo: Ingerir eventos de negocio en tiempo real con Kafka. Dependencias: Bus de eventos y servicios de Ingeniería. Métrica de éxito: Retraso máximo de 60 segundos en el 99% de los eventos.', 'Ingerir eventos de negocio en tiempo real con Kafka', 'Bus de eventos y servicios de Ingeniería', 'Retraso máximo de 60 segundos en el 99% de los eventos', 'Picos de tráfico y reintentos duplicados', 'PLA'),
     ('DWH', 'modelado-dwh', 'Modelado del data warehouse', 'Tipo de proyecto: Modelado del data warehouse. Objetivo: Publicar el modelo analítico central del data warehouse. Dependencias: ETL y STRM. Métrica de éxito: Refresco completo antes de las 07:00.', 'Publicar el modelo analítico central del data warehouse', 'ETL y STRM', 'Refresco completo antes de las 07:00', 'Tablas de hechos sin particionar que ralentizan las consultas', 'PLA'),
     ('CAT', 'gobierno-calidad', 'Gobierno y calidad de datos', 'Tipo de proyecto: Gobierno y calidad de datos. Objetivo: Documentar el catálogo de datos y el linaje. Dependencias: Metadatos de todos los pipelines. Métrica de éxito: El 90% de las tablas del DWH con propietario y descripción.', 'Documentar el catálogo de datos y el linaje', 'Metadatos de todos los pipelines', 'El 90% de las tablas del DWH con propietario y descripción', 'Metadatos desactualizados tras cambios', 'PLA'),
     ('DQ', 'gobierno-calidad', 'Gobierno y calidad de datos', 'Tipo de proyecto: Gobierno y calidad de datos. Objetivo: Vigilar la calidad de los datos del data warehouse. Dependencias: Reglas definidas con Analytics. Métrica de éxito: Reglas críticas ejecutadas en cada carga.', 'Vigilar la calidad de los datos del data warehouse', 'Reglas definidas con Analytics', 'Reglas críticas ejecutadas en cada carga', 'Falsos positivos que bloquean cargas', 'PLA'),
-    ('GOV', 'gobierno-calidad', 'Gobierno y calidad de datos', 'Tipo de proyecto: Gobierno y calidad de datos. Objetivo: Clasificar los datos por nivel de sensibilidad. Dependencias: Política de clasificación transversal. Métrica de éxito: El 100% de las tablas con nivel de sensibilidad asignado.', 'Clasificar los datos por nivel de sensibilidad', 'Política de clasificación transversal', 'El 100% de las tablas con nivel de sensibilidad asignado', 'Clasificaciones inconsistentes entre equipos', 'PLA'),
     ('MDM', 'modelado-dwh', 'Modelado del data warehouse', 'Tipo de proyecto: Modelado del data warehouse. Objetivo: Mantener los datos maestros de clientes y productos. Dependencias: Sistemas comerciales y el CRM. Métrica de éxito: Un único identificador de cliente en todos los sistemas.', 'Mantener los datos maestros de clientes y productos', 'Sistemas comerciales y el CRM', 'Un único identificador de cliente en todos los sistemas', 'Duplicados por altas manuales', 'PLA'),
-    ('FEAT', 'modelado-dwh', 'Modelado del data warehouse', 'Tipo de proyecto: Modelado del data warehouse. Objetivo: Ofrecer un almacén de variables para modelos de aprendizaje automático. Dependencias: DWH y datos de uso. Métrica de éxito: Latencia de lectura inferior a 50 ms.', 'Ofrecer un almacén de variables para modelos de aprendizaje automático', 'DWH y datos de uso', 'Latencia de lectura inferior a 50 ms', 'Variables con fuga de información del futuro', 'PLA'),
     ('APIS', 'plataforma-servicios', 'Plataforma y servicios de datos', 'Tipo de proyecto: Plataforma y servicios de datos. Objetivo: Exponer los datos del DWH a otros equipos mediante API. Dependencias: DWH y autenticación corporativa. Métrica de éxito: Disponibilidad del 99,5% mensual.', 'Exponer los datos del DWH a otros equipos mediante API', 'DWH y autenticación corporativa', 'Disponibilidad del 99,5% mensual', 'Consultas no acotadas que saturan la base de datos', 'PLA'),
     ('ORCH', 'pipeline-batch', 'Pipeline de ingesta por lotes', 'Tipo de proyecto: Pipeline de ingesta por lotes. Objetivo: Orquestar los flujos de carga con Airflow. Dependencias: Servidor de Airflow y colas de ejecución. Métrica de éxito: Ningún DAG sin propietario ni alerta de fallo.', 'Orquestar los flujos de carga con Airflow', 'Servidor de Airflow y colas de ejecución', 'Ningún DAG sin propietario ni alerta de fallo', 'DAG con dependencias circulares', 'PLA'),
-    ('MIGR', 'pipeline-batch', 'Pipeline de ingesta por lotes', 'Tipo de proyecto: Pipeline de ingesta por lotes. Objetivo: Trasladar los datos de los sistemas heredados al lago. Dependencias: Sistemas heredados del área de Operaciones. Métrica de éxito: Verificación de totales de registros al 100% en cada lote.', 'Trasladar los datos de los sistemas heredados al lago', 'Sistemas heredados del área de Operaciones', 'Verificación de totales de registros al 100% en cada lote', 'Formatos heredados sin documentación', 'PLA'),
-    ('PRIV', 'gobierno-calidad', 'Gobierno y calidad de datos', 'Tipo de proyecto: Gobierno y calidad de datos. Objetivo: Anonimizar los datos personales antes de compartirlos. Dependencias: Política de anonimización transversal. Métrica de éxito: Ningún dato personal en los entornos de desarrollo.', 'Anonimizar los datos personales antes de compartirlos', 'Política de anonimización transversal', 'Ningún dato personal en los entornos de desarrollo', 'Reidentificación por cruce de datasets', 'PLA'),
-    ('COST', 'ingesta-streaming', 'Ingesta en tiempo real', 'Tipo de proyecto: Ingesta en tiempo real. Objetivo: Reducir el coste mensual de almacenamiento y cómputo. Dependencias: Facturación cloud de Infraestructura Cloud. Métrica de éxito: Reducción del 10% del coste por terabyte.', 'Reducir el coste mensual de almacenamiento y cómputo', 'Facturación cloud de Infraestructura Cloud', 'Reducción del 10% del coste por terabyte', 'Consultas lanzadas sin límite de recursos', 'PLA'),
-    ('BKUP', 'plataforma-servicios', 'Plataforma y servicios de datos', 'Tipo de proyecto: Plataforma y servicios de datos. Objetivo: Gestionar la retención y las copias de los datos analíticos. Dependencias: Servicio de copias de Infraestructura Cloud. Métrica de éxito: Restauración de prueba mensual completada.', 'Gestionar la retención y las copias de los datos analíticos', 'Servicio de copias de Infraestructura Cloud', 'Restauración de prueba mensual completada', 'Copias sin verificar durante meses', 'PLA'),
-    ('SCHM', 'pipeline-batch', 'Pipeline de ingesta por lotes', 'Tipo de proyecto: Pipeline de ingesta por lotes. Objetivo: Registrar y versionar los esquemas de todos los datasets. Dependencias: Catálogo de datos CAT. Métrica de éxito: Todo cambio de esquema registrado antes de desplegarse.', 'Registrar y versionar los esquemas de todos los datasets', 'Catálogo de datos CAT', 'Todo cambio de esquema registrado antes de desplegarse', 'Cambios incompatibles sin aviso a los consumidores', 'PLA'),
-    ('REPL', 'ingesta-streaming', 'Ingesta en tiempo real', 'Tipo de proyecto: Ingesta en tiempo real. Objetivo: Replicar los datos críticos entre eu-west-1 y eu-central-1. Dependencias: Infraestructura cloud y recuperación ante desastres. Métrica de éxito: Retraso de replicación inferior a 15 minutos.', 'Replicar los datos críticos entre eu-west-1 y eu-central-1', 'Infraestructura cloud y recuperación ante desastres', 'Retraso de replicación inferior a 15 minutos', 'Divergencia de datos tras fallos parciales', 'PLA'),
     ('OBS', 'ingesta-streaming', 'Ingesta en tiempo real', 'Tipo de proyecto: Ingesta en tiempo real. Objetivo: Vigilar la salud y los tiempos de los pipelines. Dependencias: Métricas de ORCH y de los servicios. Métrica de éxito: Alerta en menos de 5 minutos ante un fallo.', 'Vigilar la salud y los tiempos de los pipelines', 'Métricas de ORCH y de los servicios', 'Alerta en menos de 5 minutos ante un fallo', 'Alertas sin responsable asignado', 'PLA'),
-    ('SQLG', 'modelado-dwh', 'Modelado del data warehouse', 'Tipo de proyecto: Modelado del data warehouse. Objetivo: Ofrecer una capa semántica de métricas en SQL. Dependencias: DWH y catálogo de KPI. Métrica de éxito: Las métricas de DASH calculadas solo desde la capa semántica.', 'Ofrecer una capa semántica de métricas en SQL', 'DWH y catálogo de KPI', 'Las métricas de DASH calculadas solo desde la capa semántica', 'Lógica de negocio duplicada en consultas', 'PLA'),
-    ('DEVX', 'plataforma-servicios', 'Plataforma y servicios de datos', 'Tipo de proyecto: Plataforma y servicios de datos. Objetivo: Ofrecer entornos de desarrollo de datos con datos anonimizados. Dependencias: PRIV y entornos de Infraestructura Cloud. Métrica de éxito: Entorno disponible en menos de 30 minutos para cada desarrollador.', 'Ofrecer entornos de desarrollo de datos con datos anonimizados', 'PRIV y entornos de Infraestructura Cloud', 'Entorno disponible en menos de 30 minutos para cada desarrollador', 'Datos de desarrollo desactualizados', 'PLA'),
     ('WEBAPP', 'aplicacion', 'Aplicación web o móvil', 'Tipo de proyecto: Aplicación web o móvil. Objetivo: Entregar la aplicación web para clientes con sus flujos principales. Dependencias: API pública, AUTH y SRCH. Métrica de éxito: Carga inicial inferior a 2,5 segundos en móvil.', 'Entregar la aplicación web para clientes con sus flujos principales', 'API pública, AUTH y SRCH', 'Carga inicial inferior a 2,5 segundos en móvil', 'Regresiones en los flujos de facturación', 'ING'),
     ('APIG', 'api-servicio', 'API y servicio backend', 'Tipo de proyecto: API y servicio backend. Objetivo: Publicar la API pública v2 con su documentación. Dependencias: Servicios de BILL y AUTH. Métrica de éxito: Ninguna ruta sin documentación ni pruebas de contrato.', 'Publicar la API pública v2 con su documentación', 'Servicios de BILL y AUTH', 'Ninguna ruta sin documentación ni pruebas de contrato', 'Cambios incompatibles para los integradores', 'ING'),
     ('MOBA', 'aplicacion', 'Aplicación web o móvil', 'Tipo de proyecto: Aplicación web o móvil. Objetivo: Mantener la aplicación móvil para Android. Dependencias: APIG y NOTIF. Métrica de éxito: Fallos fatales por debajo del 0,5% de las sesiones.', 'Mantener la aplicación móvil para Android', 'APIG y NOTIF', 'Fallos fatales por debajo del 0,5% de las sesiones', 'Fragmentación de dispositivos Android', 'ING'),
-    ('MOBI', 'aplicacion', 'Aplicación web o móvil', 'Tipo de proyecto: Aplicación web o móvil. Objetivo: Mantener la aplicación móvil para iOS. Dependencias: APIG y NOTIF. Métrica de éxito: Fallos fatales por debajo del 0,5% de las sesiones.', 'Mantener la aplicación móvil para iOS', 'APIG y NOTIF', 'Fallos fatales por debajo del 0,5% de las sesiones', 'Cambios de políticas de la tienda de aplicaciones', 'ING'),
     ('AUTH', 'seguridad-acceso', 'Seguridad, identidad y acceso', 'Tipo de proyecto: Seguridad, identidad y acceso. Objetivo: Gestionar el inicio de sesión único corporativo. Dependencias: Proveedor de identidad y IAM de Infraestructura Cloud. Métrica de éxito: Ningún acceso interno sin MFA.', 'Gestionar el inicio de sesión único corporativo', 'Proveedor de identidad y IAM de Infraestructura Cloud', 'Ningún acceso interno sin MFA', 'Sesiones que no caducan tras una baja', 'ING'),
     ('PAYM', 'integracion', 'Integración con terceros', 'Tipo de proyecto: Integración con terceros. Objetivo: Integrar las pasarelas de pago de la plataforma. Dependencias: Proveedor de pagos externo. Métrica de éxito: Tasa de pagos fallidos por debajo del 1,5%.', 'Integrar las pasarelas de pago de la plataforma', 'Proveedor de pagos externo', 'Tasa de pagos fallidos por debajo del 1,5%', 'Reintentos de cobro duplicados', 'ING'),
     ('NOTIF', 'integracion', 'Integración con terceros', 'Tipo de proyecto: Integración con terceros. Objetivo: Enviar notificaciones por correo y push. Dependencias: Proveedores de correo y de push. Métrica de éxito: El 99% de las notificaciones entregadas en 60 segundos.', 'Enviar notificaciones por correo y push', 'Proveedores de correo y de push', 'El 99% de las notificaciones entregadas en 60 segundos', 'Límites de envío de los proveedores', 'ING'),
-    ('SRCH', 'seguridad-acceso', 'Seguridad, identidad y acceso', 'Tipo de proyecto: Seguridad, identidad y acceso. Objetivo: Ofrecer un buscador global sobre el contenido de la aplicación. Dependencias: Índice de búsqueda y caché distribuida. Métrica de éxito: Resultados en menos de 300 ms en el 95% de las consultas.', 'Ofrecer un buscador global sobre el contenido de la aplicación', 'Índice de búsqueda y caché distribuida', 'Resultados en menos de 300 ms en el 95% de las consultas', 'Índices desactualizados tras cambios masivos', 'ING'),
-    ('BILL', 'integracion', 'Integración con terceros', 'Tipo de proyecto: Integración con terceros. Objetivo: Gestionar las suscripciones y la facturación recurrente. Dependencias: PAYM y el servicio de notificaciones. Métrica de éxito: Ningún cobro duplicado en el mes.', 'Gestionar las suscripciones y la facturación recurrente', 'PAYM y el servicio de notificaciones', 'Ningún cobro duplicado en el mes', 'Prorrateos incorrectos en cambios de plan', 'ING'),
     ('MICRO', 'api-servicio', 'API y servicio backend', 'Tipo de proyecto: API y servicio backend. Objetivo: Dividir el monolito en microservicios por dominios. Dependencias: Todos los servicios de la plataforma. Métrica de éxito: Ningún servicio nuevo sin contrato ni monitorización.', 'Dividir el monolito en microservicios por dominios', 'Todos los servicios de la plataforma', 'Ningún servicio nuevo sin contrato ni monitorización', 'Dependencias cruzadas entre dominios', 'ING'),
     ('CI', 'plataforma-desarrollo', 'Plataforma de desarrollo y calidad', 'Tipo de proyecto: Plataforma de desarrollo y calidad. Objetivo: Ejecutar las pruebas y la construcción de cada cambio. Dependencias: Repositorios y runners de Infraestructura Cloud. Métrica de éxito: Tiempo total del pipeline inferior a 12 minutos.', 'Ejecutar las pruebas y la construcción de cada cambio', 'Repositorios y runners de Infraestructura Cloud', 'Tiempo total del pipeline inferior a 12 minutos', 'Pruebas inestables que bloquean las entregas', 'ING'),
-    ('TESTS', 'plataforma-desarrollo', 'Plataforma de desarrollo y calidad', 'Tipo de proyecto: Plataforma de desarrollo y calidad. Objetivo: Automatizar las pruebas de extremo a extremo. Dependencias: WEBAPP y MOBA en preproducción. Métrica de éxito: Ejecución completa en menos de 20 minutos.', 'Automatizar las pruebas de extremo a extremo', 'WEBAPP y MOBA en preproducción', 'Ejecución completa en menos de 20 minutos', 'Datos de prueba compartidos entre ejecuciones', 'ING'),
-    ('PERF', 'api-servicio', 'API y servicio backend', 'Tipo de proyecto: API y servicio backend. Objetivo: Mejorar el rendimiento de los endpoints críticos. Dependencias: Métricas de OBSV de Infraestructura Cloud. Métrica de éxito: Latencia p95 inferior a 200 ms en los endpoints de facturación.', 'Mejorar el rendimiento de los endpoints críticos', 'Métricas de OBSV de Infraestructura Cloud', 'Latencia p95 inferior a 200 ms en los endpoints de facturación', 'Optimizaciones que empeoran la legibilidad', 'ING'),
-    ('SDK', 'seguridad-acceso', 'Seguridad, identidad y acceso', 'Tipo de proyecto: Seguridad, identidad y acceso. Objetivo: Ofrecer un SDK para integradores en varios lenguajes. Dependencias: APIG. Métrica de éxito: Versiones del SDK compatibles con la API durante 12 meses.', 'Ofrecer un SDK para integradores en varios lenguajes', 'APIG', 'Versiones del SDK compatibles con la API durante 12 meses', 'Versiones antiguas sin mantenimiento', 'ING'),
-    ('WEBH', 'integracion', 'Integración con terceros', 'Tipo de proyecto: Integración con terceros. Objetivo: Enviar eventos a los sistemas de los clientes. Dependencias: APIG y NOTIF. Métrica de éxito: Entrega con reintentos durante 24 horas.', 'Enviar eventos a los sistemas de los clientes', 'APIG y NOTIF', 'Entrega con reintentos durante 24 horas', 'Destinos caídos que saturan la cola', 'ING'),
-    ('CACHE', 'api-servicio', 'API y servicio backend', 'Tipo de proyecto: API y servicio backend. Objetivo: Reducir la carga sobre la base de datos con caché distribuida. Dependencias: Servicio de caché del área de Infraestructura Cloud. Métrica de éxito: Tasa de aciertos de caché superior al 80%.', 'Reducir la carga sobre la base de datos con caché distribuida', 'Servicio de caché del área de Infraestructura Cloud', 'Tasa de aciertos de caché superior al 80%', 'Datos obsoletos tras actualizaciones', 'ING'),
-    ('DEPS', 'plataforma-desarrollo', 'Plataforma de desarrollo y calidad', 'Tipo de proyecto: Plataforma de desarrollo y calidad. Objetivo: Mantener actualizadas las dependencias de los servicios. Dependencias: CI y SEC. Métrica de éxito: Ninguna dependencia crítica con vulnerabilidades abiertas más de 14 días.', 'Mantener actualizadas las dependencias de los servicios', 'CI y SEC', 'Ninguna dependencia crítica con vulnerabilidades abiertas más de 14 días', 'Actualizaciones que rompen la compatibilidad', 'ING'),
-    ('DOCS', 'plataforma-desarrollo', 'Plataforma de desarrollo y calidad', 'Tipo de proyecto: Plataforma de desarrollo y calidad. Objetivo: Mantener el portal de documentación técnica. Dependencias: APIG y SDK. Métrica de éxito: Cada API publicada con documentación en 48 horas.', 'Mantener el portal de documentación técnica', 'APIG y SDK', 'Cada API publicada con documentación en 48 horas', 'Documentación que no coincide con el código', 'ING'),
-    ('ADMN', 'aplicacion', 'Aplicación web o móvil', 'Tipo de proyecto: Aplicación web o móvil. Objetivo: Ofrecer el panel de administración de la plataforma. Dependencias: AUTH y APIG. Métrica de éxito: Acciones administrativas registradas en auditoría al 100%.', 'Ofrecer el panel de administración de la plataforma', 'AUTH y APIG', 'Acciones administrativas registradas en auditoría al 100%', 'Permisos excesivos para los roles de soporte', 'ING'),
-    ('SEC', 'seguridad-acceso', 'Seguridad, identidad y acceso', 'Tipo de proyecto: Seguridad, identidad y acceso. Objetivo: Revisar la seguridad de las aplicaciones antes de cada entrega. Dependencias: CI y herramientas de análisis estático. Métrica de éxito: Ningún hallazgo crítico abierto en producción.', 'Revisar la seguridad de las aplicaciones antes de cada entrega', 'CI y herramientas de análisis estático', 'Ningún hallazgo crítico abierto en producción', 'Hallazgos aceptados sin fecha de revisión', 'ING'),
-    ('K8S', 'contenedores', 'Plataforma de contenedores', 'Tipo de proyecto: Plataforma de contenedores. Objetivo: Operar los clústeres Kubernetes gestionados para todas las aplicaciones. Dependencias: Red de la VPC y almacenamiento. Métrica de éxito: Disponibilidad del clúster del 99,9% mensual.', 'Operar los clústeres Kubernetes gestionados para todas las aplicaciones', 'Red de la VPC y almacenamiento', 'Disponibilidad del clúster del 99,9% mensual', 'Cuotas de recursos agotadas en picos', 'CLO'),
-    ('IAC', 'infraestructura-codigo', 'Infraestructura como código', 'Tipo de proyecto: Infraestructura como código. Objetivo: Definir la infraestructura con código Terraform revisado. Dependencias: Repositorios de módulos y CI. Métrica de éxito: Ningún cambio manual fuera de Terraform.', 'Definir la infraestructura con código Terraform revisado', 'Repositorios de módulos y CI', 'Ningún cambio manual fuera de Terraform', 'Estados de Terraform bloqueados por errores', 'CLO'),
-    ('OBSV', 'observabilidad', 'Observabilidad y operación', 'Tipo de proyecto: Observabilidad y operación. Objetivo: Centralizar métricas, trazas y alertas. Dependencias: Agentes en todos los clústeres. Métrica de éxito: Alerta crítica en menos de 3 minutos.', 'Centralizar métricas, trazas y alertas', 'Agentes en todos los clústeres', 'Alerta crítica en menos de 3 minutos', 'Alertas ruidosas que se silencian', 'CLO'),
-    ('BKP', 'continuidad', 'Continuidad, copias y recuperación', 'Tipo de proyecto: Continuidad, copias y recuperación. Objetivo: Gestionar las copias de seguridad y la recuperación. Dependencias: Almacenamiento de objetos y bases de datos. Métrica de éxito: RPO de una hora y RTO de cuatro horas.', 'Gestionar las copias de seguridad y la recuperación', 'Almacenamiento de objetos y bases de datos', 'RPO de una hora y RTO de cuatro horas', 'Copias sin pruebas de restauración', 'CLO'),
-    ('NET', 'continuidad', 'Continuidad, copias y recuperación', 'Tipo de proyecto: Continuidad, copias y recuperación. Objetivo: Mantener la red privada virtual y las conexiones de sedes. Dependencias: Proveedor de conectividad y VPN corporativa. Métrica de éxito: Disponibilidad de la VPN del 99,95%.', 'Mantener la red privada virtual y las conexiones de sedes', 'Proveedor de conectividad y VPN corporativa', 'Disponibilidad de la VPN del 99,95%', 'Rutas solapadas entre organizaciones', 'CLO'),
-    ('CDN', 'seguridad-accesos', 'Seguridad perimetral y accesos', 'Tipo de proyecto: Seguridad perimetral y accesos. Objetivo: Servir el contenido estático con baja latencia. Dependencias: Almacenamiento de objetos y WEBAPP. Métrica de éxito: Caché del 90% de las peticiones estáticas.', 'Servir el contenido estático con baja latencia', 'Almacenamiento de objetos y WEBAPP', 'Caché del 90% de las peticiones estáticas', 'Certificados caducados', 'CLO'),
-    ('DBAAS', 'infraestructura-codigo', 'Infraestructura como código', 'Tipo de proyecto: Infraestructura como código. Objetivo: Ofrecer bases de datos gestionadas a los equipos. Dependencias: IAC y copias de seguridad. Métrica de éxito: Ninguna base de datos sin copia diaria.', 'Ofrecer bases de datos gestionadas a los equipos', 'IAC y copias de seguridad', 'Ninguna base de datos sin copia diaria', 'Versiones de motor sin soporte', 'CLO'),
-    ('CICD', 'contenedores', 'Plataforma de contenedores', 'Tipo de proyecto: Plataforma de contenedores. Objetivo: Desplegar los servicios en preproducción y producción. Dependencias: Pipelines de CI e IAC. Métrica de éxito: Despliegue completo en menos de 15 minutos.', 'Desplegar los servicios en preproducción y producción', 'Pipelines de CI e IAC', 'Despliegue completo en menos de 15 minutos', 'Despliegues sin plan de vuelta atrás', 'CLO'),
-    ('FINOPS', 'infraestructura-codigo', 'Infraestructura como código', 'Tipo de proyecto: Infraestructura como código. Objetivo: Controlar y reducir el coste cloud por equipo. Dependencias: Facturación del proveedor cloud. Métrica de éxito: Ningún equipo por encima de su presupuesto mensual.', 'Controlar y reducir el coste cloud por equipo', 'Facturación del proveedor cloud', 'Ningún equipo por encima de su presupuesto mensual', 'Recursos huérfanos sin etiqueta de propietario', 'CLO'),
-    ('SERVL', 'contenedores', 'Plataforma de contenedores', 'Tipo de proyecto: Plataforma de contenedores. Objetivo: Ejecutar funciones serverless para tareas puntuales. Dependencias: Colas y eventos del bus. Métrica de éxito: Latencia de arranque inferior a 300 ms.', 'Ejecutar funciones serverless para tareas puntuales', 'Colas y eventos del bus', 'Latencia de arranque inferior a 300 ms', 'Dependencias de funciones sin versionar', 'CLO'),
-    ('STOR', 'infraestructura-codigo', 'Infraestructura como código', 'Tipo de proyecto: Infraestructura como código. Objetivo: Almacenar objetos y documentos de todas las aplicaciones. Dependencias: Cifrado y políticas de acceso. Métrica de éxito: Ningún bucket público sin aprobación.', 'Almacenar objetos y documentos de todas las aplicaciones', 'Cifrado y políticas de acceso', 'Ningún bucket público sin aprobación', 'Acceso con claves compartidas', 'CLO'),
-    ('LOGS', 'observabilidad', 'Observabilidad y operación', 'Tipo de proyecto: Observabilidad y operación. Objetivo: Centralizar y retener los logs de todos los servicios. Dependencias: Agentes de OBSV. Métrica de éxito: Retención de 90 días en el almacenamiento caliente.', 'Centralizar y retener los logs de todos los servicios', 'Agentes de OBSV', 'Retención de 90 días en el almacenamiento caliente', 'Volumen de logs que dispara los costes', 'CLO'),
-    ('IAM', 'seguridad-accesos', 'Seguridad perimetral y accesos', 'Tipo de proyecto: Seguridad perimetral y accesos. Objetivo: Gestionar identidades, roles y accesos a la infraestructura. Dependencias: Proveedor de identidad y AUTH. Métrica de éxito: MFA obligatorio en el 100% de las cuentas privilegiadas.', 'Gestionar identidades, roles y accesos a la infraestructura', 'Proveedor de identidad y AUTH', 'MFA obligatorio en el 100% de las cuentas privilegiadas', 'Roles con permisos excesivos', 'CLO'),
-    ('SECOP', 'seguridad-accesos', 'Seguridad perimetral y accesos', 'Tipo de proyecto: Seguridad perimetral y accesos. Objetivo: Detectar y responder a incidentes de seguridad. Dependencias: LOGS y herramientas de detección. Métrica de éxito: Respuesta inicial a incidentes críticos en 30 minutos.', 'Detectar y responder a incidentes de seguridad', 'LOGS y herramientas de detección', 'Respuesta inicial a incidentes críticos en 30 minutos', 'Falsos positivos sin revisar', 'CLO'),
-    ('DR', 'continuidad', 'Continuidad, copias y recuperación', 'Tipo de proyecto: Continuidad, copias y recuperación. Objetivo: Mantener el plan de recuperación ante desastres. Dependencias: Región de respaldo eu-central-1. Métrica de éxito: Simulacro completo cada seis meses.', 'Mantener el plan de recuperación ante desastres', 'Región de respaldo eu-central-1', 'Simulacro completo cada seis meses', 'Plan desactualizado respecto a la infraestructura', 'CLO'),
-    ('PATCH', 'seguridad-accesos', 'Seguridad perimetral y accesos', 'Tipo de proyecto: Seguridad perimetral y accesos. Objetivo: Aplicar parches de sistema operativo y de dependencias. Dependencias: Inventario de activos. Métrica de éxito: Parches críticos aplicados en 72 horas.', 'Aplicar parches de sistema operativo y de dependencias', 'Inventario de activos', 'Parches críticos aplicados en 72 horas', 'Reinicios no planificados', 'CLO'),
-    ('EDGE', 'contenedores', 'Plataforma de contenedores', 'Tipo de proyecto: Plataforma de contenedores. Objetivo: Ejecutar servicios en el borde para baja latencia. Dependencias: K8S y CDN. Métrica de éxito: Latencia en el borde inferior a 50 ms en Europa.', 'Ejecutar servicios en el borde para baja latencia', 'K8S y CDN', 'Latencia en el borde inferior a 50 ms en Europa', 'Divergencia de versiones entre nodos', 'CLO'),
-    ('CHAOS', 'observabilidad', 'Observabilidad y operación', 'Tipo de proyecto: Observabilidad y operación. Objetivo: Probar la resiliencia inyectando fallos controlados. Dependencias: OBSV y K8S en preproducción. Métrica de éxito: Ningún experimento en producción sin aprobación.', 'Probar la resiliencia inyectando fallos controlados', 'OBSV y K8S en preproducción', 'Ningún experimento en producción sin aprobación', 'Experimentos sin hipótesis escrita', 'CLO'),
-    ('SLA', 'observabilidad', 'Observabilidad y operación', 'Tipo de proyecto: Observabilidad y operación. Objetivo: Publicar el estado de disponibilidad de los servicios. Dependencias: OBSV y el catálogo de servicios. Métrica de éxito: Página de estado actualizada en menos de 5 minutos.', 'Publicar el estado de disponibilidad de los servicios', 'OBSV y el catálogo de servicios', 'Página de estado actualizada en menos de 5 minutos', 'Métricas de disponibilidad mal calculadas', 'CLO'),
-    ('MIGR', 'continuidad', 'Continuidad, copias y recuperación', 'Tipo de proyecto: Continuidad, copias y recuperación. Objetivo: Trasladar las cargas de trabajo locales al cloud. Dependencias: Inventario de aplicaciones y NET. Métrica de éxito: Ninguna carga migrada sin prueba de restauración.', 'Trasladar las cargas de trabajo locales al cloud', 'Inventario de aplicaciones y NET', 'Ninguna carga migrada sin prueba de restauración', 'Dependencias ocultas entre aplicaciones', 'CLO'),
-    ('DSYS', 'sistema-diseno', 'Sistema de diseño y componentes', 'Tipo de proyecto: Sistema de diseño y componentes. Objetivo: Mantener el sistema de diseño y sus componentes. Dependencias: Tokens de marca y WEBAPP. Métrica de éxito: Ningún componente sin documentación ni prueba visual.', 'Mantener el sistema de diseño y sus componentes', 'Tokens de marca y WEBAPP', 'Ningún componente sin documentación ni prueba visual', 'Componentes duplicados por equipos', 'EXP'),
-    ('UXR', 'investigacion-usuarios', 'Investigación de usuarios', 'Tipo de proyecto: Investigación de usuarios. Objetivo: Investigar las necesidades de los usuarios. Dependencias: Clientes piloto y el equipo de Producto. Métrica de éxito: Cinco entrevistas por ronda de investigación.', 'Investigar las necesidades de los usuarios', 'Clientes piloto y el equipo de Producto', 'Cinco entrevistas por ronda de investigación', 'Conclusiones sin muestra representativa', 'EXP'),
-    ('PROTO', 'diseno-producto', 'Diseño de producto y flujos', 'Tipo de proyecto: Diseño de producto y flujos. Objetivo: Prototipar los flujos antes de desarrollarlos. Dependencias: DSYS y UXR. Métrica de éxito: Prototipo validado antes de cada épica.', 'Prototipar los flujos antes de desarrollarlos', 'DSYS y UXR', 'Prototipo validado antes de cada épica', 'Prototipos que no pasan a desarrollo', 'EXP'),
-    ('A11Y', 'accesibilidad-i18n', 'Accesibilidad e internacionalización', 'Tipo de proyecto: Accesibilidad e internacionalización. Objetivo: Garantizar la accesibilidad de la plataforma. Dependencias: DSYS y pruebas automáticas. Métrica de éxito: Ningún fallo crítico de accesibilidad en producción.', 'Garantizar la accesibilidad de la plataforma', 'DSYS y pruebas automáticas', 'Ningún fallo crítico de accesibilidad en producción', 'Pruebas manuales insuficientes', 'EXP'),
-    ('ONB', 'diseno-producto', 'Diseño de producto y flujos', 'Tipo de proyecto: Diseño de producto y flujos. Objetivo: Guiar a los clientes nuevos en sus primeros pasos. Dependencias: WEBAPP y NOTIF. Métrica de éxito: Activación en menos de 10 minutos en el 60% de los clientes.', 'Guiar a los clientes nuevos en sus primeros pasos', 'WEBAPP y NOTIF', 'Activación en menos de 10 minutos en el 60% de los clientes', 'Pasos del recorrido que dejan de existir', 'EXP'),
-    ('DARK', 'sistema-diseno', 'Sistema de diseño y componentes', 'Tipo de proyecto: Sistema de diseño y componentes. Objetivo: Ofrecer modo oscuro y temas en toda la aplicación. Dependencias: DSYS. Métrica de éxito: Contraste de al menos 4,5:1 en ambos temas.', 'Ofrecer modo oscuro y temas en toda la aplicación', 'DSYS', 'Contraste de al menos 4,5:1 en ambos temas', 'Colores fijados fuera de los tokens', 'EXP'),
-    ('I18N', 'accesibilidad-i18n', 'Accesibilidad e internacionalización', 'Tipo de proyecto: Accesibilidad e internacionalización. Objetivo: Traducir la aplicación a los idiomas de los mercados. Dependencias: Gestor de traducciones y DSYS. Métrica de éxito: Cobertura de traducción del 100% antes de publicar.', 'Traducir la aplicación a los idiomas de los mercados', 'Gestor de traducciones y DSYS', 'Cobertura de traducción del 100% antes de publicar', 'Textos que no caben en el diseño', 'EXP'),
-    ('MOBX', 'investigacion-usuarios', 'Investigación de usuarios', 'Tipo de proyecto: Investigación de usuarios. Objetivo: Adaptar la experiencia de la aplicación a móviles. Dependencias: MOBA, MOBI y DSYS. Métrica de éxito: Puntuación de usabilidad móvil de al menos 80.', 'Adaptar la experiencia de la aplicación a móviles', 'MOBA, MOBI y DSYS', 'Puntuación de usabilidad móvil de al menos 80', 'Diferencias visuales entre plataformas', 'EXP'),
-    ('CONT', 'contenidos-comunicacion', 'Contenidos y comunicación digital', 'Tipo de proyecto: Contenidos y comunicación digital. Objetivo: Gestionar los contenidos de ayuda y de producto. Dependencias: CMS corporativo y SRCH. Métrica de éxito: Contenido revisado cada seis meses.', 'Gestionar los contenidos de ayuda y de producto', 'CMS corporativo y SRCH', 'Contenido revisado cada seis meses', 'Contenidos duplicados entre idiomas', 'EXP'),
-    ('FORM', 'diseno-producto', 'Diseño de producto y flujos', 'Tipo de proyecto: Diseño de producto y flujos. Objetivo: Diseñar formularios que reduzcan los errores de entrada. Dependencias: DSYS y validaciones de la API. Métrica de éxito: Tasa de errores de formulario inferior al 5%.', 'Diseñar formularios que reduzcan los errores de entrada', 'DSYS y validaciones de la API', 'Tasa de errores de formulario inferior al 5%', 'Validaciones distintas en cliente y servidor', 'EXP'),
-    ('ICON', 'sistema-diseno', 'Sistema de diseño y componentes', 'Tipo de proyecto: Sistema de diseño y componentes. Objetivo: Mantener la biblioteca de iconografía. Dependencias: DSYS. Métrica de éxito: Todos los iconos con versión SVG y nombre semántico.', 'Mantener la biblioteca de iconografía', 'DSYS', 'Todos los iconos con versión SVG y nombre semántico', 'Iconos sin texto alternativo', 'EXP'),
-    ('ANIM', 'sistema-diseno', 'Sistema de diseño y componentes', 'Tipo de proyecto: Sistema de diseño y componentes. Objetivo: Definir las microinteracciones de la aplicación. Dependencias: DSYS y pruebas de rendimiento. Métrica de éxito: Animaciones que no superan los 300 ms.', 'Definir las microinteracciones de la aplicación', 'DSYS y pruebas de rendimiento', 'Animaciones que no superan los 300 ms', 'Animaciones que afectan al rendimiento en móviles', 'EXP'),
-    ('TOUR', 'diseno-producto', 'Diseño de producto y flujos', 'Tipo de proyecto: Diseño de producto y flujos. Objetivo: Crear recorridos guiados para funciones nuevas. Dependencias: ONB y CONT. Métrica de éxito: Recorrido completado por el 40% de los usuarios nuevos.', 'Crear recorridos guiados para funciones nuevas', 'ONB y CONT', 'Recorrido completado por el 40% de los usuarios nuevos', 'Recorridos que tapan contenido importante', 'EXP'),
-    ('RESE', 'investigacion-usuarios', 'Investigación de usuarios', 'Tipo de proyecto: Investigación de usuarios. Objetivo: Organizar pruebas de usabilidad periódicas. Dependencias: UXR y clientes piloto. Métrica de éxito: Una ronda de pruebas por trimestre.', 'Organizar pruebas de usabilidad periódicas', 'UXR y clientes piloto', 'Una ronda de pruebas por trimestre', 'Resultados que no llegan a desarrollo', 'EXP'),
-    ('BRAND', 'contenidos-comunicacion', 'Contenidos y comunicación digital', 'Tipo de proyecto: Contenidos y comunicación digital. Objetivo: Mantener la guía de marca digital. Dependencias: Equipo de comunicación corporativa. Métrica de éxito: Ninguna pieza digital fuera de la guía.', 'Mantener la guía de marca digital', 'Equipo de comunicación corporativa', 'Ninguna pieza digital fuera de la guía', 'Versiones antiguas del logotipo en uso', 'EXP'),
-    ('EMAILT', 'contenidos-comunicacion', 'Contenidos y comunicación digital', 'Tipo de proyecto: Contenidos y comunicación digital. Objetivo: Diseñar las plantillas de correo transaccional. Dependencias: NOTIF y DSYS. Métrica de éxito: Plantillas probadas en los cuatro clientes de correo principales.', 'Diseñar las plantillas de correo transaccional', 'NOTIF y DSYS', 'Plantillas probadas en los cuatro clientes de correo principales', 'Plantillas que se rompen en clientes antiguos', 'EXP'),
-    ('PERSO', 'investigacion-usuarios', 'Investigación de usuarios', 'Tipo de proyecto: Investigación de usuarios. Objetivo: Personalizar la experiencia según el perfil del usuario. Dependencias: Datos de uso y MDM de Plataforma de Datos. Métrica de éxito: Activación de la personalización en el 30% de los usuarios.', 'Personalizar la experiencia según el perfil del usuario', 'Datos de uso y MDM de Plataforma de Datos', 'Activación de la personalización en el 30% de los usuarios', 'Personalización sin consentimiento', 'EXP'),
-    ('PAGES', 'contenidos-comunicacion', 'Contenidos y comunicación digital', 'Tipo de proyecto: Contenidos y comunicación digital. Objetivo: Diseñar las páginas públicas de marketing. Dependencias: CONT y CDN. Métrica de éxito: Puntuación de rendimiento superior a 90.', 'Diseñar las páginas públicas de marketing', 'CONT y CDN', 'Puntuación de rendimiento superior a 90', 'Páginas sin revisar tras cambios de marca', 'EXP'),
-    ('WIDG', 'accesibilidad-i18n', 'Accesibilidad e internacionalización', 'Tipo de proyecto: Accesibilidad e internacionalización. Objetivo: Ofrecer widgets que se pueden embeber en sitios de clientes. Dependencias: APIG y DSYS. Métrica de éxito: Widgets con menos de 100 KB de peso.', 'Ofrecer widgets que se pueden embeber en sitios de clientes', 'APIG y DSYS', 'Widgets con menos de 100 KB de peso', 'Conflictos de estilos con sitios externos', 'EXP'),
-    ('HELP', 'accesibilidad-i18n', 'Accesibilidad e internacionalización', 'Tipo de proyecto: Accesibilidad e internacionalización. Objetivo: Mantener el centro de ayuda de los clientes. Dependencias: CONT y SRCH. Métrica de éxito: Artículos resueltos sin contactar a soporte en el 70% de los casos.', 'Mantener el centro de ayuda de los clientes', 'CONT y SRCH', 'Artículos resueltos sin contactar a soporte en el 70% de los casos', 'Artículos obsoletos tras cambios de producto', 'EXP');
+    ('TESTS', 'plataforma-desarrollo', 'Plataforma de desarrollo y calidad', 'Tipo de proyecto: Plataforma de desarrollo y calidad. Objetivo: Automatizar las pruebas de extremo a extremo. Dependencias: WEBAPP y MOBA en preproducción. Métrica de éxito: Ejecución completa en menos de 20 minutos.', 'Automatizar las pruebas de extremo a extremo', 'WEBAPP y MOBA en preproducción', 'Ejecución completa en menos de 20 minutos', 'Datos de prueba compartidos entre ejecuciones', 'ING');
 
 CREATE TEMP TABLE type_step (type_slug text NOT NULL, kind text NOT NULL, pos int NOT NULL, body text NOT NULL) ON COMMIT DROP;
 INSERT INTO type_step (type_slug, kind, pos, body) VALUES
@@ -934,9 +931,7 @@ SELECT v.idx, v.code, uuidv7() AS organization_id, v.name, v.description, v.days
 FROM (VALUES
     (1, 'ANA', 'Analytics', 'Analítica de negocio, informes y modelos predictivos para toda la compañía.', 400),
     (2, 'PLA', 'Plataforma de Datos', 'Ingesta, pipelines, data warehouse y gobierno del dato.', 400),
-    (3, 'ING', 'Ingeniería de Software', 'Desarrollo de las aplicaciones web, móviles y APIs de la compañía.', 380),
-    (4, 'CLO', 'Infraestructura Cloud', 'Plataforma cloud, operaciones, redes y seguridad.', 380),
-    (5, 'EXP', 'Experiencia Digital', 'Diseño de producto, UX, accesibilidad y contenidos digitales.', 360)
+    (3, 'ING', 'Ingeniería de Software', 'Desarrollo de las aplicaciones web, móviles y APIs de la compañía.', 380)
 ) AS v (idx, code, name, description, days);
 
 INSERT INTO core.organizations (organization_id, name, description, created_at, updated_at)
@@ -945,7 +940,7 @@ SELECT organization_id, name, description,
 FROM org_map;
 
 -- ---------------------------------------------------------------------------
--- Usuarios: 99 generados + el superadministrador. Los nombres se combinan por
+-- Usuarios: 35 generados + el superadministrador. Los nombres se combinan por
 -- índice, así que los correos son únicos y reproducibles.
 -- ---------------------------------------------------------------------------
 
@@ -981,14 +976,14 @@ INSERT INTO last_names (idx, ascii, display) VALUES
     (45, 'rojas', 'Rojas'), (46, 'leon', 'León'), (47, 'garrido', 'Garrido'), (48, 'bravo', 'Bravo'),
     (49, 'pascual', 'Pascual'), (50, 'benitez', 'Benítez');
 
--- k = 1..99. Los 3 últimos de la lista de deshabilitados quedan fuera de los proyectos.
+-- k = 1..35. Los deshabilitados quedan fuera de los proyectos.
 CREATE TEMP TABLE user_seed ON COMMIT DROP AS
 SELECT g.k,
     f.display || ' ' || l.display AS full_name,
     lower(f.ascii) || '.' || lower(l.ascii) || '@athenatfg.dev' AS email,
-    g.k IN (17, 58, 91) AS disabled,
+    g.k IN (17, 29) AS disabled,
     200 + (g.k * 37) % 160 AS days
-FROM generate_series(1, 99) AS g (k)
+FROM generate_series(1, 35) AS g (k)
 JOIN first_names f ON f.idx = (g.k - 1) % 50 + 1
 JOIN last_names l ON l.idx = ((g.k - 1) % 50 + 17 * ((g.k - 1) / 50)) % 50 + 1;
 
@@ -1010,18 +1005,18 @@ FROM user_map;
 
 -- ---------------------------------------------------------------------------
 -- Membresías. Cada usuario tiene una organización principal; ~40% tienen una
--- segunda. Los usuarios 1 a 10 (dos por organización) son admin, y el resto de
+-- segunda. Los usuarios 1 a 6 (dos por organización) son admin, y el resto de
 -- roles se reparte: member, contributor y algún admin más.
 -- ---------------------------------------------------------------------------
 
 CREATE TEMP TABLE membership_plan ON COMMIT DROP AS
-SELECT u.k, (u.k - 1) % 5 + 1 AS org_idx,
-    CASE WHEN u.k <= 10 THEN 'admin'
+SELECT u.k, (u.k - 1) % 3 + 1 AS org_idx,
+    CASE WHEN u.k <= 6 THEN 'admin'
          WHEN random() < 0.45 THEN 'member'
          ELSE 'contributor' END AS role
 FROM user_seed u
 UNION ALL
-SELECT u.k, ((u.k - 1) % 5 + 1 + floor(random() * 4)::int) % 5 + 1,
+SELECT u.k, ((u.k - 1) % 3 + 1 + floor(random() * 2)::int) % 3 + 1,
     CASE WHEN random() < 0.05 THEN 'admin'
          WHEN random() < 0.45 THEN 'member'
          ELSE 'contributor' END
@@ -1095,7 +1090,7 @@ FROM (
 WHERE r.rn <= r.size;
 
 -- ---------------------------------------------------------------------------
--- Proyectos: 20 por organización
+-- Proyectos: 9 por organización
 -- ---------------------------------------------------------------------------
 
 CREATE TEMP TABLE project_map ON COMMIT DROP AS
@@ -1105,105 +1100,32 @@ SELECT uuidv7() AS project_id, o.code, o.organization_id, o.name AS org_name, p.
     pp.description, pp.type_slug, pp.type_name, pp.purpose, pp.dependency, pp.metric, pp.risk
 FROM (VALUES
     ('ANA', 'DASH', 'Cuadro de mando ejecutivo'),
+    ('ANA', 'REPRT', 'Informes automáticos mensuales'),
     ('ANA', 'CHURN', 'Modelo de predicción de abandono'),
     ('ANA', 'FCST', 'Previsión de ventas'),
-    ('ANA', 'MKTG', 'Atribución de marketing'),
-    ('ANA', 'COHRT', 'Análisis de cohortes de clientes'),
-    ('ANA', 'NPS', 'Encuestas de satisfacción'),
     ('ANA', 'ABTST', 'Experimentación A/B'),
-    ('ANA', 'REPRT', 'Informes automáticos mensuales'),
-    ('ANA', 'SEGM', 'Segmentación de clientes'),
-    ('ANA', 'PRICE', 'Elasticidad de precios'),
     ('ANA', 'KPIS', 'Catálogo de KPI corporativos'),
-    ('ANA', 'HRANL', 'Analítica de personas'),
     ('ANA', 'FINAN', 'Reporting financiero'),
     ('ANA', 'SUPP', 'Analítica de soporte'),
-    ('ANA', 'TEXT', 'Análisis de texto libre'),
-    ('ANA', 'CAMP', 'Rendimiento de campañas'),
-    ('ANA', 'UNIT', 'Economía unitaria'),
-    ('ANA', 'ALERT', 'Alertas de negocio'),
-    ('ANA', 'SIMUL', 'Simulación de escenarios'),
-    ('ANA', 'OKR', 'Seguimiento de objetivos trimestrales'),
-    ('PLA', 'LAKE', 'Lago de datos corporativo'),
+    ('ANA', 'SEGM', 'Segmentación de clientes'),
     ('PLA', 'ETL', 'Pipelines de ingesta batch'),
-    ('PLA', 'STRM', 'Ingesta en streaming'),
     ('PLA', 'DWH', 'Data warehouse central'),
-    ('PLA', 'CAT', 'Catálogo y linaje de datos'),
     ('PLA', 'DQ', 'Calidad de datos'),
-    ('PLA', 'GOV', 'Gobierno y clasificación del dato'),
-    ('PLA', 'MDM', 'Gestión de datos maestros'),
-    ('PLA', 'FEAT', 'Almacén de features para ML'),
+    ('PLA', 'STRM', 'Ingesta en streaming'),
     ('PLA', 'APIS', 'API de datos interna'),
+    ('PLA', 'CAT', 'Catálogo y linaje de datos'),
     ('PLA', 'ORCH', 'Orquestación de flujos'),
-    ('PLA', 'MIGR', 'Migración de datos heredados'),
-    ('PLA', 'PRIV', 'Anonimización y privacidad'),
-    ('PLA', 'COST', 'Optimización de costes de datos'),
-    ('PLA', 'BKUP', 'Retención y copias de seguridad'),
-    ('PLA', 'SCHM', 'Registro de esquemas'),
-    ('PLA', 'REPL', 'Replicación entre regiones'),
+    ('PLA', 'MDM', 'Gestión de datos maestros'),
     ('PLA', 'OBS', 'Observabilidad de pipelines'),
-    ('PLA', 'SQLG', 'Capa semántica SQL'),
-    ('PLA', 'DEVX', 'Entorno de desarrollo de datos'),
     ('ING', 'WEBAPP', 'Aplicación web de clientes'),
     ('ING', 'APIG', 'API pública v2'),
-    ('ING', 'MOBA', 'App móvil Android'),
-    ('ING', 'MOBI', 'App móvil iOS'),
     ('ING', 'AUTH', 'Autenticación y SSO'),
     ('ING', 'PAYM', 'Pasarela de pagos'),
-    ('ING', 'NOTIF', 'Servicio de notificaciones'),
-    ('ING', 'SRCH', 'Buscador global'),
-    ('ING', 'BILL', 'Facturación de suscripciones'),
-    ('ING', 'MICRO', 'Migración a microservicios'),
     ('ING', 'CI', 'Integración continua'),
+    ('ING', 'MOBA', 'App móvil Android'),
+    ('ING', 'NOTIF', 'Servicio de notificaciones'),
     ('ING', 'TESTS', 'Plataforma de pruebas automatizadas'),
-    ('ING', 'PERF', 'Optimización de rendimiento'),
-    ('ING', 'SDK', 'SDK para integradores'),
-    ('ING', 'WEBH', 'Webhooks y eventos'),
-    ('ING', 'CACHE', 'Caché distribuida'),
-    ('ING', 'DEPS', 'Actualización de dependencias'),
-    ('ING', 'DOCS', 'Portal de documentación técnica'),
-    ('ING', 'ADMN', 'Panel de administración'),
-    ('ING', 'SEC', 'Revisión de seguridad de aplicaciones'),
-    ('CLO', 'K8S', 'Clústeres Kubernetes gestionados'),
-    ('CLO', 'IAC', 'Infraestructura como código'),
-    ('CLO', 'OBSV', 'Observabilidad unificada'),
-    ('CLO', 'BKP', 'Copias de seguridad y recuperación'),
-    ('CLO', 'NET', 'Red privada virtual'),
-    ('CLO', 'CDN', 'Distribución de contenidos'),
-    ('CLO', 'DBAAS', 'Bases de datos gestionadas'),
-    ('CLO', 'CICD', 'Pipelines de despliegue'),
-    ('CLO', 'FINOPS', 'Optimización de costes cloud'),
-    ('CLO', 'SERVL', 'Funciones serverless'),
-    ('CLO', 'STOR', 'Almacenamiento de objetos'),
-    ('CLO', 'LOGS', 'Centralización de logs'),
-    ('CLO', 'IAM', 'Gestión de identidades y accesos'),
-    ('CLO', 'SECOP', 'Operaciones de seguridad'),
-    ('CLO', 'DR', 'Plan de recuperación ante desastres'),
-    ('CLO', 'PATCH', 'Gestión de parches'),
-    ('CLO', 'EDGE', 'Computación en el borde'),
-    ('CLO', 'CHAOS', 'Ingeniería del caos'),
-    ('CLO', 'SLA', 'Panel de disponibilidad y SLA'),
-    ('CLO', 'MIGR', 'Migración de cargas al cloud'),
-    ('EXP', 'DSYS', 'Sistema de diseño'),
-    ('EXP', 'UXR', 'Investigación de usuarios'),
-    ('EXP', 'PROTO', 'Prototipado de flujos'),
-    ('EXP', 'A11Y', 'Accesibilidad'),
-    ('EXP', 'ONB', 'Onboarding de clientes'),
-    ('EXP', 'DARK', 'Modo oscuro y temas'),
-    ('EXP', 'I18N', 'Internacionalización'),
-    ('EXP', 'MOBX', 'Experiencia en móvil'),
-    ('EXP', 'CONT', 'Gestión de contenidos'),
-    ('EXP', 'FORM', 'Formularios inteligentes'),
-    ('EXP', 'ICON', 'Biblioteca de iconografía'),
-    ('EXP', 'ANIM', 'Microinteracciones'),
-    ('EXP', 'TOUR', 'Tours guiados de producto'),
-    ('EXP', 'RESE', 'Pruebas de usabilidad'),
-    ('EXP', 'BRAND', 'Guía de marca digital'),
-    ('EXP', 'EMAILT', 'Plantillas de correo'),
-    ('EXP', 'PERSO', 'Personalización de la experiencia'),
-    ('EXP', 'PAGES', 'Páginas de marketing'),
-    ('EXP', 'WIDG', 'Widgets embebibles'),
-    ('EXP', 'HELP', 'Centro de ayuda')
+    ('ING', 'MICRO', 'Migración a microservicios')
 ) AS p (code, key, name)
 JOIN org_map o ON o.code = p.code
 JOIN project_profile pp ON pp.key = p.key AND pp.code = p.code
@@ -1223,8 +1145,8 @@ FROM project_map;
 -- Tamaño del equipo y de la carga de trabajo de cada proyecto
 CREATE TEMP TABLE project_plan ON COMMIT DROP AS
 SELECT p.*,
-    8 + floor(random() * 8)::int AS team_size,
-    120 + floor(random() * 80)::int AS n_items,
+    6 + floor(random() * 5)::int AS team_size,
+    50 + floor(random() * 41)::int AS n_items,
     3 + floor(random() * 3)::int AS n_epics,
     least(1.0::float8, greatest(0.0::float8,
         extract(epoch FROM CURRENT_TIMESTAMP - p.created_at)::float8 / 86400 / 200 + (random() - 0.5) * 0.3)) AS maturity
@@ -1333,8 +1255,9 @@ SELECT it.item_id, it.project_id, it.code, it.organization_id, it.number, it.typ
             ELSE 'Operación: ' || rtrim(it.operacion_epic, '.') END
         WHEN 'subtask' THEN 'Comprobar: ' || lower(left(rtrim(it.pick_checklist, '.'), 1)) || substr(rtrim(it.pick_checklist, '.'), 2)
         WHEN 'bug' THEN 'Incidencia: ' || lower(left(rtrim(it.bug_risk, '.'), 1)) || substr(rtrim(it.bug_risk, '.'), 2)
+            || ' · ' || (ARRAY['al guardar cambios', 'con datos antiguos', 'solo en Safari', 'con muchos registros', 'al cambiar de organización', 'tras el último despliegue', 'con zoom al 125 %', 'en el primer inicio de sesión', 'al exportar a PDF', 'con caracteres especiales', 'cuando dos personas editan a la vez', 'en el cambio de mes', 'con permisos de contribuidor', 'al reintentar una carga', 'con red lenta', 'en la zona horaria de Canarias', 'al cerrar sesión y volver', 'con filtros combinados', 'en la vista móvil', 'al importar un CSV', 'en los procesos nocturnos', 'con archivos de más de 10 MB', 'al ordenar por fecha', 'con el idioma en inglés', 'en el informe mensual', 'al deshacer un cambio', 'con proyectos archivados', 'en la búsqueda semántica', 'con tareas sin responsable', 'al asignar un responsable'])[1 + floor(random() * 30)::int]
         ELSE (CASE WHEN it.number % 5 < 3 THEN rtrim(it.pick_construccion, '.') ELSE rtrim(it.pick_operacion, '.') END)
-            || ' (ciclo ' || (1 + it.number % 3) || ')'
+            || ' · ' || (ARRAY['para el equipo de soporte', 'antes del cierre de mes', 'en preproducción', 'con datos de producción', 'para los clientes piloto', 'tras la migración', 'con el responsable de negocio', 'sin afectar al histórico', 'para la reunión del viernes', 'en el entorno de pruebas', 'con revisión de seguridad', 'para el informe trimestral', 'en todas las regiones', 'con la última versión de la API', 'para usuarios con varias organizaciones', 'con métricas comparables', 'para el próximo ciclo', 'coordinado con plataforma', 'con pruebas de regresión', 'en horario laboral', 'sin bloquear a otros equipos', 'con un plan de reversión', 'para los proyectos del mismo área', 'con validación de datos', 'antes de la auditoría', 'con documentación en el runbook', 'para la entrega acordada', 'con la estimación revisada', 'en el canal de soporte', 'con seguimiento semanal'])[1 + floor(random() * 30)::int]
     END AS title,
     CASE
         WHEN it.type = 'epic' THEN it.type_description
@@ -1554,8 +1477,8 @@ FROM (
         i.pick_doc, i.pick_checklist, p.key AS project_key, p.n_items
     FROM item_full i
     JOIN project_plan p ON p.project_id = i.project_id
-    CROSS JOIN LATERAL generate_series(1, 1 + floor(random() * 5)::int) AS n
-    WHERE i.detail_roll > 0.3
+    CROSS JOIN LATERAL generate_series(1, 1 + floor(random() * 2)::int) AS n
+    WHERE i.detail_roll > 0.7
 ) x;
 
 INSERT INTO core.comments (comment_id, organization_id, project_id, task_id, author_id, body, created_at, updated_at, edited_at)
@@ -1565,7 +1488,7 @@ SELECT uuidv7(), c.organization_id, c.project_id, c.task_id, author.user_id,
             lower(left(rtrim(c.pick_checklist, '.'), 1)) || substr(rtrim(c.pick_checklist, '.'), 2))
         ELSE (SELECT tt.body FROM text_template tt WHERE tt.kind = 'comment' ORDER BY random() + c.n * 0 LIMIT 1)
     END)
-    || CASE WHEN c.roll_ref < 0.3
+    || CASE WHEN c.roll_ref < 0.12
         THEN ' Relacionado con ' || c.project_key || '-' || (1 + floor(random() * c.n_items))::int || '.'
         ELSE '' END,
     c.ts,
@@ -1606,5 +1529,209 @@ UPDATE rag.app_settings
 SET updated_by = u.user_id
 FROM user_map u
 WHERE u.is_superadmin;
+
+-- ---------------------------------------------------------------------------
+-- Menciones dentro de descripciones: una de cada doce tareas y bugs nombra otra de su
+-- proyecto («Depende de ATH-7.»). Va al final de la generación para no alterar lo anterior.
+-- ---------------------------------------------------------------------------
+
+CREATE TEMP TABLE description_mention ON COMMIT DROP AS
+SELECT m.task_id, m.number, m.project_key,
+    m.target, (ARRAY['Depende de ', 'Relacionado con ', 'Ver también ', 'Parecido a '])[1 + floor(random() * 4)::int] AS phrase
+FROM (
+    SELECT t.task_id, t.number, p.key AS project_key, 1 + floor(random() * p.n_items)::int AS target
+    FROM core.tasks t
+    JOIN project_plan p ON p.project_id = t.project_id
+    WHERE t.type IN ('task', 'bug') AND t.description IS NOT NULL AND random() < 0.085
+) m
+WHERE m.target <> m.number;
+
+UPDATE core.tasks t
+SET description = t.description || ' ' || m.phrase || m.project_key || '-' || m.target || '.'
+FROM description_mention m
+WHERE t.task_id = m.task_id;
+
+-- ===========================================================================
+-- Casos de demo escritos a mano: elementos con una historia conocida, para enseñar las
+-- funciones de forma fiable (la generación anterior es aleatoria y no garantiza un caso).
+--   A. Bug abierto en DASH con tres bugs cerrados parecidos en REPRT (zona horaria).
+--   B. Tarea de DASH estimada en 1 h que costó 10 h, con tareas parecidas terminadas.
+--   C. Cadena de menciones en ETL (ETL-54 nombra a ETL-53 y ETL-55 a ETL-54) en
+--      descripción y comentario.
+--   D. Cuatro tareas terminadas de paginación en WEBAPP con responsables distintos, y una
+--      abierta parecida sin responsable que nombra a WEBAPP-67.
+--   E. Tarea vencida sin descripción en AUTH.
+-- ===========================================================================
+
+
+CREATE TEMP TABLE demo_item (
+    ref text PRIMARY KEY,
+    project_key text NOT NULL,
+    type text NOT NULL,
+    status text NOT NULL,
+    title text NOT NULL,
+    description text,
+    priority text NOT NULL,
+    assignee_rank int,
+    estimate_minutes int,
+    due_date date,
+    days_ago int NOT NULL,
+    logged_minutes int,
+    resolution text,
+    severity text,
+    steps text,
+    environment text,
+    affected_version text,
+    root_cause text,
+    resolution_summary text,
+    fixed_in_version text
+) ON COMMIT DROP;
+
+INSERT INTO demo_item VALUES
+('A', 'DASH', 'bug', 'todo', 'Incidencia: los importes del último día del mes aparecen en el mes siguiente',
+ 'En el cuadro ejecutivo, al filtrar por mes, los importes del último día cuentan en el mes siguiente. Solo ocurre con usuarios fuera de la zona horaria del servidor.',
+ 'high', 1, NULL, NULL, 6, NULL, NULL,
+ 'major', 'Filtrar el cuadro ejecutivo por el mes de cierre y comparar el total del último día con el informe de ventas.',
+ 'Navegador en Madrid (UTC+1)', '2.4.0', NULL, NULL, NULL),
+('B1', 'REPRT', 'bug', 'done', 'Incidencia: el mes de cierre muestra importes del día anterior',
+ 'Las ventas de la última hora del día se cuentan en el día siguiente en el informe de cierre.',
+ 'high', 2, NULL, NULL, 70, 120, 'fixed',
+ 'major', 'Generar el informe de cierre de un mes con ventas después de las 23:00.',
+ 'Chrome 131 / Windows 11', '2.3.0', 'Zona horaria mal aplicada al convertir fechas.',
+ 'Se normalizan las fechas a UTC antes de guardarlas.', '2.3.1'),
+('B2', 'REPRT', 'bug', 'done', 'Incidencia: el informe mensual cuenta las ventas de medianoche en otro mes',
+ 'Las operaciones de medianoche aparecen en el mes siguiente en el informe mensual.',
+ 'high', 3, NULL, NULL, 55, 240, 'fixed',
+ 'major', 'Crear una venta a las 00:10 del día 1 y revisar el total del mes anterior.',
+ 'Firefox 133 / Ubuntu 24.04', '2.3.1', 'Zona horaria mal aplicada al convertir fechas.',
+ 'Se normalizan las fechas a UTC antes de guardarlas.', '2.3.2'),
+('B3', 'REPRT', 'bug', 'done', 'Incidencia: el filtro semanal excluye el domingo al cambiar de horario',
+ 'Al cambiar de horario de verano, el filtro semanal deja fuera el domingo.',
+ 'medium', 1, NULL, NULL, 40, 180, 'fixed',
+ 'minor', 'Cambiar la fecha del filtro al domingo siguiente al cambio de horario.',
+ 'Safari 18 / macOS 15', '2.3.2', 'Zona horaria mal aplicada al convertir fechas.',
+ 'Se normalizan las fechas a UTC antes de guardarlas.', '2.4.0'),
+('B', 'DASH', 'task', 'done', 'Revisar la carga del panel con diez años de histórico',
+ 'Comprobar que el panel carga en menos de 3 segundos con el histórico completo de ventas.',
+ 'medium', 1, 60, NULL, 30, 600, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('C1', 'ETL', 'task', 'todo', 'Cargar los ficheros de ventas diarios en el data warehouse',
+ 'Carga incremental de los ficheros del día anterior, con control de duplicados por operación.',
+ 'high', 1, 240, NULL, 20, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('C2', 'ETL', 'task', 'in_progress', 'Validar los importes contra la fuente de contabilidad',
+ 'Cuadrar los totales diarios del data warehouse con los asientos de contabilidad.',
+ 'high', 2, 180, NULL, 15, 60, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('C3', 'ETL', 'task', 'todo', 'Publicar el cuadro de cierre con las cifras validadas',
+ 'Publicar el cuadro de cierre mensual una vez validados los importes.',
+ 'medium', 3, 120, NULL, 10, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('D1', 'WEBAPP', 'task', 'done', 'Añadir paginación a la lista de pedidos',
+ 'Paginar la lista de pedidos en el servidor, con el tamaño de página configurable.',
+ 'medium', 1, 240, NULL, 80, 260, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('D2', 'WEBAPP', 'task', 'done', 'Añadir paginación a la lista de pedidos',
+ 'Paginar la lista de pedidos en el servidor, con el tamaño de página configurable.',
+ 'medium', 2, 300, NULL, 60, 330, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('D3', 'WEBAPP', 'task', 'done', 'Añadir paginación a la lista de pedidos',
+ 'Paginar la lista de pedidos en el servidor, con el tamaño de página configurable.',
+ 'medium', 3, 360, NULL, 45, 300, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('D4', 'WEBAPP', 'task', 'done', 'Añadir paginación a la lista de pedidos',
+ 'Paginar la lista de pedidos en el servidor, con el tamaño de página configurable.',
+ 'medium', 4, 180, NULL, 25, 200, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('D5', 'WEBAPP', 'task', 'todo', 'Añadir paginación a la lista de facturas',
+ 'Mismo patrón que la lista de pedidos: paginación en el servidor y tamaño de página configurable.',
+ 'medium', NULL, NULL, NULL, 5, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL),
+('E', 'AUTH', 'task', 'in_progress', 'Revisar el cierre de sesión en todas las pestañas',
+ NULL,
+ 'high', 1, 180, DATE '2026-11-15', 25, 90, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+
+-- Numbers continue the ones each project already has
+CREATE TEMP TABLE demo_numbered ON COMMIT DROP AS
+SELECT d.*, p.project_id, p.organization_id, p.task_counter + row_number() OVER (
+        PARTITION BY p.project_id ORDER BY d.ref) AS number,
+    uuidv7() AS task_id,
+    CURRENT_TIMESTAMP - d.days_ago * INTERVAL '1 day' AS created_at
+FROM demo_item d
+JOIN core.projects p ON p.key = d.project_key;
+
+CREATE TEMP TABLE demo_member ON COMMIT DROP AS
+SELECT pm.project_id, pm.user_id, row_number() OVER (PARTITION BY pm.project_id ORDER BY pm.user_id) AS rank
+FROM core.project_members pm
+WHERE pm.role IN ('admin', 'member');
+
+CREATE TEMP TABLE demo_task ON COMMIT DROP AS
+SELECT n.*,
+    (SELECT m.user_id FROM demo_member m WHERE m.project_id = n.project_id AND m.rank = n.assignee_rank) AS assignee_id,
+    (SELECT pm.user_id FROM core.project_members pm WHERE pm.project_id = n.project_id AND pm.role = 'admin'
+        ORDER BY pm.user_id LIMIT 1) AS creator_id
+FROM demo_numbered n;
+
+INSERT INTO core.tasks (task_id, organization_id, project_id, number, type, parent_id, title, description, status_id,
+    priority, estimate_minutes, due_date, assignee_id, created_by, updated_by, created_at, updated_at)
+SELECT task_id, organization_id, project_id, number, type, NULL, title, description, status,
+    priority, estimate_minutes, due_date, assignee_id, creator_id, coalesce(assignee_id, creator_id),
+    created_at, created_at + (CASE WHEN status = 'done' THEN 5 ELSE 1 END) * INTERVAL '1 day'
+FROM demo_task;
+
+UPDATE core.projects p
+SET task_counter = p.task_counter + c.cnt
+FROM (SELECT project_id, count(*) AS cnt FROM demo_task GROUP BY project_id) c
+WHERE p.project_id = c.project_id;
+
+INSERT INTO core.bug_details (task_id, task_type, organization_id, severity, steps_to_reproduce, environment,
+    affected_version, resolution, root_cause, resolution_summary, fixed_in_version, created_at, updated_at)
+SELECT task_id, 'bug', organization_id, severity, steps, environment, affected_version, resolution,
+    root_cause, resolution_summary, fixed_in_version, created_at, created_at + INTERVAL '5 days'
+FROM demo_task
+WHERE type = 'bug';
+
+INSERT INTO core.task_events (event_id, organization_id, project_id, task_id, actor_id, kind, data, created_at)
+SELECT uuidv7(), organization_id, project_id, task_id, creator_id, 'created',
+    jsonb_build_object('type', type, 'title', title), created_at
+FROM demo_task;
+
+INSERT INTO core.task_events (event_id, organization_id, project_id, task_id, actor_id, kind, data, created_at)
+SELECT uuidv7(), organization_id, project_id, task_id, coalesce(assignee_id, creator_id), 'field_changed',
+    jsonb_build_object(
+        'field', 'status',
+        'from', jsonb_build_object('status_id', 'todo', 'name', 'Por hacer', 'category', 'todo'),
+        'to', jsonb_build_object(
+            'status_id', status,
+            'name', CASE status WHEN 'done' THEN 'Hecho' WHEN 'in_progress' THEN 'En curso' ELSE 'Por hacer' END,
+            'category', CASE status WHEN 'done' THEN 'done' WHEN 'in_progress' THEN 'in_progress' ELSE 'todo' END)),
+    created_at + INTERVAL '1 day'
+FROM demo_task
+WHERE status <> 'todo';
+
+INSERT INTO core.time_entries (time_entry_id, organization_id, project_id, task_id, task_type, user_id, work_date,
+    minutes, comment, created_by, created_at, updated_at)
+SELECT uuidv7(), organization_id, project_id, task_id, type, assignee_id,
+    (created_at + INTERVAL '2 days')::date, logged_minutes, NULL, assignee_id,
+    created_at + INTERVAL '2 days', created_at + INTERVAL '2 days'
+FROM demo_task
+WHERE logged_minutes IS NOT NULL AND assignee_id IS NOT NULL;
+
+-- Mentions: each comment names another item by its key (ETL-n)
+INSERT INTO core.comments (comment_id, organization_id, project_id, task_id, author_id, body, created_at, updated_at, edited_at)
+SELECT uuidv7(), t.organization_id, t.project_id, t.task_id, coalesce(t.assignee_id, t.creator_id),
+    replace(c.body, '{' || c.names || '}', (SELECT p.key || '-' || o.number FROM demo_task o
+        JOIN core.projects p ON p.project_id = o.project_id WHERE o.ref = c.names)),
+    CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '3 days', NULL
+FROM demo_task t
+JOIN (VALUES
+    ('C2', 'Bloqueado hasta que lo cargue {C1}: sin ese lote no hay nada que validar.', 'C1'),
+    ('C3', 'Depende de {C2}: no publicamos el cuadro hasta que los importes cuadren.', 'C2')
+) AS c (ref, body, names) ON c.ref = t.ref;
+
+-- Mentions inside descriptions: a task names another item by its key
+UPDATE core.tasks t
+SET description = trim(coalesce(t.description, '') || ' ' || replace(d.body, '{' || d.names || '}',
+    (SELECT p.key || '-' || o.number FROM demo_task o
+        JOIN core.projects p ON p.project_id = o.project_id WHERE o.ref = d.names)))
+FROM demo_task x
+JOIN (VALUES
+    ('A', 'Parecido a {B} en el mismo cuadro: revisar antes de tocar la carga.', 'B'),
+    ('C2', 'Usa como entrada el lote que carga {C1}.', 'C1'),
+    ('C3', 'Sale de {C2}, con los importes ya cuadrados.', 'C2'),
+    ('D5', 'Mismo patrón que {D1}: reutilizar la paginación de pedidos.', 'D1')
+) AS d (ref, body, names) ON d.ref = x.ref
+WHERE t.task_id = x.task_id;
 
 COMMIT;

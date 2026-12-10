@@ -641,7 +641,7 @@ Permisos: `público`; `usuario` (JWT válido); `org` (miembro de la organizació
 | POST | `/project-plan-drafts/{id}/discard`, `/project-plan-drafts/{id}/applied` | org (autor) | Descartar; marcar como aplicado |
 | GET, PUT | `/settings` | superadmin | Configuración general: API key de Google (cifrada, nunca devuelta) e indexación automática |
 | POST | `/assistant/query` | org | Enviar una pregunta (con el historial previo) y recibir la respuesta con fuentes; no se guarda nada |
-| GET | `/indexing/overview`, `/indexing/items` | admin de org | Cobertura del índice por tipo de contenido y listado paginado de elementos con su estado |
+| GET | `/indexing/overview`, `/indexing/items` | admin de org | Cobertura del índice por tipo de contenido y listado paginado de elementos con su estado, ordenable por tipo, título, ámbito, estado, fragmentos o última indexación (`sort`, `order`) |
 | POST | `/indexing/reindex`, `/indexing/reindex-pending` | admin de org | Encolar la reindexación de un elemento o de todo lo pendiente |
 | POST, DELETE | `/indexing/exclusions`, `/indexing/exclusions/{scope}/{id}` | admin de org | Excluir del índice un proyecto, tarea, comentario o documento (y volver a incluirlo) |
 

@@ -1,6 +1,6 @@
 # rag-api
 
-Servicio de documentos, búsqueda semántica (RAG) y funcionalidades de IA de Athena. Planes en [`docs/rag/`](../../../docs/rag/).
+Servicio de documentos, búsqueda semántica (RAG) y funcionalidades de IA de Athena. Diseño e implementación documentados en [`docs/memoria/memoria.md`](../../../docs/memoria/memoria.md) (apartado 4.7).
 
 ## Base de datos
 

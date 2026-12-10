@@ -28,7 +28,8 @@ infra/deploy/
 ├─ rag-api/           ← Dockerfile + .dockerignore (misma imagen para API y worker)
 ├─ frontend/          ← Dockerfile + .dockerignore + nginx.conf
 └─ database/          ← 01_schema.sql (creación de la BD, destructiva) y
-                       02_sample_data.sql (datos de prueba para la demo)
+                       02_sample_data.sql (datos de prueba para la demo, con
+                       los casos de demo escritos a mano al final)
 ```
 
 | Imagen | Dockerfile |
@@ -50,7 +51,7 @@ Recursos de apoyo:
   Garage corre con almacenamiento efímero en la demo: los datos se pierden en cada
   reinicio de réplica. Para persistencia, el environment debe ser Standard
   (creción de un environment nuevo) o cambiar a un S3 gestionado
-  (ver [docs/rag/storage-plan.md](../../docs/rag/storage-plan.md)).
+  (ver [docs/archivo/rag/storage-plan.md](../../docs/archivo/rag/storage-plan.md), integrado en el apartado 4.7.1 de [`docs/memoria/memoria.md`](../../docs/memoria/memoria.md)).
 
 > **Suscripción estudiantil:** nada de este despliegue pasa por el Azure
 > Marketplace (el marketplance solo se usa si uno crea la VM de MinIO — no hacerlo);
@@ -296,10 +297,16 @@ cualquier cliente con el firewall abierto, p. ej. tu Mac con DBeaver) contra el
 Flexible Server.
 
 Para la demo, después de `01_schema.sql` se ejecuta
-[`infra/deploy/database/02_sample_data.sql`](./database/02_sample_data.sql): 5
-organizaciones, 100 usuarios (incluido el superadministrador) con roles mezclados en las
-organizaciones y los proyectos, 100 proyectos con 120 a 199 elementos de trabajo cada uno, y su historial, tiempo, comentarios y
-equipos. La contraseña de todos los usuarios es `tfguocjuliofr` y sus correos
+[`infra/deploy/database/02_sample_data.sql`](./database/02_sample_data.sql): 3
+organizaciones (Analytics, Plataforma de Datos e Ingeniería de Software), 36 usuarios
+(incluido el superadministrador) con roles mezclados, 27 proyectos (9 por organización)
+con 50 a 90 elementos de trabajo cada uno, y su historial, tiempo, comentarios, menciones
+entre elementos (en comentarios y en descripciones) y equipos. Al final del mismo script
+hay unos casos de demo escritos a mano (bugs parecidos cerrados, una estimación muy
+alejada, una cadena de menciones, tareas parecidas con responsables distintos y una tarea
+vencida). Las preguntas para comprobar el asistente están en
+[`docs/memoria/memoria.md`](../../docs/memoria/memoria.md), anexo 9.6.
+La contraseña de todos los usuarios es `tfguocjuliofr` y sus correos
 terminan en `@athenatfg.dev`. No es compatible con los
 `sample_data*.sql` antiguos: no hace falta ejecutarlos. Los títulos, descripciones, bugs y comentarios
 se generan a partir de los documentos de cada tipo de proyecto (carpetas `analytics/`, `plataforma-datos/`, etc.), así que
