@@ -39,7 +39,7 @@ async def test_retries_once_on_network_errors():
         return httpx.Response(200, json={"status": "ok"})
 
     async with client_with(handler) as client:
-        await client.ping()
+        await client.post("/internal/tasks/effort", {})
     assert len(calls) == 2
 
 
@@ -49,13 +49,13 @@ async def test_unavailable_after_the_retry():
 
     async with client_with(handler) as client:
         with pytest.raises(DomainApiUnavailable):
-            await client.ping()
+            await client.post("/internal/tasks/effort", {})
 
 
 async def test_server_errors_are_unavailable():
     async with client_with(lambda request: httpx.Response(503)) as client:
         with pytest.raises(DomainApiUnavailable):
-            await client.ping()
+            await client.post("/internal/tasks/effort", {})
 
 
 async def test_client_errors_keep_the_detail():
@@ -64,6 +64,6 @@ async def test_client_errors_keep_the_detail():
 
     async with client_with(handler) as client:
         with pytest.raises(DomainApiError) as error:
-            await client.ping()
+            await client.post("/internal/tasks/effort", {})
     assert error.value.status_code == 401
     assert error.value.detail == "Invalid internal token"

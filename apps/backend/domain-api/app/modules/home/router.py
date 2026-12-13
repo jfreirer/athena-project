@@ -10,14 +10,13 @@ from app.modules.workflows.statuses import StatusCategory
 
 from .schemas import (
     DueFilter,
-    HomeActivityRead,
     HomeProjectRead,
     HomeSummaryRead,
     HomeTaskRead,
 )
 from .service import HomeService
 
-# The home page: the work, projects and activity of the current user in the active
+# The home page: the work and projects of the current user in the active
 # organization. Any member (or superadmin) of it.
 router = APIRouter(prefix="/home", tags=["Home"])
 
@@ -71,11 +70,3 @@ async def my_projects(tenant: CurrentTenant, pagination: Pagination, db: DBSessi
     )
     return Page.build(items, total, pagination)
 
-
-@router.get("/activity", response_model=Page[HomeActivityRead])
-async def recent_activity(tenant: CurrentTenant, pagination: Pagination, db: DBSession):
-    """Comments and history of the projects the user can see, newest first."""
-    items, total = await HomeService(db).list_activity(
-        tenant, limit=pagination.limit, offset=pagination.offset
-    )
-    return Page.build(items, total, pagination)

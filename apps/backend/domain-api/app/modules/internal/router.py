@@ -39,12 +39,6 @@ router = APIRouter(
 )
 
 
-@router.get("/ping")
-async def ping() -> dict[str, str]:
-    """Lets rag-api check the connection and the token."""
-    return {"status": "ok"}
-
-
 @router.post("/tasks/effort", response_model=TaskEffortResponse)
 async def task_effort(data: TaskEffortRequest, db: DBSession):
     """Estimate, real logged time (with subtasks) and status category of work items.

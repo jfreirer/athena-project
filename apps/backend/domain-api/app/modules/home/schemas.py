@@ -1,14 +1,9 @@
-import datetime
 import uuid
 from enum import StrEnum
-from typing import Literal
 
 from pydantic import BaseModel
 
-from app.modules.activity.schemas import TaskEventRead
-from app.modules.comments.schemas import CommentRead
 from app.modules.projects.models import ProjectRole
-from app.modules.tasks.models import TaskType
 from app.modules.tasks.schemas import TaskRead
 
 # "Upcoming" means due today or in the next 7 days
@@ -28,15 +23,6 @@ class ProjectRefRead(BaseModel):
     name: str
 
 
-class TaskRefRead(BaseModel):
-    task_id: uuid.UUID
-    number: int
-    # <project key>-<number>, e.g. ATH-12
-    identifier: str
-    type: TaskType
-    title: str
-
-
 class HomeSummaryRead(BaseModel):
     """Figures of the current user in the active organization."""
 
@@ -49,10 +35,6 @@ class HomeSummaryRead(BaseModel):
     upcoming_tasks: int
     # Projects the user is a member of
     projects: int
-    # Time logged by the user this week (Monday to Sunday) and the previous one, in minutes
-    logged_minutes_week: int
-    logged_minutes_prev_week: int
-    week_start: datetime.date
 
 
 class HomeTaskRead(TaskRead):
@@ -77,15 +59,3 @@ class HomeProjectRead(BaseModel):
     done_tasks: int
     # Assigned to the user and not done
     my_open_tasks: int
-
-
-class HomeActivityRead(BaseModel):
-    """A comment or a history event somewhere in the projects the user can see."""
-
-    type: Literal["comment", "event"]
-    created_at: datetime.datetime
-    project: ProjectRefRead
-    # Null: a comment on the project itself
-    task: TaskRefRead | None
-    comment: CommentRead | None = None
-    event: TaskEventRead | None = None

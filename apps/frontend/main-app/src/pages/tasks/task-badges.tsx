@@ -1,7 +1,6 @@
 import {
   BugIcon,
   CaretDoubleUpIcon,
-  ChatCircleIcon,
   CaretDownIcon,
   CaretUpIcon,
   CheckCircleIcon,
@@ -231,20 +230,5 @@ export function TaskAssigneeAvatar({
         {initials(assignee)}
       </AvatarFallback>
     </Avatar>
-  )
-}
-
-/** Number of comments of a work item (nothing without comments). */
-export function TaskCommentCount({ count, className }: { count: number; className?: string }) {
-  if (count === 0) return null
-  return (
-    <span
-      className={cn("inline-flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums", className)}
-      title={`${count} ${count === 1 ? "comentario" : "comentarios"}`}
-    >
-      <ChatCircleIcon className="size-3.5" aria-hidden />
-      {count}
-      <span className="sr-only">{count === 1 ? "comentario" : "comentarios"}</span>
-    </span>
   )
 }

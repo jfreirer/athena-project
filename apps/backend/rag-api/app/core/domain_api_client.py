@@ -57,14 +57,8 @@ class DomainApiClient:
     async def __aexit__(self, *exc_info) -> None:
         await self._client.aclose()
 
-    async def get(self, path: str, **params: Any) -> Any:
-        return await self._request("GET", path, params=params or None)
-
     async def post(self, path: str, payload: Any) -> Any:
         return await self._request("POST", path, json=payload)
-
-    async def ping(self) -> None:
-        await self.get("/internal/ping")
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         # One retry on network errors (connection reset, refused, timeout)

@@ -13,6 +13,4 @@ export const homeKeys = {
     [...homeKeys.all, organizationId, 'tasks', today, request] as const,
   projects: (organizationId: string | null, request: PageRequest) =>
     [...homeKeys.all, organizationId, 'projects', request] as const,
-  activity: (organizationId: string | null, request: PageRequest) =>
-    [...homeKeys.all, organizationId, 'activity', request] as const,
 }

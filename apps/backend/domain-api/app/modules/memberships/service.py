@@ -254,24 +254,6 @@ class MembershipService:
         membership = await self.add_member(user.user_id, organization_id, data.role)
         return _member_read(user, membership)
 
-    async def change_role(
-        self,
-        organization_id: uuid.UUID,
-        user_id: uuid.UUID,
-        role: MembershipRole,
-        *,
-        allow_without_admin: bool = False,
-    ) -> OrganizationMemberRead:
-        user, membership = await self.get_member(organization_id, user_id)
-        if role != MembershipRole.ADMIN and not allow_without_admin:
-            await self._ensure_not_last_admin(organization_id, user_id)
-
-        if membership.role != role:
-            membership.role = role
-            await self.db.flush()
-            await self.db.refresh(membership)
-        return _member_read(user, membership)
-
     async def update_member(
         self,
         organization_id: uuid.UUID,

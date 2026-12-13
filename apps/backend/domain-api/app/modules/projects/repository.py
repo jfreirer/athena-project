@@ -47,15 +47,6 @@ class ProjectRepository:
             )
         return conditions
 
-    def visible_project_ids(
-        self, organization_id: uuid.UUID, only_member: uuid.UUID | None
-    ):
-        """Subquery with the ids of the projects of the organization (only those of
-        ``only_member`` if given), to filter other tables by."""
-        return select(Project.project_id).where(
-            *self._visible_projects(organization_id, only_member)
-        )
-
     async def list_for_user(
         self,
         organization_id: uuid.UUID,

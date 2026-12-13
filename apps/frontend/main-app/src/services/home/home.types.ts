@@ -1,7 +1,6 @@
-import type { Comment, CommentDto, TaskEvent, TaskEventDto } from '@/services/comments/comments.types'
 import type { ProjectRole } from '@/services/projects/projects.types'
 import type { StatusCategory } from '@/services/workflows/workflows.types'
-import type { Task, TaskDto, TaskType } from '@/services/tasks/tasks.types'
+import type { Task, TaskDto } from '@/services/tasks/tasks.types'
 
 /** `HomeSummaryRead` in the domain API. */
 export interface HomeSummaryDto {
@@ -10,9 +9,6 @@ export interface HomeSummaryDto {
   overdue_tasks: number
   upcoming_tasks: number
   projects: number
-  logged_minutes_week: number
-  logged_minutes_prev_week: number
-  week_start: string
 }
 
 /** Figures of the current user in the active organization. */
@@ -26,11 +22,6 @@ export interface HomeSummary {
   upcomingTasks: number
   /** Projects the user is a member of. */
   projects: number
-  /** Minutes logged this week (Monday to Sunday) and the week before. */
-  loggedMinutesWeek: number
-  loggedMinutesPrevWeek: number
-  /** Monday of this week, `YYYY-MM-DD`. */
-  weekStart: string
 }
 
 export interface ProjectRefDto {
@@ -94,38 +85,3 @@ export interface HomeProject {
   /** Assigned to the user and not done. */
   myOpenTasks: number
 }
-
-export interface TaskRefDto {
-  task_id: string
-  number: number
-  identifier: string
-  type: TaskType
-  title: string
-}
-
-export interface TaskRef {
-  id: string
-  number: number
-  identifier: string
-  type: TaskType
-  title: string
-}
-
-/** `HomeActivityRead` in the domain API. */
-export interface HomeActivityDto {
-  type: 'comment' | 'event'
-  created_at: string
-  project: ProjectRefDto
-  task: TaskRefDto | null
-  comment: CommentDto | null
-  event: TaskEventDto | null
-}
-
-/** A comment or a history event in the projects the user can see. */
-export type HomeActivityItem = {
-  id: string
-  createdAt: string
-  project: ProjectRef
-  /** Null: a comment on the project itself. */
-  task: TaskRef | null
-} & ({ type: 'comment'; comment: Comment } | { type: 'event'; event: TaskEvent })

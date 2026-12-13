@@ -3,6 +3,7 @@ import {
   TrendUpIcon,
   WarningIcon,
   UserCheckIcon,
+  UserIcon,
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
@@ -13,6 +14,8 @@ import type { MemberStats } from "@/services/members/members.types"
 
 function toKpis(stats: MemberStats): Kpi[] {
   const active = plural(stats.active, "activo", "activos")
+  // The lowest role ("Miembro"): neither administrators nor Project Managers
+  const contributors = stats.total - stats.admins - stats.members
 
   return [
     {
@@ -45,6 +48,16 @@ function toKpis(stats: MemberStats): Kpi[] {
           : { text: plural(stats.members, "Project Manager", "Project Managers"), icon: UsersThreeIcon },
       detail: "Control total de la organización",
     },
+    {
+      label: "Miembros",
+      value: contributors,
+      badge: { text: `${formatShare(contributors, stats.total)} del total` },
+      headline:
+        contributors > 0
+          ? { text: "Con el rol más básico", icon: UserIcon }
+          : { text: "Nadie con ese rol", icon: UserIcon },
+      detail: "Solo acceden a los proyectos en los que participan",
+    },
   ]
 }
 
@@ -55,5 +68,5 @@ export function MemberStatsCards() {
   // The list below already explains the failure (e.g. no access); don't repeat it
   if (stats.isError) return null
 
-  return <KpiCards kpis={stats.data && toKpis(stats.data)} columns={2} />
+  return <KpiCards kpis={stats.data && toKpis(stats.data)} columns={3} />
 }

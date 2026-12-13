@@ -1,5 +1,7 @@
 """Internal endpoints (/internal/*): only rag-api, with the shared token."""
 
+import uuid
+
 import pytest
 from pydantic import SecretStr
 
@@ -11,6 +13,10 @@ from app.modules.tasks.models import TaskType
 
 TOKEN = "internal-token-for-tests-0123456789abcdef"
 
+# Any internal endpoint will do to check the token; this one with an empty request
+PROBE = "/internal/tasks/effort"
+NO_ITEMS = {"organization_id": str(uuid.uuid4()), "project_ids": [], "task_ids": []}
+
 
 @pytest.fixture(autouse=True)
 def internal_token(monkeypatch):
@@ -18,20 +24,20 @@ def internal_token(monkeypatch):
 
 
 async def test_valid_token_is_accepted(client):
-    response = await client.get("/internal/ping", headers={"X-Internal-Token": TOKEN})
+    response = await client.post(PROBE, json=NO_ITEMS, headers={"X-Internal-Token": TOKEN})
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"items": []}
 
 
 @pytest.mark.parametrize("headers", [{}, {"X-Internal-Token": "wrong"}])
 async def test_missing_or_wrong_token_is_rejected(client, headers):
-    response = await client.get("/internal/ping", headers=headers)
+    response = await client.post(PROBE, json=NO_ITEMS, headers=headers)
     assert response.status_code == 401
 
 
 async def test_nothing_is_accepted_without_a_configured_token(client, monkeypatch):
     monkeypatch.setattr(settings, "internal_api_token", None)
-    response = await client.get("/internal/ping", headers={"X-Internal-Token": TOKEN})
+    response = await client.post(PROBE, json=NO_ITEMS, headers={"X-Internal-Token": TOKEN})
     assert response.status_code == 401
 
 

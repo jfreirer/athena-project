@@ -1,32 +1,17 @@
 import {
   CalendarBlankIcon,
   CheckCircleIcon,
-  ClockIcon,
   KanbanIcon,
   ListChecksIcon,
-  MinusIcon,
   TimerIcon,
-  TrendDownIcon,
-  TrendUpIcon,
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
 import { KpiCards, type Kpi } from "@/components/kpi-cards"
 import { CardError } from "./card-states"
 import { useHomeSummary } from "@/hooks/queries/home/use-home"
-import { formatDay, formatShare, plural } from "@/lib/format"
-import { formatDuration } from "@/lib/duration"
+import { formatShare, plural } from "@/lib/format"
 import type { HomeSummary } from "@/services/home/home.types"
-
-/** Hours logged this week against the week before, as a badge. */
-function timeTrend(week: number, previous: number): Kpi["badge"] {
-  if (previous === 0) return week > 0 ? { text: "Nueva semana", icon: TrendUpIcon } : { text: "Sin registros", icon: MinusIcon }
-  const change = Math.round(((week - previous) / previous) * 100)
-  if (change === 0) return { text: "Igual que la anterior", icon: MinusIcon }
-  return change > 0
-    ? { text: `+${change} %`, icon: TrendUpIcon }
-    : { text: `${change} %`, icon: TrendDownIcon }
-}
 
 function buildKpis(summary: HomeSummary): Kpi[] {
   const { openTasks, inProgressTasks, overdueTasks, upcomingTasks } = summary
@@ -60,17 +45,6 @@ function buildKpis(summary: HomeSummary): Kpi[] {
         : { text: "Todo al día", icon: CheckCircleIcon },
       detail: "Con la fecha límite pasada",
     },
-    {
-      label: "Horas esta semana",
-      value: summary.loggedMinutesWeek,
-      display: formatDuration(summary.loggedMinutesWeek),
-      badge: timeTrend(summary.loggedMinutesWeek, summary.loggedMinutesPrevWeek),
-      headline: {
-        text: `Semana pasada: ${formatDuration(summary.loggedMinutesPrevWeek)}`,
-        icon: ClockIcon,
-      },
-      detail: `Desde el lunes ${formatDay(summary.weekStart)}`,
-    },
   ]
 }
 
@@ -87,5 +61,5 @@ export function HomeKpis() {
       />
     )
   }
-  return <KpiCards kpis={summary.data && buildKpis(summary.data)} />
+  return <KpiCards kpis={summary.data && buildKpis(summary.data)} columns={3} />
 }

@@ -12,7 +12,7 @@ from app.core.storage import LocalStorage, get_storage
 from app.main import app
 from app.modules.indexing import jobs
 from app.modules.indexing.ingest import process_document_job
-from app.modules.indexing.models import Chunk, IndexExclusion
+from app.modules.indexing.models import IndexExclusion
 from app.modules.indexing.sync import poll_core, process_sync_jobs
 from tests.fakes import FakeEmbedder, pdf_with_pages
 from tests.helpers import (

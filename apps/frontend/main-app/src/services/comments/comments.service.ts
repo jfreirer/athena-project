@@ -13,7 +13,7 @@ import type {
 
 const toUser = (dto: UserRefDto) => ({ id: dto.user_id, email: dto.email, fullName: dto.full_name })
 
-export const toComment = (dto: CommentDto): Comment => ({
+const toComment = (dto: CommentDto): Comment => ({
   id: dto.comment_id,
   taskId: dto.task_id,
   author: toUser(dto.author),
@@ -22,7 +22,7 @@ export const toComment = (dto: CommentDto): Comment => ({
   editedAt: dto.edited_at,
 })
 
-export const toTaskEvent = (dto: TaskEventDto): TaskEvent => ({
+const toTaskEvent = (dto: TaskEventDto): TaskEvent => ({
   id: dto.event_id,
   kind: dto.kind,
   data: dto.data,

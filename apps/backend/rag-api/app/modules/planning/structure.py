@@ -4,9 +4,7 @@ authorized for the user."""
 
 import uuid
 from collections.abc import Sequence
-from typing import Annotated, Any, Protocol
-
-from fastapi import Depends
+from typing import Any, Protocol
 
 from app.core.domain_api_client import DomainApiClient
 
@@ -36,6 +34,3 @@ class DomainApiStructure:
 
 def get_structure_source() -> StructureSource:
     return DomainApiStructure()
-
-
-Structure = Annotated[StructureSource, Depends(get_structure_source)]

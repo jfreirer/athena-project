@@ -4,7 +4,6 @@ import {
   ClockIcon,
   GaugeIcon,
   TargetIcon,
-  TrendUpIcon,
   UsersIcon,
   WarningCircleIcon,
   WarningIcon,
@@ -128,7 +127,6 @@ export function RangeFilter() {
 }
 
 function toKpis(report: TimeReport): Kpi[] {
-  const weeks = report.byWeek.length
   const consumed = report.estimateMinutes ? report.loggedOnEstimatedMinutes / report.estimateMinutes : 0
   const over = report.estimateMinutes > 0 && report.loggedOnEstimatedMinutes > report.estimateMinutes
   return [
@@ -160,14 +158,6 @@ function toKpis(report: TimeReport): Kpi[] {
         ? { text: "Por encima de lo estimado", icon: WarningIcon, tone: "warning" }
         : { text: "Dentro de lo estimado", icon: GaugeIcon },
       detail: "Horas en tareas estimadas frente a su estimación",
-    },
-    {
-      label: "Media semanal",
-      value: weeks ? report.totalMinutes / weeks : 0,
-      display: formatDuration(weeks ? Math.round(report.totalMinutes / weeks) : 0),
-      badge: { text: plural(weeks, "semana", "semanas") },
-      headline: { text: "Ritmo del equipo", icon: TrendUpIcon },
-      detail: "Horas registradas por semana",
     },
   ]
 }
@@ -344,7 +334,8 @@ function RadarBreakdown({
 }: {
   title: string
   description: string
-  rows: { label: string; hours: number }[]
+  /** `label` goes on the axis; `tooltipLabel` (if any) replaces it in the tooltip. */
+  rows: { label: string; tooltipLabel?: string; hours: number }[]
   totalMinutes: number
   emptyText: string
 }) {
@@ -367,7 +358,7 @@ function RadarBreakdown({
                     hideLabel
                     formatter={(value, _name, item) => (
                       <div className="flex w-full items-center justify-between gap-2">
-                        <span className="text-muted-foreground">{String(item.payload?.label ?? "")}</span>
+                        <span className="text-muted-foreground">{String(item.payload?.tooltipLabel ?? item.payload?.label ?? "")}</span>
                         <span className="font-mono font-medium text-foreground tabular-nums">
                           {hoursLabel(Number(value))}
                         </span>
@@ -378,7 +369,12 @@ function RadarBreakdown({
               />
               <PolarGrid className="fill-(--color-hours) opacity-20" />
               <PolarAngleAxis dataKey="label" tick={(props) => <AxisName {...props} />} />
-              <Radar dataKey="hours" fill="var(--color-hours)" fillOpacity={0.5} />
+              <Radar
+                dataKey="hours"
+                fill="var(--color-hours)"
+                fillOpacity={0.5}
+                dot={{ r: 3, fill: "var(--color-hours)", fillOpacity: 1 }}
+              />
             </RadarChart>
           </ChartContainer>
         )}
@@ -422,7 +418,8 @@ function EpicChart({ report }: { report: TimeReport }) {
   const others = sorted.slice(MAX_EPIC_AXES).reduce((sum, row) => sum + row.loggedMinutes, 0)
   const rows = [
     ...sorted.slice(0, MAX_EPIC_AXES).map((row) => ({
-      label: row.epic ? `${row.epic.identifier} ${row.epic.title}` : "Sin épica",
+      label: row.epic ? row.epic.identifier : "Sin épica",
+      tooltipLabel: row.epic ? `${row.epic.identifier} ${row.epic.title}` : undefined,
       hours: toHours(row.loggedMinutes),
     })),
     ...(others > 0 ? [{ label: "Otros", hours: toHours(others) }] : []),
@@ -476,11 +473,11 @@ export function TimeReport({ projectId, range }: { projectId: string; range: Tim
           className={cn("flex flex-col gap-4 transition-opacity", report.isPlaceholderData && "opacity-60")}
           aria-busy={report.isPlaceholderData}
         >
-          <KpiCards kpis={report.data && toKpis(report.data)} columns={4} />
+          <KpiCards kpis={report.data && toKpis(report.data)} columns={3} />
           {report.data ? (
             <>
               <WeeksChart report={report.data} />
-              <div className="grid items-start gap-4 @5xl/main:grid-cols-2">
+              <div className="grid items-start gap-4 @2xl/main:grid-cols-2">
                 <PeopleChart report={report.data} />
                 <EpicChart report={report.data} />
               </div>

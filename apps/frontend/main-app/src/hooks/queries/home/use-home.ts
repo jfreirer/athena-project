@@ -44,14 +44,3 @@ export function useHomeProjects(request: PageRequest) {
     enabled: !!organizationId,
   })
 }
-
-/** Latest comments and changes in the projects the current user can see. */
-export function useHomeActivity(request: PageRequest) {
-  const organizationId = useActiveOrganizationId()
-
-  return useQuery({
-    queryKey: homeKeys.activity(organizationId, request),
-    queryFn: ({ signal }) => homeService.getActivity(request, signal),
-    enabled: !!organizationId,
-  })
-}

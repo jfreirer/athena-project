@@ -14,7 +14,6 @@ from sqlalchemy import (
     exists,
     func,
     literal,
-    or_,
     select,
     true,
     union_all,
@@ -80,10 +79,6 @@ class ItemExcluded(Exception):
 
 class ExclusionNotFound(Exception):
     pass
-
-
-def _label(expression: ColumnElement, name: str):
-    return expression.label(name)
 
 
 def _match(table, source_type: SourceType, item_id) -> ColumnElement[bool]:

@@ -45,6 +45,7 @@ import {
   useProjectPlanDraft,
 } from "@/hooks/queries/project-plans/use-project-plans"
 import { useCreateProject } from "@/hooks/queries/projects/use-project-mutations"
+import { aiButtonClassName } from "@/lib/ai-button"
 import { formatDuration, parseDuration } from "@/lib/duration"
 import { getErrorMessage } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
@@ -382,8 +383,8 @@ function PlanTaskRow({
   )
 }
 
-/** Back link and title of the page. `actions` go in the contextual menu of the title. */
-function PlanHeader({ actions }: { actions?: ReactNode }) {
+/** Back link and title of the page. */
+function PlanHeader() {
   return (
     <>
       <div>
@@ -408,7 +409,6 @@ function PlanHeader({ actions }: { actions?: ReactNode }) {
         }
         markClassName="before:bg-ai dark:before:bg-ai"
         description="Propuesta con IA a partir de proyectos parecidos de la organización. Revísala y cámbiala antes de crear el proyecto: no se crea nada hasta que lo confirmes."
-        actions={actions}
       />
     </>
   )
@@ -501,46 +501,49 @@ function PlanEditor({ draft, notice }: { draft: Draft; notice?: ReactNode }) {
   }
 
   const error = apply.error ?? createProject.error
-  const menu = (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" aria-label="Más acciones" />}
+  const canCreateWithPlan = !busy && !invalid
+  const canCreateOnlyProject = !busy && PROJECT_KEY_PATTERN.test(key) && !!name.trim()
+  const actions = (
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <Button
+        variant="outline"
+        className={aiButtonClassName(canCreateWithPlan)}
+        disabled={!canCreateWithPlan}
+        onClick={createWithPlan}
       >
-        {busy ? <Spinner /> : <DotsThreeIcon />}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-fit">
-        <DropdownMenuGroup>
-          <DropdownMenuItem disabled={busy || invalid} onClick={createWithPlan}>
-            <CheckIcon />
-            Crear proyecto con esta planificación
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={busy || !PROJECT_KEY_PATTERN.test(key) || !name.trim()}
-            onClick={createOnlyProject}
-          >
-            <FolderPlusIcon />
-            Crear solo el proyecto
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuGroup>
-          <DropdownMenuItem
-            variant="destructive"
-            disabled={busy}
-            onClick={() =>
-              discard.mutate(draft.id, { onSettled: () => void navigate({ to: "/projects" }) })
-            }
-          >
-            <TrashIcon />
-            Descartar
-          </DropdownMenuItem>
-        </DropdownMenuGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+        {apply.isPending ? <Spinner data-icon="inline-start" /> : <CheckIcon data-icon="inline-start" />}
+        Crear proyecto con esta planificación
+      </Button>
+      <Button
+        variant="outline"
+        className={aiButtonClassName(canCreateOnlyProject)}
+        disabled={!canCreateOnlyProject}
+        onClick={createOnlyProject}
+      >
+        {createProject.isPending ? (
+          <Spinner data-icon="inline-start" />
+        ) : (
+          <FolderPlusIcon data-icon="inline-start" />
+        )}
+        Crear solo el proyecto
+      </Button>
+      <Button
+        variant="destructive"
+        className="bg-destructive text-white hover:bg-destructive/90 dark:bg-destructive dark:text-background dark:hover:bg-destructive/90"
+        disabled={busy}
+        onClick={() =>
+          discard.mutate(draft.id, { onSettled: () => void navigate({ to: "/projects" }) })
+        }
+      >
+        {discard.isPending ? <Spinner data-icon="inline-start" /> : <TrashIcon data-icon="inline-start" />}
+        Descartar
+      </Button>
+    </div>
   )
   return (
     <div className="flex flex-col gap-6">
-      <PlanHeader actions={menu} />
+      <PlanHeader />
+      {actions}
       {notice}
       <Tabs defaultValue="project" className="gap-4">
         <TabsList variant="line" className="w-full justify-start">

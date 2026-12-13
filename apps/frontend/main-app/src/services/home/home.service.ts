@@ -1,10 +1,7 @@
 import { domainApiClient } from '@/lib/http/clients/domain-api.client'
 import { toPage, toPageParams, type PageDto, type PageRequest } from '@/lib/http/pagination'
-import { toComment, toTaskEvent } from '@/services/comments/comments.service'
 import { toTask } from '@/services/tasks/tasks.service'
 import type {
-  HomeActivityDto,
-  HomeActivityItem,
   HomeProject,
   HomeProjectDto,
   HomeSummary,
@@ -14,8 +11,6 @@ import type {
   HomeTasksRequest,
   ProjectRef,
   ProjectRefDto,
-  TaskRef,
-  TaskRefDto,
 } from './home.types'
 
 const toProjectRef = (dto: ProjectRefDto): ProjectRef => ({
@@ -24,23 +19,12 @@ const toProjectRef = (dto: ProjectRefDto): ProjectRef => ({
   name: dto.name,
 })
 
-const toTaskRef = (dto: TaskRefDto): TaskRef => ({
-  id: dto.task_id,
-  number: dto.number,
-  identifier: dto.identifier,
-  type: dto.type,
-  title: dto.title,
-})
-
 const toSummary = (dto: HomeSummaryDto): HomeSummary => ({
   openTasks: dto.open_tasks,
   inProgressTasks: dto.in_progress_tasks,
   overdueTasks: dto.overdue_tasks,
   upcomingTasks: dto.upcoming_tasks,
   projects: dto.projects,
-  loggedMinutesWeek: dto.logged_minutes_week,
-  loggedMinutesPrevWeek: dto.logged_minutes_prev_week,
-  weekStart: dto.week_start,
 })
 
 const toHomeTask = (dto: HomeTaskDto): HomeTask => ({
@@ -61,19 +45,8 @@ const toHomeProject = (dto: HomeProjectDto): HomeProject => ({
   myOpenTasks: dto.my_open_tasks,
 })
 
-function toHomeActivity(dto: HomeActivityDto): HomeActivityItem {
-  const base = {
-    createdAt: dto.created_at,
-    project: toProjectRef(dto.project),
-    task: dto.task && toTaskRef(dto.task),
-  }
-  return dto.comment
-    ? { ...base, type: 'comment', id: dto.comment.comment_id, comment: toComment(dto.comment) }
-    : { ...base, type: 'event', id: dto.event!.event_id, event: toTaskEvent(dto.event!) }
-}
-
 /**
- * The home page: the work, projects and activity of the current user in the active
+ * The home page: the work and projects of the current user in the active
  * organization (`X-Organization-Id`). Any member of the organization can read them.
  *
  * `today` is the day in the user's time zone (`YYYY-MM-DD`): the API does not know it, and
@@ -107,15 +80,5 @@ export const homeService = {
         signal,
       }),
       toHomeProject,
-    ),
-
-  /** Comments and history of the projects the user can see, newest first. */
-  getActivity: async (page: PageRequest, signal?: AbortSignal) =>
-    toPage(
-      await domainApiClient.get<PageDto<HomeActivityDto>>('/home/activity', {
-        params: toPageParams(page),
-        signal,
-      }),
-      toHomeActivity,
     ),
 }

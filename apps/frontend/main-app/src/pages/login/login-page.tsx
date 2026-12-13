@@ -22,15 +22,14 @@ export function LoginPage({ redirectTo }: LoginPageProps) {
   )
 
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-muted p-6 md:p-10">
-      <div className="w-full max-w-sm md:max-w-4xl">
-        <div className="mb-6">
-          <TypedWordmark />
-          <p className="mt-4 text-lg text-muted-foreground">
-            Conocimiento e inteligencia para gestionar tus proyectos
-          </p>
+    <div className="flex min-h-svh flex-col items-center bg-muted p-6 md:p-10">
+      <header className="w-full max-w-sm md:max-w-4xl">
+        <TypedWordmark subtitle="Conocimiento e inteligencia para gestionar tus proyectos" />
+      </header>
+      <div className="flex w-full flex-1 items-center justify-center py-6">
+        <div className="w-full max-w-sm md:max-w-4xl">
+          <LoginForm redirectTo={redirectTo} />
         </div>
-        <LoginForm redirectTo={redirectTo} />
       </div>
     </div>
   )

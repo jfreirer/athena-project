@@ -1,8 +1,7 @@
-"""Home page: the work, projects and activity of the current user in the active organization.
+"""Home page: the work and projects of the current user in the active organization.
 
 Everything is about the user making the request: tasks assigned to them, projects they
-belong to, time they logged. Activity is the exception: it covers the projects they can see
-(all of them for organization admins).
+belong to.
 """
 
 from dataclasses import dataclass
@@ -17,7 +16,7 @@ from app.modules.projects.models import Project, ProjectRole
 from app.modules.tasks.models import TaskType
 from app.modules.users.models import User
 
-# A Wednesday: the week goes from Monday 12 to Sunday 18
+# A Wednesday
 TODAY = "2026-10-14"
 
 
@@ -74,17 +73,6 @@ async def get(client, path: str, user: User, world: World, **params):
 
 
 async def test_summary(client, world: World, setup: Setup, factory: Factory):
-    ath_task = await factory.task(setup.ath, "Logged", world.admin_a)
-    for minutes, day in [
-        (60, date(2026, 10, 13)),
-        (30, date(2026, 10, 12)),
-        (120, date(2026, 10, 6)),
-        (45, date(2026, 9, 20)),  # two weeks ago: counts for neither
-    ]:
-        await factory.time_entry(ath_task, world.member_a, minutes, day)
-    # Somebody else's time is not mine
-    await factory.time_entry(ath_task, world.admin_a, 500, date(2026, 10, 13))
-
     response = await get(client, "/summary", world.member_a, world)
     assert response.status_code == 200
     assert response.json() == {
@@ -93,9 +81,6 @@ async def test_summary(client, world: World, setup: Setup, factory: Factory):
         "overdue_tasks": 1,
         "upcoming_tasks": 2,
         "projects": 2,
-        "logged_minutes_week": 90,
-        "logged_minutes_prev_week": 120,
-        "week_start": "2026-10-12",
     }
 
 
@@ -107,16 +92,13 @@ async def test_summary_of_a_user_without_work(client, world: World, setup: Setup
         "overdue_tasks": 0,
         "upcoming_tasks": 0,
         "projects": 1,
-        "logged_minutes_week": 0,
-        "logged_minutes_prev_week": 0,
-        "week_start": "2026-10-12",
     }
 
 
 async def test_summary_without_today_uses_the_server_day(client, world: World, setup: Setup):
     response = await client.get("/home/summary", headers=auth(world.member_a, world.org_a))
     assert response.status_code == 200
-    assert date.fromisoformat(response.json()["week_start"]).weekday() == 0
+    assert response.json()["open_tasks"] == 4
 
 
 # Tasks
@@ -236,68 +218,10 @@ async def test_an_organization_admin_only_lists_projects_they_belong_to(
     assert sorted(p["key"] for p in response.json()["items"]) == ["ATH", "SEC", "WEB"]
 
 
-# Activity
-
-
-async def test_activity_of_my_projects_newest_first(
-    client, world: World, setup: Setup, factory: Factory
-):
-    headers = auth(world.member_a, world.org_a)
-    task_url = f"/projects/{setup.ath.project_id}/tasks/1"
-    await client.post(f"{task_url}/comments", headers=headers, json={"body": "On it"})
-    await client.post(
-        f"/projects/{setup.ath.project_id}/comments", headers=headers, json={"body": "Hello"}
-    )
-    await client.patch(task_url, headers=headers, json={"priority": "high"})
-
-    response = await get(client, "/activity", world.member_a, world, page_size=3)
-    assert response.status_code == 200
-    body = response.json()
-    assert body["total"] == 3
-    edit, project_comment, task_comment = body["items"]
-    assert edit["type"] == "event"
-    assert (edit["event"]["data"]["field"], edit["event"]["data"]["to"]) == ("priority", "high")
-    assert (edit["task"]["identifier"], edit["project"]["key"]) == ("ATH-1", "ATH")
-    assert edit["event"]["actor"]["email"] == "member@a.example.com"
-    assert (project_comment["type"], project_comment["task"]) == ("comment", None)
-    assert project_comment["comment"]["body"] == "Hello"
-    assert task_comment["task"]["title"] == "Overdue"
-    assert task_comment["comment"]["author"]["email"] == "member@a.example.com"
-
-
-async def test_the_activity_only_covers_the_user_projects_except_for_admins(
-    client, world: World, setup: Setup, factory: Factory
-):
-    # SEC has activity but neither member_a (Project Manager) nor the "Miembro" are part of it
-    headers = auth(world.admin_a, world.org_a)
-    for project in (setup.ath, setup.web, setup.sec):
-        response = await client.post(
-            f"/projects/{project.project_id}/comments", headers=headers, json={"body": "Hi"}
-        )
-        assert response.status_code == 201
-
-    miembro = await factory.user("miembro@a.example.com")
-    await factory.membership(miembro, world.org_a, MembershipRole.CONTRIBUTOR)
-    await factory.project_member(setup.ath, miembro, ProjectRole.MEMBER)
-    await factory.project_member(setup.web, miembro, ProjectRole.MEMBER)
-    for user in (miembro, world.member_a):
-        body = (await get(client, "/activity", user, world, page_size=100)).json()
-        assert {item["project"]["key"] for item in body["items"]} == {"ATH", "WEB"}
-
-    # Only organization admins see every project of the organization
-    admin = (await get(client, "/activity", world.admin_a, world, page_size=100)).json()
-    assert {item["project"]["key"] for item in admin["items"]} == {"ATH", "WEB", "SEC"}
-
-
-async def test_no_activity(client, world: World):
-    body = (await get(client, "/activity", world.member_a, world)).json()
-    assert (body["items"], body["total"], body["pages"]) == ([], 0, 1)
-
-
 # Access
 
 
-@pytest.mark.parametrize("path", ["/summary", "/tasks", "/projects", "/activity"])
+@pytest.mark.parametrize("path", ["/summary", "/tasks", "/projects"])
 async def test_requires_being_a_member_of_the_active_organization(client, world: World, path):
     response = await client.get(f"/home{path}", headers=auth(world.outsider, world.org_a))
     assert response.status_code == 403

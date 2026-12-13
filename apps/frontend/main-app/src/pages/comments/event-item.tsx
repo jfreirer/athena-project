@@ -181,18 +181,6 @@ function describeEvent(event: TaskEvent, projectKey: string): { icon: Icon; text
   }
 }
 
-/** What happened, as an inline icon and sentence (without the actor): for feeds. */
-export function EventDescription({ event, projectKey }: { event: TaskEvent; projectKey: string }) {
-  const { icon: EventIcon, text } = describeEvent(event, projectKey)
-  return (
-    <>
-      <EventIcon className="size-3.5 shrink-0" aria-hidden />
-      <span>{text}</span>
-      {event.data.reason && <span>({REASONS[event.data.reason]})</span>}
-    </>
-  )
-}
-
 /** A history event as a compact line: icon, who, what and when. */
 export function EventItem({ event, projectKey }: { event: TaskEvent; projectKey: string }) {
   const { icon: EventIcon, text } = describeEvent(event, projectKey)

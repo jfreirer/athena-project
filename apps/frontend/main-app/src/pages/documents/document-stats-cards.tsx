@@ -1,9 +1,7 @@
 import {
-  ClockIcon,
   DatabaseIcon,
   FilesIcon,
   FolderIcon,
-  MagnifyingGlassIcon,
   MinusIcon,
   ProhibitIcon,
   TrendUpIcon,
@@ -13,7 +11,7 @@ import {
 
 import { KpiCards, type Kpi } from "@/components/kpi-cards"
 import { useDocumentStats } from "@/hooks/queries/documents/use-documents"
-import { formatNumber, formatRelative, formatShare, plural } from "@/lib/format"
+import { formatNumber, formatRelative, plural } from "@/lib/format"
 import type {
   DocumentContainer,
   DocumentStats,
@@ -22,8 +20,6 @@ import type {
 import { formatBytes } from "./document-format"
 
 function toKpis(stats: DocumentStats, scope: string | null, full: boolean): Kpi[] {
-  const pending = stats.notIndexed + stats.inProgress
-
   const kpis: Kpi[] = [
     {
       label: scope ? `Documentos de ${scope}` : "Documentos",
@@ -52,28 +48,10 @@ function toKpis(stats: DocumentStats, scope: string | null, full: boolean): Kpi[
       detail: "Última versión de cada documento",
     },
   ]
-  // What is indexed, and what failed to be, is for whoever administers the index
+  // What failed to be indexed is for whoever administers the index
   if (!full) return kpis
   return [
     ...kpis,
-    {
-      label: "En la búsqueda",
-      value: stats.indexed,
-      badge: { text: `${formatShare(stats.indexed, stats.documents)} del total` },
-      headline:
-        pending > 0
-          ? {
-              text: [
-                stats.notIndexed > 0 && `${formatNumber(stats.notIndexed)} sin indexar`,
-                stats.inProgress > 0 && `${formatNumber(stats.inProgress)} procesándose`,
-              ]
-                .filter(Boolean)
-                .join(" · "),
-              icon: stats.inProgress > 0 ? ClockIcon : MagnifyingGlassIcon,
-            }
-          : { text: "Todo al día", icon: CheckCircleIcon },
-      detail: "Los usan la búsqueda y el asistente",
-    },
     {
       label: "Con incidencias",
       value: stats.failed,
@@ -109,6 +87,6 @@ export function DocumentStatsCards({
   if (stats.isError) return null
 
   return (
-    <KpiCards kpis={stats.data && toKpis(stats.data, scope, full)} columns={full ? 4 : 2} />
+    <KpiCards kpis={stats.data && toKpis(stats.data, scope, full)} columns={full ? 3 : 2} />
   )
 }
