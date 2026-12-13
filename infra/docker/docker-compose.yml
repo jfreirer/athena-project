@@ -1,4 +1,6 @@
 services:
+  # Base de datos relacional y vectorial (PostgreSQL con extensión pgvector).
+  # Los datos se guardan en data/docker-postgres para no perderlos al reiniciar el contenedor.
   athena-postgres:
     image: pgvector/pgvector:pg18
     restart: always
@@ -11,9 +13,8 @@ services:
     volumes:
       - ../../data/docker-postgres:/var/lib/postgresql
 
-  # S3-compatible object storage for the documents of rag-api (development only).
-  # Single node; creates the access key and the bucket on start (--default-bucket).
-  # The credentials are development values: copy them to rag-api's .env (S3_*)
+  # Almacenamiento compatible con S3 en un único nodo, con el bucket athena-documents creado al arrancar.
+  # Los datos se guardan en data/docker-garage para no perderlos al reiniciar el contenedor.
   athena-garage:
     image: dxflrs/garage:v2.4.1
     restart: always
@@ -30,9 +31,8 @@ services:
       - ../../data/docker-garage/meta:/var/lib/garage/meta
       - ../../data/docker-garage/data:/var/lib/garage/data
 
-  # Interfaz web para explorar el bucket de Garage (solo desarrollo).
-  # Se abre en http://localhost:3909. Lee la clave de administración y los parámetros
-  # de Garage del mismo garage.toml que monta athena-garage.
+  # Interfaz web para explorar el bucket de Garage. 
+  # Lee la clave de administración y los parámetros de Garage del mismo garage.toml que monta athena-garage.
   athena-garage-webui:
     image: khairul169/garage-webui:1.1.0
     restart: always
