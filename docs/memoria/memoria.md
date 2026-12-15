@@ -605,7 +605,6 @@ Los requisitos funcionales se documentan con los criterios siguientes.
 | Edición de la organización por su propio administrador | La API lo permite (`PATCH /organizations/current`), pero la interfaz solo ofrece editar organizaciones al superadministrador, desde la gestión de organizaciones (UC-04). Ver el «Anexo de incidencias (apartado 9.5)» (I-03). |
 | Promoción de una cuenta existente a superadministrador | Se hace por línea de comandos en el servidor (`apps/backend/domain-api/app/scripts/set_superadmin.py`). Desde la interfaz, un superadministrador solo puede crear cuentas nuevas con ese rol al añadir un usuario (UC-06). |
 | Desactivación y borrado de cuentas de usuario | Ni la interfaz ni la API ofrecen desactivar ni borrar cuentas. El modelo tiene el indicador `disabled` (una cuenta desactivada no puede iniciar sesión) y la interfaz solo lo refleja: la etiqueta «Desactivado» y el recuento de desactivadas en Usuarios (UC-06). |
-| Actividad reciente en Inicio | `GET /home/activity` existe en `domain-api`, pero la pantalla Inicio no la muestra (ver UC-11). |
 | Procesos internos de indexación y sincronización | Los ejecuta un proceso en segundo plano (`python -m app.worker`). El usuario solo los gobierna desde Indexación (UC-28) y Configuración (UC-05). |
 | Registro de cambios en el historial de una tarea | Es un efecto de otros casos de uso. Su consulta forma parte de UC-14. |
 | Facturación, calendarios, notificaciones por correo, aplicación móvil, integraciones con repositorios o correo | Fuera del alcance del proyecto. |
@@ -687,7 +686,7 @@ En el pie de la barra lateral, el selector muestra la organización activa y, al
 El superadministrador lista todas las organizaciones de la plataforma (buscar «por nombre o descripción» y ordenar por nombre o por número de usuarios), abre el detalle de una (nombre, descripción y fecha de creación), crea, edita y elimina. El listado muestra, por organización, su nombre, su descripción, el número de usuarios y la etiqueta «Activa» en la organización en uso; cada fila tiene un menú **···** con **Gestionar usuarios**, **Editar** y **Eliminar**. Los formularios son «Nueva organización» (botón **Nueva organización**) y «Editar organización». Al crear o editar define el **nombre** (obligatorio, hasta 255 caracteres, único) y una **descripción** opcional (hasta 255). Si el nombre ya existe: «Ya existe una organización con ese nombre.». Las organizaciones no tienen dominio. Confirmaciones: «Organización creada», «Organización actualizada» y «Organización eliminada». La eliminación solo es posible si la organización está vacía («Solo se pueden eliminar organizaciones vacías: quita antes a sus usuarios y elimina sus equipos»); en caso contrario el servidor responde con un conflicto. Una organización nueva no tiene miembros: el superadministrador la activa y añade a su primer administrador desde Usuarios (UC-06). Desde el menú de la fila o del detalle, la opción **Gestionar usuarios** activa esa organización y abre Usuarios.
 
 **UC-11 Consultar mi espacio de trabajo (Inicio).** *Actores:* todos los miembros de la organización. *Pantalla:* PANT-40 (`/`).
-Inicio resume el trabajo del usuario en la organización activa. El encabezado muestra «Hola de nuevo, {nombre}», la fecha y la organización. Debajo hay cuatro indicadores: **Tareas abiertas** (asignadas al usuario y sin terminar, con el número de proyectos), **En curso** (con su porcentaje sobre las abiertas), **Vencidas** (con la fecha límite pasada, y cuántas vencen próximamente) y **Horas esta semana** (con la comparación respecto de la semana anterior, desde el lunes). Después aparecen dos tarjetas: **Mis proyectos** (proyectos en los que participa, primero donde tiene más trabajo pendiente, con su progreso y un enlace «Ver todos») y **Mis tareas** (asignadas al usuario en todos sus proyectos, por fecha límite, con pestañas Pendientes, En curso y Por hacer y el botón «Ver más» hasta 100). Sin organización seleccionada se muestra «Ninguna organización seleccionada». Si una tarjeta no carga, ofrece reintentar. Los datos proceden de `GET /home/summary`, `/home/tasks` y `/home/projects` de `domain-api`, que usa el día en la zona horaria del navegador. El endpoint `GET /home/activity` (comentarios e historial recientes) existe pero la pantalla no lo usa.
+Inicio resume el trabajo del usuario en la organización activa. El encabezado muestra «Hola de nuevo, {nombre}», la fecha y la organización. Debajo hay tres indicadores: **Tareas abiertas** (asignadas al usuario y sin terminar, con el número de proyectos), **En curso** (con su porcentaje sobre las abiertas) y **Vencidas** (con la fecha límite pasada, y cuántas vencen próximamente). Después aparecen dos tarjetas: **Mis proyectos** (proyectos en los que participa, primero donde tiene más trabajo pendiente, con su progreso y un enlace «Ver todos») y **Mis tareas** (asignadas al usuario en todos sus proyectos, por fecha límite, con pestañas Pendientes, En curso y Por hacer y el botón «Ver más» hasta 100). Sin organización seleccionada se muestra «Ninguna organización seleccionada». Si una tarjeta no carga, ofrece reintentar. Los datos proceden de `GET /home/summary`, `/home/tasks` y `/home/projects` de `domain-api`, que usa el día en la zona horaria del navegador.
 
 **UC-14 Consultar backlog, tablero y detalle de tarea.** *Actores:* cualquier rol de proyecto (el Project Manager, solo lectura en los proyectos donde no tiene rol). *Pantallas:* PANT-21 (backlog, `/projects/$projectId`), PANT-22 (tablero), PANT-25 (detalle de tarea, `/projects/$projectId/tasks/$taskNumber`), PANT-26 (detalle de bug) y PANT-50 (proyecto no encontrado).
 La cabecera del proyecto muestra su clave, su nombre, su descripción, el rol del usuario («Tu rol») y la fecha de creación, y se organiza en pestañas, cada una con su contador: Backlog, Tablero, Miembros, Comentarios, Documentos y Estimaciones. El **backlog** es una tabla jerárquica: las épicas se expanden para mostrar sus tareas y bugs (hasta 100 por épica), y la búsqueda o los filtros la convierten en una lista plana. Permite buscar por título o por número («12», «#12» o «ATH-12») en «Buscar por título o número…», filtrar por responsable («Cualquier responsable», «Asignadas a mí», «Sin asignar»), por estado («Cualquier estado», «Sin terminar» o uno concreto) y ordenar por columna; el menú **Columnas** elige las columnas opcionales (Tipo, Progreso, Estado, Prioridad, Responsable, Fecha límite, Estimado y Registrado; la clave y el título siempre se muestran). El botón **Nuevo** crea una tarea, un bug o una épica (F-05), y cada épica tiene un botón **+** para crear una tarea dentro de ella. Los filtros viven en la dirección, de modo que se conservan al recargar y se pueden compartir. El **tablero** muestra tareas y bugs (no épicas ni subtareas) en cuatro columnas, una por estado (cada una con su contador y un botón **+**), con la búsqueda y los filtros por responsable y por épica («Todas las épicas»; no hay filtro de estado, porque las columnas ya lo son); cada columna carga hasta 100 tarjetas, y el botón **Nueva tarea** de la cabecera crea una nueva. El **detalle** muestra tipo, identificador, épica, descripción, estado, prioridad, responsable, fecha límite, estimación (con la revisión de UC-19) y, en los bugs, la severidad y los datos del bug (pasos para reproducir, entorno, versión afectada, resolución, versión corregida y, si existe, causa raíz y solución; «Sin documentar» si no se anotó). Sus pestañas, con contador, son: Subtareas (o «Tareas y bugs» en una épica, con su progreso), Actividad (comentarios e historial de cambios), Horas, Documentos, Sugerencias (solo bugs), Relacionados y Menciones. Un menú **···** («Más acciones») ofrece Editar y Eliminar a quien tiene permiso (F-05). La paleta de comandos (Ctrl/Cmd+K) permite saltar directamente a una tarea escribiendo su código («ATH-12») o parte del título. Si el proyecto no existe, se ha eliminado, es de otra organización o el usuario no participa en él, se muestra «Proyecto no encontrado» (PANT-50) con un botón **Volver a proyectos**.
@@ -769,7 +768,7 @@ La página tiene tres pestañas: **Datos personales** (PANT-02), **Acceso y segu
 
 ##### Variante A: miembros de la organización (UC-06)
 
-La página Usuarios (PANT-04, `/members`) muestra dos indicadores (usuarios, con las altas recientes y el recuento de activos y desactivados, y administradores, con el número de Project Managers), el cuadro «Buscar por nombre o correo…», el botón **Añadir usuario** y una tabla paginada ordenable por Usuario, Rol y Alta, con un menú **···** por fila. Una cuenta desactivada lleva la etiqueta «Desactivado» (la interfaz no permite desactivar cuentas; ver exclusiones). El detalle de un usuario (PANT-07, `/members/$userId`) muestra su rol, su fecha de alta y la pestaña Equipos con los equipos a los que pertenece.
+La página Usuarios (PANT-04, `/members`) muestra tres indicadores (usuarios, con las altas recientes y el recuento de activos y desactivados; administradores, con el número de Project Managers; y miembros, los de rol básico, con su porcentaje del total), el cuadro «Buscar por nombre o correo…», el botón **Añadir usuario** y una tabla paginada ordenable por Usuario, Rol y Alta, con un menú **···** por fila. Una cuenta desactivada lleva la etiqueta «Desactivado» (la interfaz no permite desactivar cuentas; ver exclusiones). El detalle de un usuario (PANT-07, `/members/$userId`) muestra su rol, su fecha de alta y la pestaña Equipos con los equipos a los que pertenece.
 
 **Datos que introduce el usuario**
 
@@ -805,7 +804,7 @@ La página Usuarios (PANT-04, `/members`) muestra dos indicadores (usuarios, con
 
 ##### Variante B: equipos (UC-07)
 
-La página Equipos (PANT-54, `/teams`) muestra cuatro indicadores (equipos, tamaño medio, usuarios con equipo y usuarios sin equipo), el cuadro «Buscar por nombre o descripción…», el botón **Nuevo equipo** y una tabla ordenable por Equipo, Miembros y Creado, con un menú **···** por fila. El detalle de un equipo (PANT-10, `/teams/$teamId`) muestra su descripción, el número de miembros, la fecha de creación y la pestaña Miembros.
+La página Equipos (PANT-54, `/teams`) muestra tres indicadores (equipos, tamaño medio y usuarios sin equipo), el cuadro «Buscar por nombre o descripción…», el botón **Nuevo equipo** y una tabla ordenable por Equipo, Miembros y Creado, con un menú **···** por fila. El detalle de un equipo (PANT-10, `/teams/$teamId`) muestra su descripción, el número de miembros, la fecha de creación y la pestaña Miembros.
 
 **Datos que introduce el usuario**
 
@@ -1120,7 +1119,7 @@ La página Proyectos (PANT-12, `/projects`) lista, con el cuadro «Buscar por no
 - La tarea no es una épica: las horas se registran en sus tareas y bugs (y subtareas).
 
 **Postcondiciones**
-- El registro aparece en la pestaña **Horas** de la tarea (y en las de su épica, que suman las de sus tareas), en la columna «Registrado» del backlog, en Inicio (horas de la semana) y en Análisis (F-15).
+- El registro aparece en la pestaña **Horas** de la tarea (y en las de su épica, que suman las de sus tareas), en la columna «Registrado» del backlog y en Análisis (F-15).
 - Solo el autor del registro o un propietario del proyecto puede editarlo o eliminarlo.
 
 **Datos que introduce el usuario**
@@ -1177,7 +1176,7 @@ La página Proyectos (PANT-12, `/projects`) lista, con el cuadro «Buscar por no
 | PANT-34 | 1 | Crear en | Sí | Organización o proyecto (solo al crear; la carpeta nueva queda dentro de la carpeta seleccionada). |
 | PANT-34 | 2 | Nombre | Sí | De 1 a 255 caracteres. Único dentro de la carpeta padre. |
 
-La página Documentación (PANT-31, `/documents`) muestra cuatro indicadores (Documentos, Almacenamiento, En la búsqueda y Con incidencias), el cuadro «Buscar por título, descripción, fichero o código», un filtro por ámbito («Todos los ámbitos», «Organización», «Proyectos», «Tareas»), los botones **Nueva carpeta** y **Subir documento**, un árbol («Todos los documentos», «Organización» con sus carpetas y «Proyectos» con las de cada proyecto) y el listado del nodo seleccionado, con su orden («Por título», «Última modificación»). Cada documento tiene un menú **···** con **Descargar**, **Versiones**, **Subir nueva versión**, **Editar** y **Eliminar**. Los proyectos y las tareas tienen su propia pestaña **Documentos**, con las mismas acciones pero solo en su ámbito.
+La página Documentación (PANT-31, `/documents`) muestra tres indicadores (Documentos, Almacenamiento y Con incidencias), el cuadro «Buscar por título, descripción, fichero o código», un filtro por ámbito («Todos los ámbitos», «Organización», «Proyectos», «Tareas»), los botones **Nueva carpeta** y **Subir documento**, un árbol («Todos los documentos», «Organización» con sus carpetas y «Proyectos» con las de cada proyecto) y el listado del nodo seleccionado, con su orden («Por título», «Última modificación»). Cada documento tiene un menú **···** con **Descargar**, **Versiones**, **Subir nueva versión**, **Editar** y **Eliminar**. Los proyectos y las tareas tienen su propia pestaña **Documentos**, con las mismas acciones pero solo en su ámbito.
 
 **Flujo principal: subir un documento**
 1. El usuario abre **Documentos** del ámbito y pulsa **Subir documento** (PANT-32).
@@ -1438,7 +1437,7 @@ La pantalla Análisis (`/analysis`) tiene un selector de proyecto (con el format
 
 **Flujo principal**
 1. El usuario abre **Análisis**, elige el proyecto y el periodo.
-2. **Horas** (PANT-41): indicadores de horas registradas, estimado total, consumido del estimado y media semanal, el gráfico «Horas por semana y persona» y los desgloses «Por persona» y «Por épica».
+2. **Horas** (PANT-41): indicadores de horas registradas, estimado total y consumido del estimado, el gráfico «Horas por semana y persona» y los desgloses «Por persona» y «Por épica».
 3. **Flujo** (PANT-41b): «Flujo de tareas», con las tareas y bugs creados frente a terminados por semana.
 4. **Estimaciones** (PANT-41c): «Estimado frente a real», con un punto por cada tarea o bug terminado con estimación en el periodo.
 5. **Backlog** (PANT-41d): indicadores de tareas **Vencidas**, **Sin estimar** y **Sin descripción** y el gráfico «Tareas por estado», sobre lo creado en el periodo.
@@ -2407,7 +2406,7 @@ Diálogo «¿Quitar a Cristina Vega?»: la persona pierde el acceso a la organiz
 ![PANT-54 Listado de equipos](capturas/PANT-54.png)
 *Figura 29: PANT-54 Listado de equipos*
 
-Listado de «Equipos» (grupos de trabajo de la organización) con cuatro tarjetas de resumen (número de equipos, tamaño medio, usuarios con equipo y sin equipo), búsqueda, botón «Nuevo equipo» y una tabla con «Equipo», «Miembros» y «Creado».
+Listado de «Equipos» (grupos de trabajo de la organización) con tres tarjetas de resumen (número de equipos, tamaño medio y usuarios sin equipo), búsqueda, botón «Nuevo equipo» y una tabla con «Equipo», «Miembros» y «Creado».
 
 ![PANT-09 Nuevo equipo](capturas/PANT-09.png)
 *Figura 30: PANT-09 Nuevo equipo*
@@ -2503,12 +2502,12 @@ Panel lateral «Registrar horas» sobre la pestaña «Horas» de una tarea: «Ti
 ![PANT-40 Inicio](capturas/PANT-40.png)
 *Figura 47: PANT-40 Inicio*
 
-Página de inicio con el saludo «Hola de nuevo, Carmen», la fecha y la organización activa. Cuatro tarjetas de indicadores personales (tareas abiertas, en curso, vencidas y horas de esta semana, con comparación con la semana anterior), el bloque «Mis proyectos» (tarjetas con clave, rol, barra de progreso, porcentaje completado, tareas abiertas del usuario y número de miembros, y el enlace «Ver todos») y el bloque «Mis tareas», con las pestañas «Pendientes», «En curso» y «Por hacer», ordenadas por fecha límite y con el estado editable en la propia fila.
+Página de inicio con el saludo «Hola de nuevo, Carmen», la fecha y la organización activa. Tres tarjetas de indicadores personales (tareas abiertas, en curso y vencidas), el bloque «Mis proyectos» (tarjetas con clave, rol, barra de progreso, porcentaje completado, tareas abiertas del usuario y número de miembros, y el enlace «Ver todos») y el bloque «Mis tareas», con las pestañas «Pendientes», «En curso» y «Por hacer», ordenadas por fecha límite y con el estado editable en la propia fila.
 
 ![PANT-41 Análisis · Horas](capturas/PANT-41.png)
 *Figura 48: PANT-41 Análisis · Horas*
 
-Página «Análisis» con selector de proyecto, selector de periodo («Todo el proyecto») y cuatro pestañas guardadas en la URL: «Horas», «Flujo», «Estimaciones» y «Backlog». «Horas» muestra tarjetas (horas registradas, estimado, consumido del estimado, media semanal), el gráfico «Horas por semana y persona» (una capa por persona) y los desgloses «Por persona» y «Por épica». La captura corta la parte inferior de estos dos últimos gráficos.
+Página «Análisis» con selector de proyecto, selector de periodo («Todo el proyecto») y cuatro pestañas guardadas en la URL: «Horas», «Flujo», «Estimaciones» y «Backlog». «Horas» muestra tarjetas (horas registradas, estimado y consumido del estimado), el gráfico «Horas por semana y persona» (una capa por persona) y los desgloses «Por persona» y «Por épica». La captura corta la parte inferior de estos dos últimos gráficos.
 
 ![PANT-41b Análisis · Flujo](capturas/PANT-41b.png)
 *Figura 49: PANT-41b Análisis · Flujo*
@@ -2734,7 +2733,7 @@ Las dependencias apuntan solo hacia abajo y la capa de negocio no conoce HTTP: l
 - **Historial.** Cada cambio de una tarea genera un evento (`ActivityRecorder`) en la misma transacción que el cambio, de modo que nunca se guarda un cambio sin su evento. Los campos de texto largo registran solo que han cambiado, sin sus valores.
 - **Tiempo.** Las imputaciones se guardan por usuario y día en minutos; la base de datos rechaza imputar horas a una épica. Solo el autor o un propietario del proyecto pueden editar o borrar una imputación.
 - **Análisis** (`analysis`). Calcula, para un periodo opcional, el flujo semanal (tareas y bugs creados y completados), la comparación entre lo estimado y el tiempo real de las tareas terminadas, y el estado del backlog (por estado, vencidas, sin estimación y sin descripción).
-- **Inicio** (`home`). Agrega para el usuario en la organización activa las tareas asignadas sin terminar (en curso, vencidas, próximas a vencer en 7 días), los proyectos de los que es miembro y el tiempo imputado esta semana y la anterior.
+- **Inicio** (`home`). Agrega para el usuario en la organización activa las tareas asignadas sin terminar (en curso, vencidas, próximas a vencer en 7 días), y los proyectos de los que es miembro.
 - **Planificación** (`planning`). `POST /projects/from-plan` crea un proyecto con sus épicas y tareas en una única transacción, reutilizando los servicios de proyectos y tareas, de modo que se aplican las mismas validaciones que en la creación manual.
 
 ### 4.3.3. Acceso a datos y transacciones
@@ -4012,7 +4011,7 @@ athena-project/
 
 ## 9.2. Catálogo de la API
 
-Este apartado recoge todos los puntos de entrada HTTP de los dos servicios, tal como están declarados en el código (`apps/backend/domain-api/app/main.py` y `app/modules/*/router.py`; `apps/backend/rag-api/app/main.py` y `app/modules/*/router.py`). domain-api expone 64 operaciones de dominio más tres de comprobación (`/`, `/health`, `/config`); rag-api expone 41 operaciones más `/health` y, solo con `STORAGE_BACKEND=local`, la ruta de descarga firmada del almacenamiento local. Ambos publican su esquema OpenAPI en `/docs`, salvo los endpoints `/internal/*` de domain-api y la descarga local de rag-api, que están excluidos del esquema público.
+Este apartado recoge todos los puntos de entrada HTTP de los dos servicios, tal como están declarados en el código (`apps/backend/domain-api/app/main.py` y `app/modules/*/router.py`; `apps/backend/rag-api/app/main.py` y `app/modules/*/router.py`). domain-api expone 62 operaciones de dominio más una de comprobación (`/health`); rag-api expone 41 operaciones más `/health` y, solo con `STORAGE_BACKEND=local`, la ruta de descarga firmada del almacenamiento local. Ambos publican su esquema OpenAPI en `/docs`, salvo los endpoints `/internal/*` de domain-api y la descarga local de rag-api, que están excluidos del esquema público.
 
 ### 9.2.1. Leyenda de permisos
 
@@ -4043,9 +4042,7 @@ Reglas comunes a todas las etiquetas:
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/` | público | Mensaje de bienvenida |
 | GET | `/health` | público | Estado del servicio (`status`, `debug`) |
-| GET | `/config` | público | Nombre y versión del servicio |
 | POST | `/auth/token` | público | Inicio de sesión OAuth2 (formulario `username` = correo, `password`); devuelve el JWT. `401` indistinguible para credenciales erróneas y cuenta deshabilitada |
 
 #### Usuario, organizaciones y miembros
@@ -4126,10 +4123,9 @@ El `{number}` de las rutas es el número de la tarea dentro del proyecto (`ATH-1
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/home/summary` | org | Tareas sin terminar, en curso, vencidas y próximas del usuario, sus proyectos y el tiempo imputado esta semana y la anterior |
+| GET | `/home/summary` | org | Tareas sin terminar, en curso, vencidas y próximas del usuario, y sus proyectos |
 | GET | `/home/tasks` | org | Tareas asignadas al usuario en cualquier proyecto, por fecha límite; filtros `status_category` y `due` |
 | GET | `/home/projects` | org | Proyectos del usuario con su progreso |
-| GET | `/home/activity` | org | Comentarios e historial de los proyectos visibles. Implementado y probado, pero la interfaz no lo consume (véase la incidencia I-15) |
 
 `/home/summary` y `/home/tasks` aceptan `today` (el día del usuario en su zona horaria; por defecto, el del servidor), lo que también permite probarlos de forma determinista.
 
@@ -4139,7 +4135,6 @@ Son los únicos puntos de entrada de domain-api que no usan el JWT del usuario: 
 
 | Método | Ruta | Permiso | Descripción |
 |---|---|---|---|
-| GET | `/internal/ping` | interno | Comprueba la conexión y el token |
 | POST | `/internal/tasks/effort` | interno | Estimación, tiempo real imputado (con subtareas) y categoría de estado de un conjunto de elementos. Lo usan la sugerencia de estimación y la planificación |
 | POST | `/internal/projects/estimate-candidates` | interno | Tareas y bugs terminados de un proyecto con estimación y tiempo real. Lo usa la revisión de estimaciones |
 | POST | `/internal/tasks/assignees` | interno | Responsable y categoría de estado de un conjunto de elementos. Lo usan las sugerencias de responsable |
@@ -4236,7 +4231,7 @@ Los servicios se configuran con variables de entorno, leídas con `pydantic-sett
 | Variable | Defecto en código | Efecto |
 |---|---|---|
 | `DOMAIN_API_HOST`, `DOMAIN_API_PORT` | vacío / `0` | Dirección y puerto de `python -m app.run` (desarrollo). En contenedor se fijan en la orden de `uvicorn` del Dockerfile (`0.0.0.0:8000`) |
-| `DOMAIN_API_NAME`, `DOMAIN_API_VERSION` | vacío | Título y versión que publica OpenAPI y `/config` |
+| `DOMAIN_API_NAME`, `DOMAIN_API_VERSION` | vacío | Título y versión que publica OpenAPI |
 | `DEBUG` | `false` | Modo de depuración de FastAPI; además permite la contraseña de desarrollo vacía en `create_user` |
 | `DATABASE_URL` | vacío | Cadena de conexión asíncrona, con la forma `postgresql+asyncpg://<usuario>:<contraseña>@<servidor>:<puerto>/athenadb`; la misma base sirve a los dos schemas |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Orígenes permitidos, separados por comas; en producción, la URL pública del frontend |
@@ -4373,9 +4368,9 @@ Estados utilizados: **Vigente** (el comportamiento descrito se mantiene), **Resu
 |---|---|---|---|
 | I-11 | Fichero `.env` de rag-api versionado en Git con una clave de Gemini no vacía | Alto | `apps/backend/rag-api/.env` |
 | I-12 | Comentario obsoleto sobre quién puede planificar un proyecto | Cosmético | `routes/_authenticated/projects/plan.$draftId.tsx` |
-| I-13 | Residuos del workflow configurable: `TaskEventReason.status_deleted` y el permiso `workflow:manage` | Cosmético | `activity/models.py`, `lib/permissions.ts` |
+| I-13 | Residuo del workflow configurable: `TaskEventReason.status_deleted` (el permiso `workflow:manage` ya se retiró) | Cosmético | `activity/models.py` |
 | I-14 | Documentación de roles desactualizada: `create_user.py` y `permissions.ts` | Cosmético | `app/scripts/create_user.py`, `lib/permissions.ts` |
-| I-15 | `GET /home/activity` implementado y sin uso en la interfaz | Cosmético | `hooks/queries/home/use-home.ts` |
+| I-15 | `GET /home/activity` implementado y sin uso en la interfaz | Resuelta (código retirado) | — |
 | I-16 | Comentario incoherente en el Dockerfile del frontend | Cosmético | `infra/deploy/frontend/Dockerfile` |
 | I-17 | Garage con almacenamiento efímero y credenciales de desarrollo en la demo de Azure | Medio | `infra/deploy/README.md` |
 | I-18 | `/internal/*` de domain-api alcanzable por el ingreso público en Azure | Medio | `infra/deploy/README.md`, `modules/internal/dependencies.py` |
@@ -4496,7 +4491,7 @@ Estados utilizados: **Vigente** (el comportamiento descrito se mantiene), **Resu
 
 - **Dónde:** `TaskEventReason.STATUS_DELETED` (`apps/backend/domain-api/app/modules/activity/models.py`), su traducción en `rag-api/app/modules/indexing/renderers.py` y `main-app/src/pages/comments/event-item.tsx`, y el permiso `workflow:manage` de `lib/permissions.ts`.
 - **Comportamiento:** ningún código emite ya el motivo `status_deleted` (solo `epic_deleted` y `member_left`), y ninguna pantalla consulta `workflow:manage`. El motivo se conserva en la interfaz para mostrar eventos históricos que ya estuvieran guardados; el permiso no tiene usos.
-- **Esperable:** mantener el valor mientras pueda haber eventos antiguos (en la carga de demo no los hay) y eliminar el permiso sin uso.
+- **Esperable:** mantener el valor mientras pueda haber eventos antiguos (en la carga de demo no los hay). El permiso sin uso ya se eliminó de `lib/permissions.ts`.
 - **Impacto:** cosmético.
 
 #### I-14. Documentación de roles desactualizada
@@ -4509,8 +4504,8 @@ Estados utilizados: **Vigente** (el comportamiento descrito se mantiene), **Resu
 #### I-15. `/home/activity` sin uso en la interfaz
 
 - **Dónde:** `GET /home/activity` (`modules/home/router.py`), `services/home/home.service.ts` (`getActivity`) y `hooks/queries/home/use-home.ts` (`useHomeActivity`).
-- **Comportamiento:** el endpoint, el servicio y el hook existen, pero ningún componente usa el hook; la página de inicio no muestra actividad reciente.
-- **Esperable:** mostrar el bloque de actividad en el inicio o retirar el código.
+- **Comportamiento:** el endpoint, el servicio y el hook existían, pero ningún componente usaba el hook; la página de inicio no muestra actividad reciente.
+- **Resolución:** se retiró el código (endpoint, servicio, consultas, esquemas, tests y hook) en lugar de mostrar el bloque en Inicio.
 - **Impacto:** cosmético.
 
 #### I-16. Comentario incoherente en el Dockerfile del frontend
