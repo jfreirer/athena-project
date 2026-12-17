@@ -1,8 +1,9 @@
 """Synchronization of the index with core, by polling (domain-api is not changed).
 
 Polling: for each source (projects, work items, comments, history) it reads the
-rows changed since its cursor (minus an overlap window that catches transactions
-committed late) and queues a sync job per source. Deletions need nothing: the FKs
+rows changed after its cursor, plus the rows of the last minutes (an overlap window,
+measured from now, that catches transactions committed late), and queues a sync job
+per source. A row older than the window is read once: it is never read again. Deletions need nothing: the FKs
 delete the chunks with their source.
 
 Processing: renders the text of each source, compares the hashes with the indexed
@@ -17,7 +18,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from sqlalchemy import Select, and_, delete, func, select, tuple_
+from sqlalchemy import Select, and_, delete, func, or_, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -130,13 +131,22 @@ async def poll_core(db: AsyncSession) -> int:
         ).scalar_one_or_none()
         if cursor is None:
             continue
-        since = cursor.last_seen_at - overlap if cursor.last_seen_at else None
         query = base.subquery()
         last: tuple[datetime.datetime, uuid.UUID] | None = None
         while True:
             page = select(query)
-            if since is not None:
-                page = page.where(query.c.ts >= since)
+            if cursor.last_seen_at is not None:
+                # After the cursor, or recent enough to have been committed late. The window
+                # is measured from now (database clock, the one that sets the timestamps),
+                # not from the cursor: otherwise the last changed rows would be read again
+                # by every pass, forever
+                if cursor.last_seen_id is not None:
+                    after_cursor = tuple_(query.c.ts, query.c.id) > tuple_(
+                        cursor.last_seen_at, cursor.last_seen_id
+                    )
+                else:
+                    after_cursor = query.c.ts >= cursor.last_seen_at
+                page = page.where(or_(after_cursor, query.c.ts >= func.now() - overlap))
             if last is not None:
                 page = page.where(tuple_(query.c.ts, query.c.id) > tuple_(*last))
             rows = (
@@ -151,11 +161,21 @@ async def poll_core(db: AsyncSession) -> int:
             last = (rows[-1].ts, rows[-1].id)
             if len(rows) < settings.sync_batch_size:
                 break
-        if last is not None and (cursor.last_seen_at is None or last[0] > cursor.last_seen_at):
+        if last is not None and _is_after_cursor(cursor, last):
             cursor.last_seen_at, cursor.last_seen_id = last
         # Commit per source: releases its cursor and makes its jobs visible
         await db.commit()
     return total
+
+
+def _is_after_cursor(cursor: SyncCursor, last: tuple[datetime.datetime, uuid.UUID]) -> bool:
+    """Whether ``last`` (timestamp, id) is beyond the cursor. Rows of the overlap window
+    that are behind it do not move it back."""
+    if cursor.last_seen_at is None:
+        return True
+    if cursor.last_seen_id is None:
+        return last[0] > cursor.last_seen_at
+    return last > (cursor.last_seen_at, cursor.last_seen_id)
 
 
 # PROCESSING

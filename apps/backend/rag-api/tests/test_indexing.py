@@ -17,9 +17,14 @@ from app.modules.documents.models import Document, DocumentVersion
 from app.modules.indexing import jobs
 from app.modules.indexing.embeddings import approx_tokens
 from app.modules.indexing.ingest import process_document_job
-from app.modules.indexing.models import Chunk, ChunkEmbedding, IngestionJob, SyncCursor
+from app.modules.indexing.models import Chunk, ChunkEmbedding, IngestionJob, SyncCursor, SyncedSourceType
 from app.modules.indexing.renderers import describe_event
-from app.modules.indexing.sync import poll_core, process_sync_jobs, reset_cursors
+from app.modules.indexing.sync import (
+    _is_after_cursor,
+    poll_core,
+    process_sync_jobs,
+    reset_cursors,
+)
 from app.worker import Worker
 from tests.fakes import FakeEmbedder, pdf_with_pages
 from tests.helpers import (
@@ -574,6 +579,63 @@ async def test_cursor_advances_and_backfill_resets_it(db, world, embedder):
     await reset_cursors(db)
     await db.refresh(cursor)
     assert cursor.last_seen_at is None
+
+
+async def age_core_rows(db) -> None:
+    """Everything in core changed an hour ago: outside the overlap window of the polling."""
+    for table, column in [
+        ("projects", "updated_at"),
+        ("tasks", "updated_at"),
+        ("bug_details", "updated_at"),
+        ("comments", "updated_at"),
+        ("task_events", "created_at"),
+    ]:
+        await db.execute(text(f"UPDATE core.{table} SET {column} = now() - interval '1 hour'"))
+    await db.commit()
+
+
+async def test_rows_older_than_the_window_are_read_only_once(db, world, embedder):
+    await seed_core(db, world)
+    await age_core_rows(db)
+
+    assert await sync(db, embedder) > 0
+    queued = await scalar(db, "SELECT count(*) FROM rag.ingestion_jobs WHERE kind = 'sync'")
+    # Nothing changed since: the pass reads nothing and queues nothing, however many times
+    assert await poll_core(db) == 0
+    assert await poll_core(db) == 0
+    assert await scalar(db, "SELECT count(*) FROM rag.ingestion_jobs WHERE kind = 'sync'") == queued
+
+
+async def test_a_change_after_the_cursor_is_still_read(db, world, embedder):
+    await seed_core(db, world)
+    await age_core_rows(db)
+    await sync(db, embedder)
+    assert await poll_core(db) == 0
+
+    await db.execute(
+        text("UPDATE core.tasks SET title = 'Otro título', updated_at = now() WHERE task_id = :id"),
+        {"id": world.task_id},
+    )
+    await db.commit()
+    assert await poll_core(db) >= 1
+
+
+def test_the_cursor_only_moves_forward():
+    moment = datetime.datetime(2026, 12, 1, 12, 0, tzinfo=datetime.UTC)
+    cursor = SyncCursor(
+        source_type=SyncedSourceType.TASK, last_seen_at=moment, last_seen_id=uuid.UUID(int=5)
+    )
+    minute = datetime.timedelta(minutes=1)
+    # A row of the overlap window (behind the cursor) does not move it back
+    assert not _is_after_cursor(cursor, (moment - minute, uuid.UUID(int=9)))
+    assert not _is_after_cursor(cursor, (moment, uuid.UUID(int=5)))
+    # Same timestamp, greater id; or a later timestamp
+    assert _is_after_cursor(cursor, (moment, uuid.UUID(int=6)))
+    assert _is_after_cursor(cursor, (moment + minute, uuid.UUID(int=1)))
+    # A cursor without id (just created) goes by the timestamp
+    cursor.last_seen_id = None
+    assert not _is_after_cursor(cursor, (moment, uuid.UUID(int=6)))
+    assert _is_after_cursor(cursor, (moment + minute, uuid.UUID(int=1)))
 
 
 async def test_missing_cursors_start_now_without_backfilling(db, world, embedder):

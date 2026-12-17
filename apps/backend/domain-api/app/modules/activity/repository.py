@@ -12,14 +12,14 @@ from .schemas import ActivityFilter
 
 
 class ActivityRepository:
-    """The timeline of a work item: its comments and its history. Never commits."""
+    """The timeline of a work item: its comments and its history"""
 
     def __init__(self, db: AsyncSession):
         self.db = db
 
     @staticmethod
     def _sources(task_id: uuid.UUID, only: ActivityFilter):
-        """(source, id, created_at) of the comments and/or events of the task."""
+        """(source, id, created_at) of the comments and events of the task."""
         sources = []
         if only != ActivityFilter.HISTORY:
             sources.append(
@@ -42,7 +42,7 @@ class ActivityRepository:
     async def page(
         self, task_id: uuid.UUID, only: ActivityFilter, *, limit: int, offset: int
     ) -> Sequence[Row[tuple[str, uuid.UUID]]]:
-        """One page of the timeline, newest first. uuidv7 ids break ties in order."""
+        """One page of the timeline, newest first."""
         items = self._sources(task_id, only)
         result = await self.db.execute(
             select(items.c.source, items.c.id)

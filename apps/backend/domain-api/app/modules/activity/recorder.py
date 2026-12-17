@@ -1,8 +1,4 @@
-"""Records the history of the work items (``TaskEvent``).
-
-Called by the services that change tasks, in the same transaction as the change,
-so a change is never saved without its event (or the other way round).
-"""
+"""Records the history of the work items (``TaskEvent``)."""
 
 import datetime
 import uuid
@@ -44,14 +40,13 @@ VALUELESS_FIELDS = {"description", "steps_to_reproduce", "root_cause", "resoluti
 
 
 class ActivityRecorder:
-    """Adds history events to the session (the caller's transaction commits them)."""
+    """Adds history events to the session."""
 
     def __init__(self, db: AsyncSession):
         self.db = db
         self._cache: dict[tuple[str, Any], Any] = {}
 
     async def _snapshot(self, field: str, value: Any) -> Any:
-        """A value as it reads now (names, not ids), for the history."""
         if value is None:
             return None
         key = (field, value)
@@ -124,8 +119,6 @@ class ActivityRecorder:
         *,
         reason: TaskEventReason | None = None,
     ) -> None:
-        """One event per tracked column of ``changes`` (column -> new value). Call it
-        before applying the changes: the old values are read from ``task``."""
         for column, new in changes.items():
             field = TRACKED_FIELDS.get(column)
             if field is None:
@@ -136,7 +129,6 @@ class ActivityRecorder:
     async def bug_changed(
         self, task: Task, bug: BugDetails, changes: dict[str, Any], actor_id: uuid.UUID
     ) -> None:
-        """Like ``task_changed``, for the details of a bug (call it before applying them)."""
         for field, new in changes.items():
             if field not in TRACKED_BUG_FIELDS:
                 continue
@@ -151,8 +143,6 @@ class ActivityRecorder:
         actor_id: uuid.UUID,
         reason: TaskEventReason,
     ) -> None:
-        """The same change on many tasks, done in bulk elsewhere (e.g. moving the tasks
-        of a deleted status). Call it before the bulk change."""
         for task in tasks:
             if getattr(task, column) != new:
                 await self.task_changed(task, {column: new}, actor_id, reason=reason)
@@ -166,8 +156,7 @@ async def record_unassignment(
     project_id: uuid.UUID | None = None,
 ) -> None:
     """Adds to the history of the tasks of ``user_id`` that it is unassigned because it
-    leaves the project (or, without ``project_id``, the organization). The database
-    unassigns them afterwards (FK ON DELETE SET NULL)."""
+    leaves the project (or, without ``project_id``, the organization)."""
     tasks = await TaskRepository(db).list_assigned(organization_id, user_id, project_id)
     await ActivityRecorder(db).tasks_changed(
         tasks, "assignee_id", None, actor_id, TaskEventReason.MEMBER_LEFT

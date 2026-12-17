@@ -1,8 +1,4 @@
-"""Pure cryptographic helpers: password hashing and JWT encoding/decoding.
-
-This module must stay free of FastAPI and domain models so it can be reused
-from any layer (services, CLI scripts, other services validating the same JWT).
-"""
+"""Password and JWT helpers: password hashing and JWT encoding/decoding."""
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -55,7 +51,7 @@ def encode_jwt(claims: dict[str, Any], expires_delta: timedelta) -> str:
 def decode_jwt(token: str) -> dict[str, Any]:
     """Verify signature and expiration and return the raw claims.
 
-    Raises ``jwt.InvalidTokenError`` (or a subclass) if the token is not valid.
+    Raises ``jwt.InvalidTokenError`` if the token is not valid.
     """
     return jwt.decode(
         token,

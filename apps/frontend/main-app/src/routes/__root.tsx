@@ -1,7 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { Link, Outlet, createRootRouteWithContext } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 import { Button } from '@/components/ui/button'
 
@@ -15,24 +13,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootLayout() {
-  return (
-    <>
-      <Outlet />
-      {import.meta.env.DEV && (
-        <>
-          {/* Bottom-center, side by side: Query button on the left of the midpoint,
-              Router button on the right */}
-          <div className="fixed bottom-3 left-1/2 z-[99999] mr-1 -translate-x-full">
-            <ReactQueryDevtools initialIsOpen={false} buttonPosition="relative" />
-          </div>
-          <TanStackRouterDevtools
-            position="bottom-left"
-            toggleButtonProps={{ style: { left: "calc(50% + 0.25rem)", right: "auto" } }}
-          />
-        </>
-      )}
-    </>
-  )
+  return <Outlet />
 }
 
 function NotFound() {
