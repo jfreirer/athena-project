@@ -448,7 +448,8 @@ export function AssistantSidebar() {
               onKeyDown={onKeyDown}
               placeholder="Pregunta sobre tareas, bugs, comentarios, historial y documentos…"
               aria-label="Mensaje para Athena"
-              rows={2}
+              rows={1}
+              className="min-h-9 max-h-40"
               maxLength={4000}
             />
             <InputGroupAddon align="block-end">
