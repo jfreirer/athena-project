@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { WarningCircleIcon, UsersIcon } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { Forbidden } from "@/components/forbidden"
 import { ListPagination } from "@/components/list-pagination"
@@ -33,6 +34,7 @@ import { useCurrentOrganization } from "@/hooks/queries/organizations/use-curren
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
 import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
@@ -62,27 +64,22 @@ export function MembersPage() {
   const organizationName = organization?.name ?? "la organización"
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Usuarios</h1>
-          <p className="text-sm text-muted-foreground">
-            Personas con acceso a {organizationName}.
-          </p>
-        </div>
-        <Can permission="members:manage">
-          <AddMemberSheet />
-        </Can>
-      </div>
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
+      <PageHeader title="Usuarios" description={`Personas con acceso a ${organizationName}.`} />
 
       {activeOrganizationId && <MemberStatsCards />}
 
       {activeOrganizationId && (
-        <ListSearchInput label="Buscar usuarios" placeholder="Buscar por nombre o correo…" />
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ListSearchInput label="Buscar usuarios" placeholder="Buscar por nombre o correo…" />
+          <Can permission="members:manage">
+            <AddMemberSheet />
+          </Can>
+        </div>
       )}
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersIcon />
@@ -113,7 +110,7 @@ export function MembersPage() {
       ) : members.data.total === 0 && query ? (
         <NoSearchResults nothing="Ningún usuario" />
       ) : members.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersIcon />
@@ -130,7 +127,7 @@ export function MembersPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               members.isPlaceholderData && "opacity-60",
             )}
             aria-busy={members.isPlaceholderData}
@@ -148,7 +145,7 @@ export function MembersPage() {
                     field="joined_at"
                     sorting={sorting}
                     firstOrder="desc"
-                    className="hidden md:table-cell"
+                    className="hidden @2xl/main:table-cell"
                   >
                     Alta
                   </SortableTableHead>
@@ -165,37 +162,46 @@ export function MembersPage() {
                   return (
                     <TableRow key={member.id}>
                       <TableCell>
-                        <div className="flex min-w-0 flex-col">
-                          <span className="flex items-center gap-2 truncate font-medium">
-                            <Link
-                              to="/members/$userId"
-                              params={{ userId: member.id }}
-                              className="truncate hover:underline"
-                            >
-                              {member.fullName?.trim() || member.email}
-                            </Link>
-                            {isSelf && <span className="text-muted-foreground">(tú)</span>}
-                            {member.disabled && <Badge variant="outline">Desactivado</Badge>}
-                          </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {member.email}
-                          </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <TaskAssigneeAvatar assignee={member} size="default" />
+                          <div className="flex min-w-0 flex-col">
+                            <span className="flex items-center gap-2 truncate font-medium">
+                              <Link
+                                to="/members/$userId"
+                                params={{ userId: member.id }}
+                                className="truncate hover:underline"
+                              >
+                                {member.fullName?.trim() || member.email}
+                              </Link>
+                              {isSelf && <span className="text-muted-foreground">(tú)</span>}
+                              {member.disabled && <Badge variant="secondary">Desactivado</Badge>}
+                            </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {member.email}
+                            </span>
+                          </div>
                         </div>
                       </TableCell>
                       <TableCell>
-                        <RoleBadge role={member.role} />
+                        <span className="flex items-center gap-1.5">
+                          <RoleBadge role={member.role} />
+                          {member.isSuperadmin && <RoleBadge role="superadmin" />}
+                        </span>
                       </TableCell>
-                      <TableCell className="hidden text-muted-foreground md:table-cell">
+                      <TableCell className="hidden text-muted-foreground @2xl/main:table-cell">
                         {formatDate(member.joinedAt)}
                       </TableCell>
                       {canManage && (
                         <TableCell className="text-right">
-                          <MemberActions
-                            member={member}
-                            isSelf={isSelf}
-                            organizationName={organizationName}
-                            showDetailLink
-                          />
+                          {/* A superadmin account is only managed by a superadmin */}
+                          {(!member.isSuperadmin || can("superadmins:manage")) && (
+                            <MemberActions
+                              member={member}
+                              isSelf={isSelf}
+                              organizationName={organizationName}
+                              showDetailLink
+                            />
+                          )}
                         </TableCell>
                       )}
                     </TableRow>
@@ -221,7 +227,7 @@ export function MembersPage() {
 
 function MembersTableSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-xl border p-4">
+    <div className="flex flex-col gap-3">
       {Array.from({ length: 4 }, (_, index) => (
         <div key={index} className="flex items-center justify-between gap-4">
           <div className="flex flex-1 flex-col gap-1.5">

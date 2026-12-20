@@ -127,7 +127,7 @@ async def test_teams_total_counts_matching_teams(client, world: World, teams):
 
 @pytest.fixture
 async def organizations(world: World, factory: Factory, db):
-    """Org A (a.test, 2 members), Org B (b.test, 1), Zeta (no domain, 0, newest)."""
+    """Org A (a.test, 2 members), Org B (b.test, 1), Zeta (no description, 0, newest)."""
     zeta = await factory.organization("Zeta")
     await db.execute(
         update(Organization)
@@ -142,8 +142,8 @@ async def organizations(world: World, factory: Factory, db):
     [
         ({}, ["Org A", "Org B", "Zeta"]),
         ({"order": "desc"}, ["Zeta", "Org B", "Org A"]),
-        ({"sort": "domain"}, ["Org A", "Org B", "Zeta"]),  # no domain: always last
-        ({"sort": "domain", "order": "desc"}, ["Org B", "Org A", "Zeta"]),
+        ({"sort": "description"}, ["Org A", "Org B", "Zeta"]),  # no description: always last
+        ({"sort": "description", "order": "desc"}, ["Org B", "Org A", "Zeta"]),
         ({"sort": "member_count", "order": "desc"}, ["Org A", "Org B", "Zeta"]),
         ({"sort": "created_at", "order": "desc"}, ["Zeta", "Org B", "Org A"]),
         ({"search": "b.TEST"}, ["Org B"]),
@@ -196,8 +196,21 @@ async def test_projects_search_and_sorting(client, world: World, projects, param
     assert keys == expected
 
 
-async def test_projects_search_only_within_visible_projects(client, world: World, projects):
+async def test_projects_search_only_within_visible_projects(client, world: World, projects, db):
+    # as a "Miembro", member_a only finds the projects it belongs to (ATH and DATA, not WEB)
+    await db.execute(
+        update(Membership)
+        .where(Membership.user_id == world.member_a.user_id)
+        .values(role=MembershipRole.CONTRIBUTOR)
+    )
+    await db.commit()
     headers = auth(world.member_a, world.org_a)
     assert await listed(client, "/projects", headers, "key", search="e") == ["ATH", "DATA"]
     response = await client.get("/projects", headers=headers, params={"search": "website"})
     assert response.json()["total"] == 0
+
+
+async def test_a_project_manager_searches_every_project(client, world: World, projects):
+    headers = auth(world.member_a, world.org_a)
+    response = await client.get("/projects", headers=headers, params={"search": "website"})
+    assert [p["key"] for p in response.json()["items"]] == ["WEB"]

@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import {
   WarningCircleIcon,
   BuildingsIcon,
@@ -10,12 +10,12 @@ import {
   UsersIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { ListPagination } from "@/components/list-pagination"
 import { ListSearchInput } from "@/components/list-search-input"
 import { NoSearchResults } from "@/components/no-search-results"
 import { SortableTableHead } from "@/components/sortable-table-head"
 import { OrganizationFormSheet } from "@/components/organization-form-sheet"
-import { RoleBadge } from "@/components/role-badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import {
   AlertDialog,
@@ -60,7 +60,6 @@ import { useAllOrganizations } from "@/hooks/queries/organizations/use-all-organ
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { useSwitchOrganization } from "@/hooks/use-switch-organization"
-import { formatDate } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getErrorMessage } from "@/lib/http/error-message"
 import type { OrganizationSortField } from "@/services/organizations/organizations.service"
@@ -97,25 +96,22 @@ export function OrganizationsPage() {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Organizaciones</h1>
-          <p className="text-sm text-muted-foreground">
-            Todas las organizaciones de la plataforma. Como superadmin tienes control total sobre
-            todas ellas.
-          </p>
-        </div>
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
+      <PageHeader
+        title="Organizaciones"
+        description="Todas las organizaciones de la plataforma. Como superadmin tienes control total sobre todas ellas."
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o descripción…" />
         <Button onClick={() => setCreating(true)}>
           <PlusIcon data-icon="inline-start" />
           Nueva organización
         </Button>
       </div>
 
-      <ListSearchInput label="Buscar organizaciones" placeholder="Buscar por nombre o dominio…" />
-
       {organizations.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <Skeleton key={index} className="h-6 w-full" />
           ))}
@@ -134,7 +130,7 @@ export function OrganizationsPage() {
       ) : organizations.data.total === 0 && query ? (
         <NoSearchResults nothing="Ninguna organización" />
       ) : organizations.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <BuildingsIcon />
@@ -147,7 +143,7 @@ export function OrganizationsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               organizations.isPlaceholderData && "opacity-60",
             )}
             aria-busy={organizations.isPlaceholderData}
@@ -166,15 +162,6 @@ export function OrganizationsPage() {
                   >
                     Usuarios
                   </SortableTableHead>
-                  <TableHead>Tu rol</TableHead>
-                  <SortableTableHead
-                    field="created_at"
-                    sorting={sorting}
-                    firstOrder="desc"
-                    className="hidden md:table-cell"
-                  >
-                    Creada
-                  </SortableTableHead>
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
                   </TableHead>
@@ -186,28 +173,24 @@ export function OrganizationsPage() {
                     <TableCell>
                       <div className="flex min-w-0 flex-col">
                         <span className="flex items-center gap-2 truncate font-medium">
-                          {organization.name}
+                          <Link
+                            to="/admin/organizations/$organizationId"
+                            params={{ organizationId: organization.id }}
+                            className="truncate hover:underline"
+                          >
+                            {organization.name}
+                          </Link>
                           {organization.id === activeOrganizationId && (
                             <Badge variant="outline">Activa</Badge>
                           )}
                         </span>
                         <span className="truncate text-xs text-muted-foreground">
-                          {organization.domain ?? "Sin dominio"}
+                          {organization.description ?? "Sin descripción"}
                         </span>
                       </div>
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {organization.memberCount}
-                    </TableCell>
-                    <TableCell>
-                      {organization.role ? (
-                        <RoleBadge role={organization.role} />
-                      ) : (
-                        <span className="text-muted-foreground">No eres miembro</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
-                      {formatDate(organization.createdAt)}
                     </TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>
@@ -278,14 +261,16 @@ export function OrganizationsPage() {
   )
 }
 
-function DeleteOrganizationDialog({
+export function DeleteOrganizationDialog({
   open,
   onOpenChange,
   organization,
+  onDeleted,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   organization: Organization | undefined
+  onDeleted?: () => void
 }) {
   const deleteOrganization = useDeleteOrganization()
 
@@ -295,6 +280,7 @@ function DeleteOrganizationDialog({
       onSuccess: () => {
         toast.add({ type: "success", title: "Organización eliminada", description: organization.name })
         onOpenChange(false)
+        onDeleted?.()
       },
       // The global toast explains why (e.g. it still has members)
       onError: () => onOpenChange(false),

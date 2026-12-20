@@ -4,13 +4,13 @@ import type { ProjectRole } from './projects.types'
 export const PROJECT_ROLES: ProjectRole[] = ['admin', 'member', 'viewer']
 
 export const PROJECT_ROLE_LABELS: Record<ProjectRole, string> = {
-  admin: 'Administrador',
+  admin: 'Propietario',
   member: 'Miembro',
   viewer: 'Lector',
 }
 
 export const PROJECT_ROLE_DESCRIPTIONS: Record<ProjectRole, string> = {
-  admin: 'Gestiona el proyecto: ajustes y miembros.',
+  admin: 'Es el propietario del proyecto: gestiona sus ajustes, miembros y flujo de trabajo.',
   member: 'Trabaja en el proyecto.',
   viewer: 'Solo puede consultar el proyecto.',
 }

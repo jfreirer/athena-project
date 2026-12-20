@@ -16,3 +16,4 @@ class CurrentPasswordRequired(Exception):
 
     def __init__(self):
         super().__init__("The current password is required to change the email")
+

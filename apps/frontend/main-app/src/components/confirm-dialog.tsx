@@ -21,9 +21,11 @@ interface ConfirmDialogProps {
   onConfirm: () => void
   /** Disables the buttons and shows a spinner while the action runs. */
   pending?: boolean
+  /** `default` for confirmations that are not destructive. */
+  variant?: "destructive" | "default"
 }
 
-/** Confirmation of a destructive action. */
+/** Confirmation of an action (destructive by default). */
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -32,6 +34,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   pending = false,
+  variant = "destructive",
 }: ConfirmDialogProps) {
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
@@ -42,7 +45,7 @@ export function ConfirmDialog({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>Cancelar</AlertDialogCancel>
-          <AlertDialogAction variant="destructive" onClick={onConfirm} disabled={pending}>
+          <AlertDialogAction variant={variant} onClick={onConfirm} disabled={pending}>
             {pending && <Spinner data-icon="inline-start" />}
             {confirmLabel}
           </AlertDialogAction>

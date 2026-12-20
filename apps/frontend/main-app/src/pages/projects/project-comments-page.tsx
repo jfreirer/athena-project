@@ -34,8 +34,8 @@ export function ProjectCommentsPage() {
 
       {comments.isPending ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-16 rounded-lg" />
-          <Skeleton className="h-16 rounded-lg" />
+          <Skeleton className="h-16 rounded-2xl" />
+          <Skeleton className="h-16 rounded-2xl" />
         </div>
       ) : comments.isError ? (
         <Alert variant="destructive">
@@ -49,7 +49,7 @@ export function ProjectCommentsPage() {
           </AlertDescription>
         </Alert>
       ) : items.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <ChatCircleIcon />

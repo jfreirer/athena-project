@@ -19,7 +19,6 @@ class ActivityFilter(StrEnum):
 class TaskEventRead(BaseModel):
     event_id: uuid.UUID
     kind: TaskEventKind
-    # See TaskEventKind: {"field", "from", "to", "reason"?} or {"type", "title"}
     data: dict[str, Any]
     actor: UserRefRead
     created_at: datetime.datetime

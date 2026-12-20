@@ -6,75 +6,101 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  /* Neutrals carry a barely-there violet tint (hue 293) so they sit with the brand colour */
   --background: oklch(1 0 0);
-  --foreground: oklch(0.148 0.004 228.8);
+  --foreground: oklch(0.16 0.01 293);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.148 0.004 228.8);
+  --card-foreground: oklch(0.16 0.01 293);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.148 0.004 228.8);
+  --popover-foreground: oklch(0.16 0.01 293);
   --primary: oklch(0.491 0.27 292.581);
   --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.963 0.002 197.1);
-  --muted-foreground: oklch(0.56 0.021 213.5);
-  --accent: oklch(0.963 0.002 197.1);
-  --accent-foreground: oklch(0.218 0.008 223.9);
+  --secondary: oklch(0.968 0.005 293);
+  --secondary-foreground: oklch(0.21 0.012 293);
+  --muted: oklch(0.968 0.005 293);
+  --muted-foreground: oklch(0.55 0.015 293);
+  --accent: oklch(0.968 0.005 293);
+  --accent-foreground: oklch(0.21 0.012 293);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.925 0.005 214.3);
-  --input: oklch(0.925 0.005 214.3);
-  --ring: oklch(0.723 0.014 214.4);
+  --border: oklch(0.925 0.006 293);
+  --input: oklch(0.925 0.006 293);
+  --ring: oklch(0.6 0.18 293);
+  /* Meaning, not decoration: status of things. Brand violet is for actions, amber only for AI. */
+  --success: oklch(0.55 0.14 155);
+  --warning: oklch(0.6 0.14 65);
+  --info: oklch(0.55 0.15 240);
+  --high: oklch(0.6 0.17 45);
+  --epic: oklch(0.55 0.2 293);
+  --subtask: oklch(0.55 0.1 190);
+  --ai: oklch(0.828 0.189 84.429);
+  --ai-foreground: oklch(0.279 0.077 45.635);
   --chart-1: oklch(0.811 0.111 293.571);
   --chart-2: oklch(0.606 0.25 292.717);
   --chart-3: oklch(0.541 0.281 293.009);
   --chart-4: oklch(0.491 0.27 292.581);
   --chart-5: oklch(0.432 0.232 292.759);
-  --radius: 0.45rem;
-  --sidebar: oklch(0.987 0.002 197.1);
-  --sidebar-foreground: oklch(0.148 0.004 228.8);
+  --radius: 0.75rem;
+  --sidebar: oklch(0.962 0.005 293);
+  --sidebar-foreground: oklch(0.16 0.01 293);
   --sidebar-primary: oklch(0.541 0.281 293.009);
   --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.963 0.002 197.1);
-  --sidebar-accent-foreground: oklch(0.218 0.008 223.9);
-  --sidebar-border: oklch(0.925 0.005 214.3);
-  --sidebar-ring: oklch(0.723 0.014 214.4);
+  --sidebar-accent: oklch(0.925 0.006 293);
+  --sidebar-accent-foreground: oklch(0.21 0.012 293);
+  --sidebar-border: oklch(0.925 0.006 293);
+  --sidebar-ring: oklch(0.6 0.18 293);
 }
 
 .dark {
-  --background: oklch(0.148 0.004 228.8);
-  --foreground: oklch(0.987 0.002 197.1);
-  --card: oklch(0.218 0.008 223.9);
-  --card-foreground: oklch(0.987 0.002 197.1);
-  --popover: oklch(0.218 0.008 223.9);
-  --popover-foreground: oklch(0.987 0.002 197.1);
+  --background: oklch(0.145 0.01 293);
+  --foreground: oklch(0.975 0.004 293);
+  --card: oklch(0.2 0.012 293);
+  --card-foreground: oklch(0.975 0.004 293);
+  --popover: oklch(0.22 0.013 293);
+  --popover-foreground: oklch(0.975 0.004 293);
   --primary: oklch(0.432 0.232 292.759);
   --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.274 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.275 0.011 216.9);
-  --muted-foreground: oklch(0.723 0.014 214.4);
-  --accent: oklch(0.275 0.011 216.9);
-  --accent-foreground: oklch(0.987 0.002 197.1);
+  --secondary: oklch(0.27 0.014 293);
+  --secondary-foreground: oklch(0.975 0.004 293);
+  --muted: oklch(0.27 0.014 293);
+  --muted-foreground: oklch(0.7 0.015 293);
+  --accent: oklch(0.27 0.014 293);
+  --accent-foreground: oklch(0.975 0.004 293);
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.56 0.021 213.5);
+  --border: oklch(1 0 0 / 9%);
+  --input: oklch(1 0 0 / 13%);
+  --ring: oklch(0.62 0.2 293);
+  --success: oklch(0.75 0.16 155);
+  --warning: oklch(0.8 0.15 75);
+  --info: oklch(0.74 0.12 240);
+  --high: oklch(0.76 0.15 50);
+  --epic: oklch(0.74 0.15 293);
+  --subtask: oklch(0.78 0.1 190);
+  --ai: oklch(0.828 0.189 84.429);
+  --ai-foreground: oklch(0.279 0.077 45.635);
   --chart-1: oklch(0.811 0.111 293.571);
   --chart-2: oklch(0.606 0.25 292.717);
   --chart-3: oklch(0.541 0.281 293.009);
   --chart-4: oklch(0.491 0.27 292.581);
   --chart-5: oklch(0.432 0.232 292.759);
-  --sidebar: oklch(0.218 0.008 223.9);
-  --sidebar-foreground: oklch(0.987 0.002 197.1);
+  --sidebar: oklch(0.2 0.012 293);
+  --sidebar-foreground: oklch(0.975 0.004 293);
   --sidebar-primary: oklch(0.606 0.25 292.717);
   --sidebar-primary-foreground: oklch(0.969 0.016 293.756);
-  --sidebar-accent: oklch(0.275 0.011 216.9);
-  --sidebar-accent-foreground: oklch(0.987 0.002 197.1);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.56 0.021 213.5);
+  --sidebar-accent: oklch(0.27 0.014 293);
+  --sidebar-accent-foreground: oklch(0.975 0.004 293);
+  --sidebar-border: oklch(1 0 0 / 9%);
+  --sidebar-ring: oklch(0.62 0.2 293);
 }
 
 @theme inline {
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-high: var(--high);
+  --color-epic: var(--epic);
+  --color-subtask: var(--subtask);
+  --color-ai: var(--ai);
+  --color-ai-foreground: var(--ai-foreground);
   --font-heading: var(--font-sans);
   --font-sans: 'Geist Variable', sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
@@ -122,9 +148,63 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground antialiased;
   }
   html {
     @apply font-sans;
+  }
+  /* Titles sit tighter, figures line up in columns */
+  h1,
+  h2 {
+    @apply tracking-tight;
+  }
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* The cursor of the typed wordmark blinks (the login page) */
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* A page eases in when it is opened (not on every re-render: only a new page mounts a new root) */
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+[data-slot="sidebar-inset"] > :not(header) {
+  animation: page-in 180ms ease-out both;
+}
+
+/* No decorative motion for people who ask the system to avoid it */
+/* A tab's content fades in when the tab changes (the reduced-motion block below cuts it) */
+@keyframes content-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+[data-slot='tabs-content']:not([hidden]) {
+  animation: content-in 150ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

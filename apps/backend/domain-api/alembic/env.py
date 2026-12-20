@@ -2,7 +2,7 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
 from alembic import context
@@ -27,6 +27,18 @@ if config.config_file_name is not None:
 # add your model's MetaData object here
 # for 'autogenerate' support
 target_metadata = Base.metadata
+
+# Schemas owned by domain-api. The database also holds the rag schema, owned and
+# migrated by rag-api (with its own version table): autogenerate must not see it.
+OWNED_SCHEMAS = {"core"}
+# The version table lives in core (rag-api uses rag.alembic_version).
+VERSION_TABLE_SCHEMA = "core"
+
+
+def include_name(name, type_, parent_names) -> bool:
+    if type_ == "schema":
+        return name in OWNED_SCHEMAS
+    return True
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
@@ -53,6 +65,8 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         include_schemas=True,
+        include_name=include_name,
+        version_table_schema=VERSION_TABLE_SCHEMA,
     )
 
     with context.begin_transaction():
@@ -60,10 +74,17 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection) -> None:
+    # The version table lives in the core schema, so it must exist before Alembic
+    # creates the table (the first migration also creates it, idempotently)
+    connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {VERSION_TABLE_SCHEMA}"))
+    connection.commit()
+
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
         include_schemas=True,
+        include_name=include_name,
+        version_table_schema=VERSION_TABLE_SCHEMA,
     )
 
     with context.begin_transaction():

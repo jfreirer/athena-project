@@ -1,4 +1,6 @@
 services:
+  # Base de datos relacional y vectorial (PostgreSQL con extensión pgvector).
+  # Los datos se guardan en data/docker-postgres para no perderlos al reiniciar el contenedor.
   athena-postgres:
     image: pgvector/pgvector:pg18
     restart: always
@@ -10,3 +12,36 @@ services:
       - "54320:5432"
     volumes:
       - ../../data/docker-postgres:/var/lib/postgresql
+
+  # Almacenamiento compatible con S3 en un único nodo, con el bucket athena-documents creado al arrancar.
+  # Los datos se guardan en data/docker-garage para no perderlos al reiniciar el contenedor.
+  athena-garage:
+    image: dxflrs/garage:v2.4.1
+    restart: always
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_DEFAULT_ACCESS_KEY: GK0d3f6c1a9b2e4f8a7c5d0e1f2a3b4c5d
+      GARAGE_DEFAULT_SECRET_KEY: 9f1c2b7e4a6d8f0e3b5c7a9d1e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f
+      GARAGE_DEFAULT_BUCKET: athena-documents
+    ports:
+      - "3900:3900" # S3 API
+      - "3903:3903" # admin API
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - ../../data/docker-garage/meta:/var/lib/garage/meta
+      - ../../data/docker-garage/data:/var/lib/garage/data
+
+  # Interfaz web para explorar el bucket de Garage. 
+  # Lee la clave de administración y los parámetros de Garage del mismo garage.toml que monta athena-garage.
+  athena-garage-webui:
+    image: khairul169/garage-webui:1.1.0
+    restart: always
+    depends_on:
+      - athena-garage
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+    environment:
+      API_BASE_URL: "http://athena-garage:3903"
+      S3_ENDPOINT_URL: "http://athena-garage:3900"
+    ports:
+      - "3909:3909"

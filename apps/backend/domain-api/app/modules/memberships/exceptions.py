@@ -5,6 +5,7 @@ __all__ = [
     "LastAdmin",
     "MembershipNotFound",
     "OrganizationNotFound",
+    "SuperadminRequired",
     "UserNotFound",
 ]
 
@@ -37,3 +38,8 @@ class LastAdmin(Exception):
     def __init__(self, organization_id: object):
         super().__init__(f"Organization {organization_id} must keep at least one admin")
         self.organization_id = organization_id
+
+
+class SuperadminRequired(Exception):
+    """Only a superadmin may create superadmin accounts or edit/remove them."""
+

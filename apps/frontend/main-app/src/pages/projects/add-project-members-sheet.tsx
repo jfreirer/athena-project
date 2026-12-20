@@ -37,6 +37,7 @@ import {
   PROJECT_ROLES,
 } from "@/services/projects/projects.mappers"
 import type { ProjectRole } from "@/services/projects/projects.types"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
 import { ProjectRoleBadge } from "./project-badges"
 
 /** Search results shown at once: refine the search to find someone else. */
@@ -118,6 +119,7 @@ export function AddProjectMembersSheet({
           <div className="relative">
             <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              variant="pill"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar usuarios…"
@@ -162,16 +164,30 @@ export function AddProjectMembersSheet({
                     return (
                       <li
                         key={candidate.id}
-                        className="flex items-center justify-between gap-4 rounded-lg p-2 hover:bg-muted/50"
+                        className="flex items-center justify-between gap-4 rounded-2xl p-2 hover:bg-muted/50"
                       >
-                        <div className="flex min-w-0 flex-col">
-                          <span className="flex items-center gap-2 truncate text-sm font-medium">
-                            {name}
-                            {candidate.disabled && <Badge variant="outline">Desactivado</Badge>}
-                          </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {candidate.email}
-                          </span>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <TaskAssigneeAvatar assignee={candidate} />
+                          <div className="flex min-w-0 flex-col">
+                            <span className="flex items-center gap-2 truncate text-sm font-medium">
+                              {name}
+                              {candidate.disabled && <Badge variant="outline">Desactivado</Badge>}
+                            </span>
+                            {candidate.teams.length > 0 && (
+                              <span className="mt-1 flex flex-wrap gap-1">
+                                {candidate.teams.map((team) => (
+                                  <Badge
+                                    key={team.id}
+                                    variant="secondary"
+                                    className="h-4 px-1.5 text-[0.625rem]"
+                                    title={team.description ?? undefined}
+                                  >
+                                    {team.name}
+                                  </Badge>
+                                ))}
+                              </span>
+                            )}
+                          </div>
                         </div>
                         {currentRole ? (
                           <ProjectRoleBadge role={currentRole} />

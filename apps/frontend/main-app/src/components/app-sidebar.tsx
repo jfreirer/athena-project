@@ -1,120 +1,74 @@
 import * as React from "react"
-import {
-  BookOpenIcon,
-  BuildingsIcon,
-  GearSixIcon,
-  KanbanIcon,
-  SquaresFourIcon,
-  UsersIcon,
-} from "@phosphor-icons/react"
 
-import { NavMain, type NavItem } from "@/components/nav-main"
+import { NavMain } from "@/components/nav-main"
+import {
+  adminNavItems,
+  filterNavItems,
+  organizationSections,
+  workspaceNavItems,
+} from "@/components/nav-items"
 import { OrganizationSwitcher } from "@/components/organization-switcher"
+import { CommandPaletteTrigger } from "@/components/command-palette"
+import { UserMenu } from "@/components/user-menu"
 import {
   Sidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarMenuSkeleton,
-  SidebarRail,
 } from "@/components/ui/sidebar"
-import { useOrganizations } from "@/hooks/queries/organizations/use-organizations"
 import { usePermissions } from "@/hooks/use-permissions"
-import type { Permission } from "@/lib/permissions"
-import { toOrganizationSwitcherItem } from "@/services/organizations/organizations.mappers"
 
-/** Main navigation: one entry per page of the app. */
-const navItems: NavItem[] = [
-  {
-    title: "Inicio",
-    to: "/",
-    icon: <SquaresFourIcon />,
-  },
-  {
-    title: "Proyectos",
-    to: "/projects",
-    icon: <KanbanIcon />,
-    permission: "projects:read",
-  },
-  // Pending pages: shown disabled until they get a `to`.
-  {
-    title: "Documentación",
-    icon: <BookOpenIcon />,
-  },
-  {
-    title: "Personas",
-    icon: <UsersIcon />,
-    items: [
-      { title: "Usuarios", to: "/members", permission: "members:read" },
-      { title: "Equipos", to: "/teams", permission: "teams:read" },
-    ],
-  },
-  {
-    title: "Configuración",
-    icon: <GearSixIcon />,
-    permission: "organization:update",
-  },
-]
+export function AppSidebar({
+  onOpenPalette,
+  ...props
+}: React.ComponentProps<typeof Sidebar> & { onOpenPalette: () => void }) {
+  const { can, isSuperadmin } = usePermissions()
 
-/** Platform administration: superadmin only. */
-const adminNavItems: NavItem[] = [
-  {
-    title: "Organizaciones",
-    to: "/admin/organizations",
-    icon: <BuildingsIcon />,
-    permission: "organizations:list-all",
-  },
-]
-
-/** Drops the entries the user is not allowed to see (and groups left empty). */
-function filterNavItems(items: NavItem[], can: (permission: Permission) => boolean) {
-  const allowed = (item: { permission?: Permission }) => !item.permission || can(item.permission)
-
-  return items.filter(allowed).flatMap((item) => {
-    if (!item.items) return [item]
-    const subItems = item.items.filter(allowed)
-    return subItems.length ? [{ ...item, items: subItems }] : []
-  })
-}
-
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
-  const { data: organizationsData, isPending, isError } = useOrganizations()
-  const { can } = usePermissions()
-
-  const organizations = (organizationsData ?? []).map(toOrganizationSwitcherItem)
-  const visibleNavItems = filterNavItems(navItems, can)
-  const visibleAdminNavItems = filterNavItems(adminNavItems, can)
+  const visibleWorkspaceNavItems = filterNavItems(workspaceNavItems, can)
+  const visibleOrganizationSections = organizationSections
+    .map((section) => ({ label: section.label, items: filterNavItems(section.items, can) }))
+    .filter((section) => section.items.length > 0)
+  const visibleAdminNavItems = isSuperadmin ? filterNavItems(adminNavItems, can) : []
 
   return (
-    <Sidebar collapsible="icon" {...props}>
+    <Sidebar variant="inset" collapsible="icon" {...props}>
       <SidebarHeader>
-        {isPending ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuSkeleton showIcon />
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : isError ? (
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton disabled className="text-muted-foreground">
-                No se pudieron cargar las organizaciones
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        ) : (
-          <OrganizationSwitcher organizations={organizations} />
-        )}
+        {/* Aligned with the footer rows below: both start 8px inside the header, where the logo and avatar start */}
+        <div className="flex items-start gap-1.5 px-2 pb-1.5 group-data-[collapsible=icon]:hidden">
+          <span className="text-[34px] leading-none font-semibold tracking-[-0.035em]">
+            Athena<span className="text-sidebar-primary">.</span>
+          </span>
+          <span aria-hidden className="mt-[6px] h-5 w-[2px] shrink-0 rounded-full bg-sidebar-primary" />
+          <span className="pt-[7px] text-[13px] leading-none font-medium tracking-[0.18em] text-sidebar-foreground/55 uppercase">
+            Manager
+          </span>
+        </div>
+        <CommandPaletteTrigger onOpen={onOpenPalette} />
       </SidebarHeader>
-      <SidebarContent>
-        <NavMain label="Organización" items={visibleNavItems} />
+      <SidebarContent className="gap-2 pt-3">
+        {visibleWorkspaceNavItems.length > 0 && (
+          <NavMain label="Mi espacio de trabajo" items={visibleWorkspaceNavItems} />
+        )}
+        {visibleOrganizationSections.map((section) => (
+          <NavMain key={section.label} label={section.label} items={section.items} />
+        ))}
         {visibleAdminNavItems.length > 0 && (
           <NavMain label="Plataforma" items={visibleAdminNavItems} />
         )}
       </SidebarContent>
-      <SidebarRail />
+      <SidebarFooter className="border-t border-sidebar-border">
+        {/* Same rhythm as the sections of the menu: a label of the same height; its rows are taller
+            (two lines), so they get more room between them */}
+        <div className="flex flex-col gap-px rounded-xl px-1 group-data-[collapsible=icon]:p-0">
+          <p className="flex h-8 items-center px-1 text-[10px] leading-none font-medium tracking-[0.1em] text-sidebar-foreground/55 uppercase group-data-[collapsible=icon]:hidden">
+            Tu perfil
+          </p>
+          <div className="flex flex-col gap-2 group-data-[collapsible=icon]:gap-1">
+            <OrganizationSwitcher />
+            <UserMenu />
+          </div>
+        </div>
+      </SidebarFooter>
     </Sidebar>
   )
 }

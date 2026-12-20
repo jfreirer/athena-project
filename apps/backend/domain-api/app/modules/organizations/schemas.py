@@ -7,10 +7,10 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, StringConstraints, f
 OrganizationName = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)
 ]
-# Stored lowercase; a blank domain is stored as NULL
-OrganizationDomain = Annotated[
+# A blank description is stored as NULL
+OrganizationDescription = Annotated[
     str,
-    StringConstraints(strip_whitespace=True, to_lower=True, max_length=255),
+    StringConstraints(strip_whitespace=True, max_length=255),
     AfterValidator(lambda value: value or None),
 ]
 
@@ -22,7 +22,7 @@ class OrganizationRead(BaseModel):
 
     organization_id: uuid.UUID
     name: str
-    domain: str | None
+    description: str | None
     created_at: datetime.datetime
     updated_at: datetime.datetime
 
@@ -31,14 +31,14 @@ class OrganizationCreate(BaseModel):
     """Schema for creating a new organization (superadmin only)."""
 
     name: OrganizationName
-    domain: OrganizationDomain | None = None
+    description: OrganizationDescription | None = None
 
 
 class OrganizationUpdate(BaseModel):
-    """Partial update: only the fields sent are changed. ``domain: null`` clears it."""
+    """Partial update: only the fields sent are changed. ``description: null`` clears it."""
 
     name: OrganizationName | None = None
-    domain: OrganizationDomain | None = None
+    description: OrganizationDescription | None = None
 
     @field_validator("name")
     @classmethod

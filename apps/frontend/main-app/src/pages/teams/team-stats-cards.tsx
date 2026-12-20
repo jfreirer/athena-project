@@ -34,16 +34,6 @@ function toKpis(stats: TeamStats): Kpi[] {
       detail: "Miembros por equipo",
     },
     {
-      label: "Con equipo",
-      value: stats.membersWithTeam,
-      badge: { text: `${formatShare(stats.membersWithTeam, stats.membersTotal)} del total` },
-      headline: {
-        text: `De ${plural(stats.membersTotal, "usuario", "usuarios")}`,
-        icon: UserCheckIcon,
-      },
-      detail: "Pertenecen al menos a un equipo",
-    },
-    {
       label: "Sin equipo",
       value: stats.membersWithoutTeam,
       badge: { text: `${formatShare(stats.membersWithoutTeam, stats.membersTotal)} del total` },
@@ -66,5 +56,5 @@ export function TeamStatsCards() {
   // The list below already explains the failure (e.g. no access); don't repeat it
   if (stats.isError) return null
 
-  return <KpiCards kpis={stats.data && toKpis(stats.data)} columns={4} />
+  return <KpiCards kpis={stats.data && toKpis(stats.data)} columns={3} />
 }

@@ -13,7 +13,9 @@ import {
   FormSheetFooter,
   FormSheetForm,
   FormSheetHeader,
+  FormSheetRow,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { DatePicker } from "@/components/date-picker"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -73,6 +75,7 @@ export function TimeEntrySheet({ projectId, open, onOpenChange, task, entry }: T
 
   const form = useForm<EntryFormValues>({
     resolver: zodResolver(entrySchema),
+    mode: "onTouched",
     defaultValues: { workDate: localToday(), duration: "", comment: "" },
   })
   const duration = useWatch({ control: form.control, name: "duration" })
@@ -108,8 +111,8 @@ export function TimeEntrySheet({ projectId, open, onOpenChange, task, entry }: T
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
-      <FormSheetContent>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
+      <FormSheetContent size="md">
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar registro" : "Registrar horas"}</FormSheetTitle>
           <FormSheetDescription>
@@ -128,59 +131,62 @@ export function TimeEntrySheet({ projectId, open, onOpenChange, task, entry }: T
                   </AlertDescription>
                 </Alert>
               )}
-              <Controller
-                name="duration"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="time-duration">Tiempo</FieldLabel>
-                    <Input
-                      {...field}
-                      id="time-duration"
-                      autoComplete="off"
-                      autoFocus
-                      placeholder="1h 30m"
-                      aria-invalid={fieldState.invalid}
-                    />
-                    <FieldDescription>
-                      {parsed !== null && parsed <= MAX_MINUTES
-                        ? `Se registrarán ${formatDuration(parsed)}.`
-                        : "Por ejemplo: 1h 30m, 1.5h, 90m o 2."}
-                    </FieldDescription>
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
-              <Controller
-                name="workDate"
-                control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="time-date">Día</FieldLabel>
-                    <DatePicker
-                      id="time-date"
-                      value={field.value || null}
-                      onChange={(value) => field.onChange(value ?? "")}
-                      max={localToday()}
-                      aria-invalid={fieldState.invalid}
-                    />
-                    {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
-                  </Field>
-                )}
-              />
+              <FormSheetRow>
+                <Controller
+                  name="duration"
+                  control={form.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="time-duration">Tiempo</FieldLabel>
+                      <Input
+                        {...field}
+                        id="time-duration"
+                        autoComplete="off"
+                        autoFocus
+                        placeholder="1h 30m"
+                        aria-invalid={fieldState.invalid}
+                      />
+                      <FieldDescription>
+                        {parsed !== null && parsed <= MAX_MINUTES
+                          ? `Se registrarán ${formatDuration(parsed)}.`
+                          : "Por ejemplo: 1h 30m, 1.5h, 90m o 2."}
+                      </FieldDescription>
+                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    </Field>
+                  )}
+                />
+                <Controller
+                  name="workDate"
+                  control={form.control}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="time-date">Día</FieldLabel>
+                      <DatePicker
+                        id="time-date"
+                        value={field.value || null}
+                        onChange={(value) => field.onChange(value ?? "")}
+                        max={localToday()}
+                        aria-invalid={fieldState.invalid}
+                      />
+                      {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                    </Field>
+                  )}
+                />
+              </FormSheetRow>
               <Controller
                 name="comment"
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="time-comment">Comentario</FieldLabel>
+                    <FieldLabel htmlFor="time-comment" optional>
+                      Comentario
+                    </FieldLabel>
                     <Textarea
                       {...field}
                       id="time-comment"
                       placeholder="Qué se hizo"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Opcional.</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -192,6 +198,7 @@ export function TimeEntrySheet({ projectId, open, onOpenChange, task, entry }: T
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Registrar"}
+              <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.dependencies import DBSession
 from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
-from app.modules.memberships.dependencies import AdminTenant, CurrentTenant
+from app.modules.memberships.dependencies import AdminTenant, CurrentTenant, ProjectCreator
 from app.modules.memberships.models import MembershipRole
 
 from .dependencies import ProjectAdmin, ProjectViewer, project_not_found
@@ -18,11 +18,12 @@ from .exceptions import (
     ProjectNotFound,
     UserNotInOrganization,
 )
-from .models import ProjectRole
+from .models import ProjectRole, capped_project_role
 from .schemas import (
     MyProjectRead,
     ProjectCreate,
     ProjectMemberAdd,
+    ProjectMemberDetail,
     ProjectMemberRead,
     ProjectMemberRoleUpdate,
     ProjectSort,
@@ -32,7 +33,7 @@ from .schemas import (
 from .service import ProjectService, my_project_read
 
 # Projects of the active organization (X-Organization-Id).
-# Creating and deleting: organization admin (or superadmin).
+# Creating: member (Project Manager) or admin; deleting: organization admin (or superadmin).
 # Reading: project members of any role (organization admins see every project).
 # Editing the project and its members: project admin (or organization admin).
 router = APIRouter(
@@ -79,24 +80,27 @@ async def list_projects(
     user's role in each. ``search`` filters by name, key or description; by default
     they are sorted by name.
 
-    Organization admins see every project of the organization; other members only
-    the projects they belong to."""
+    Organization admins and Project Managers (the ``member`` role) see every project of the
+    organization; the contributor ("Miembro") only the projects it belongs to."""
     items, total = await ProjectService(db).list_project_summaries(
         tenant.organization_id,
         tenant.user.user_id,
-        only_member=not tenant.has_role(MembershipRole.ADMIN),
+        only_member=not tenant.has_role(MembershipRole.MEMBER),
         limit=pagination.limit,
         offset=pagination.offset,
         search=search,
         sorting=sorting,
     )
+    for item in items:
+        item.role = capped_project_role(tenant.role, item.role)
     return Page.build(items, total, pagination)
 
 
 @router.post("", response_model=MyProjectRead, status_code=status.HTTP_201_CREATED)
-async def create_project(data: ProjectCreate, tenant: AdminTenant, db: DBSession):
-    """Creates a project. The creator becomes its first project admin (unless it is a
-    superadmin without membership in the organization)."""
+async def create_project(data: ProjectCreate, tenant: ProjectCreator, db: DBSession):
+    """Creates a project. Any member of the organization may (the Project Manager role and
+    above). The creator becomes its first project admin (unless it is a superadmin
+    without membership in the organization)."""
     # A project member must be a member of the organization
     add_creator = tenant.role is not None
     try:
@@ -152,7 +156,7 @@ async def delete_project(project_id: uuid.UUID, tenant: AdminTenant, db: DBSessi
 # Members
 
 
-@router.get("/{project_id}/members", response_model=list[ProjectMemberRead])
+@router.get("/{project_id}/members", response_model=list[ProjectMemberDetail])
 async def list_project_members(project_id: uuid.UUID, context: ProjectViewer, db: DBSession):
     try:
         return await ProjectService(db).list_members(project_id, context.tenant.organization_id)

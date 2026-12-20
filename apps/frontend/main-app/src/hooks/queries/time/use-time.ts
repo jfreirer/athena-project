@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { homeKeys } from '@/hooks/queries/home/home.keys'
 import { tasksKeys } from '@/hooks/queries/tasks/tasks.keys'
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
 import { timeService } from '@/services/time/time.service'
@@ -31,11 +32,16 @@ export function useTimeReport(projectId: string, range: TimeRange) {
 function useInvalidateTime(projectId: string) {
   const queryClient = useQueryClient()
   const organizationId = useActiveOrganizationId()
-  return () => queryClient.invalidateQueries({ queryKey: tasksKeys.all(organizationId, projectId) })
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: tasksKeys.all(organizationId, projectId) }),
+      // The hours of the week on the home page
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
+    ])
 }
 
 const ERRORS = {
-  403: 'Solo su autor o un administrador del proyecto puede cambiar este registro.',
+  403: 'Solo su autor o un propietario del proyecto puede cambiar este registro.',
   404: 'El registro o la tarea ya no existen. Recarga la página.',
 }
 

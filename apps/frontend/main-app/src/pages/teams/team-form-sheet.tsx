@@ -14,6 +14,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -57,6 +58,7 @@ export function TeamFormSheet({ open, onOpenChange, team, onSaved }: TeamFormShe
 
   const form = useForm<TeamFormValues>({
     resolver: zodResolver(teamSchema),
+    mode: "onTouched",
     defaultValues: { name: "", description: "" },
   })
 
@@ -91,7 +93,7 @@ export function TeamFormSheet({ open, onOpenChange, team, onSaved }: TeamFormShe
   })
 
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar equipo" : "Nuevo equipo"}</FormSheetTitle>
@@ -141,14 +143,15 @@ export function TeamFormSheet({ open, onOpenChange, team, onSaved }: TeamFormShe
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="team-description">Descripción</FieldLabel>
+                    <FieldLabel htmlFor="team-description" optional>
+                      Descripción
+                    </FieldLabel>
                     <Textarea
                       {...field}
                       id="team-description"
                       placeholder="APIs, base de datos e integraciones"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Opcional.</FieldDescription>
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -160,6 +163,7 @@ export function TeamFormSheet({ open, onOpenChange, team, onSaved }: TeamFormShe
             <Button type="submit" disabled={mutation.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>

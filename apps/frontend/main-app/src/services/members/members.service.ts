@@ -5,6 +5,7 @@ import type { OrganizationRole } from '@/services/organizations/organizations.ty
 import type {
   AddMemberInput,
   Member,
+  MemberChanges,
   MemberDetail,
   MemberDetailDto,
   MemberDto,
@@ -18,8 +19,33 @@ function toMember(dto: MemberDto): Member {
     email: dto.email,
     fullName: dto.full_name,
     disabled: dto.disabled,
+    isSuperadmin: dto.is_superadmin,
     role: dto.role,
     joinedAt: dto.joined_at,
+  }
+}
+
+function toMemberDetail(dto: MemberDetailDto): MemberDetail {
+  return {
+    ...toMember(dto),
+    teams: dto.teams.map((team) => ({
+      id: team.team_id,
+      name: team.name,
+      description: team.description,
+      addedAt: team.added_at,
+    })),
+  }
+}
+
+function toMemberStats(dto: MemberStatsDto): MemberStats {
+  return {
+    total: dto.total,
+    admins: dto.admins,
+    members: dto.members,
+    active: dto.active,
+    disabled: dto.disabled,
+    recent: dto.recent,
+    recentDays: dto.recent_days,
   }
 }
 
@@ -33,55 +59,50 @@ export type MembersRequest = ListRequest<MemberSortField>
 /** Members of the active organization (`X-Organization-Id`). Writes require admin or superadmin. */
 export const membersService = {
   /** One page of members (by name unless `request.sort` says otherwise). */
+  /** One page of members, each with the teams it belongs to. */
   getMembers: async (request: MembersRequest, signal?: AbortSignal) =>
     toPage(
-      await domainApiClient.get<PageDto<MemberDto>>('/members', {
+      await domainApiClient.get<PageDto<MemberDetailDto>>('/members', {
         params: toListParams(request),
         signal,
       }),
-      toMember,
+      toMemberDetail,
     ),
 
   /** A member and the teams it belongs to. 404 if it is not a member of the organization. */
-  getMember: async (userId: string, signal?: AbortSignal): Promise<MemberDetail> => {
-    const dto = await domainApiClient.get<MemberDetailDto>(`/members/${userId}`, { signal })
-    return {
-      ...toMember(dto),
-      teams: dto.teams.map((team) => ({
-        id: team.team_id,
-        name: team.name,
-        description: team.description,
-        addedAt: team.added_at,
-      })),
-    }
-  },
+  getMember: async (userId: string, signal?: AbortSignal): Promise<MemberDetail> =>
+    toMemberDetail(await domainApiClient.get<MemberDetailDto>(`/members/${userId}`, { signal })),
 
   /** KPIs over every member of the organization (not just one page). */
-  getStats: async (signal?: AbortSignal): Promise<MemberStats> => {
-    const dto = await domainApiClient.get<MemberStatsDto>('/members/stats', { signal })
-    return {
-      total: dto.total,
-      admins: dto.admins,
-      members: dto.members,
-      active: dto.active,
-      disabled: dto.disabled,
-      recent: dto.recent,
-      recentDays: dto.recent_days,
-    }
-  },
+  getStats: async (signal?: AbortSignal): Promise<MemberStats> =>
+    toMemberStats(await domainApiClient.get<MemberStatsDto>('/members/stats', { signal })),
 
-  addMember: async ({ email, role, fullName, password }: AddMemberInput) =>
+  addMember: async ({ email, role, fullName, password, isSuperadmin }: AddMemberInput) =>
     toMember(
       await domainApiClient.post<MemberDto>('/members', {
         email,
         role,
         full_name: fullName || null,
         password: password || null,
+        is_superadmin: isSuperadmin ?? false,
       }),
     ),
 
   changeRole: async (userId: string, role: OrganizationRole) =>
     toMember(await domainApiClient.patch<MemberDto>(`/members/${userId}`, { role })),
+
+  /**
+   * Changes the role and/or the display name of a member, all or nothing (only what is
+   * sent changes; a blank name clears it). The name is the one of the user's account, so it
+   * also changes in their other organizations; the email is not editable.
+   */
+  updateMember: async (userId: string, changes: MemberChanges) =>
+    toMember(
+      await domainApiClient.patch<MemberDto>(`/members/${userId}`, {
+        role: changes.role,
+        full_name: changes.fullName,
+      }),
+    ),
 
   /** Removes the user from the organization and its teams. The account is kept. */
   removeMember: (userId: string) => domainApiClient.delete<void>(`/members/${userId}`),

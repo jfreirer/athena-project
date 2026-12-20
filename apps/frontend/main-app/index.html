@@ -4,15 +4,13 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Athena Nexus</title>
+    <title>Athena</title>
     <script>
+      // Apply the saved theme (dark by default) before first paint to avoid a flash.
       (function () {
         try {
           var stored = localStorage.getItem("theme");
-          var theme = stored === "light" || stored === "dark" ? stored : "dark";
-          if (theme === "dark") {
-            document.documentElement.classList.add("dark");
-          }
+          if (stored !== "light") document.documentElement.classList.add("dark");
         } catch (e) {
           document.documentElement.classList.add("dark");
         }

@@ -5,8 +5,8 @@ Usage (from apps/backend/domain-api):
     .venv/bin/python -m app.scripts.set_superadmin --email user@example.com [--revoke]
 
 A superadmin has full control over every organization, without needing a
-membership. The API never grants this role: this script and
-``create_user --superadmin`` are the only ways to do it.
+membership. The API only creates new superadmin accounts, and only for a superadmin:
+promoting or demoting an existing account is done with this script.
 """
 
 import argparse

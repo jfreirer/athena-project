@@ -23,22 +23,22 @@ import { getErrorMessage } from "@/lib/http/error-message"
 import { toTaskFilters, type TaskSearch } from "@/lib/task-search"
 import { cn } from "@/lib/utils"
 import { tasksService } from "@/services/tasks/tasks.service"
-import type { Task, TasksRequest } from "@/services/tasks/tasks.types"
+import type { BugDetails, Task, TasksRequest } from "@/services/tasks/tasks.types"
 import { allowedTargets } from "@/services/workflows/workflows.mappers"
 import type { Workflow, WorkflowStatus } from "@/services/workflows/workflows.types"
 import { useCurrentProject, useProjectPermissions } from "../projects/project-context"
 import {
   BugSeverityBadge,
   TaskAssigneeAvatar,
-  TaskCommentCount,
   TaskPriorityIcon,
   TaskProgress,
   TaskStatusIcon,
   TaskTypeIcon,
 } from "./task-badges"
+import { closesBug } from "./bug-closing"
+import { BugResolutionDialog } from "./bug-resolution"
 import { TaskFiltersBar } from "./task-filters-bar"
 import { TaskFormSheet, type TaskDefaults } from "./task-form-sheet"
-import { TaskDueDate } from "./task-row"
 
 /** Cards fetched per column: a larger column is narrowed down with the filters. */
 const COLUMN_SIZE = 100
@@ -94,7 +94,7 @@ function TaskCard({
         onDragEnd()
       }}
       className={cn(
-        "group/card flex flex-col gap-2 rounded-lg border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
+        "group/card flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-3 text-card-foreground shadow-xs transition-opacity",
         editable && "cursor-grab active:cursor-grabbing",
         (dragging || moving) && "opacity-50",
       )}
@@ -149,15 +149,14 @@ function TaskCard({
           <span className="truncate">{task.parent.title}</span>
         </span>
       )}
-      <div className="flex items-center gap-2">
+      {/* The fields wrap onto a second line instead of overflowing the card */}
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
         <TaskTypeIcon type={task.type} className="size-3.5" />
         <span className="font-mono text-xs text-muted-foreground">{task.identifier}</span>
         <TaskPriorityIcon priority={task.priority} />
         {task.bug && <BugSeverityBadge severity={task.bug.severity} />}
         <TaskProgress done={task.doneChildCount} total={task.childCount} className="[&>div]:w-8" />
-        <TaskCommentCount count={task.commentCount} />
-        <span className="ml-auto flex items-center gap-2">
-          <TaskDueDate task={task} />
+        <span className="ml-auto flex shrink-0 items-center gap-2">
           <TaskAssigneeAvatar assignee={task.assignee} />
         </span>
       </div>
@@ -245,14 +244,14 @@ function BoardColumn({
       </header>
       {isPending ? (
         <div className="flex flex-col gap-2">
-          <Skeleton className="h-20 rounded-lg" />
-          <Skeleton className="h-20 rounded-lg" />
+          <Skeleton className="h-20 rounded-2xl" />
+          <Skeleton className="h-20 rounded-2xl" />
         </div>
       ) : (
         <ul className="flex min-h-24 flex-col gap-2">
           {tasks?.map(renderCard)}
           {tasks?.length === 0 && (
-            <li className="rounded-lg border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
+            <li className="rounded-2xl border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
               {editable ? "Arrastra tareas aquí" : "Sin tareas"}
             </li>
           )}
@@ -334,11 +333,18 @@ export function ProjectBoardPage() {
   const statusOf = (task: Task) => moves.get(task.number) ?? task.status.id
   const dragTargets = dragging && allowedTargets(loadedWorkflow, dragging.statusId)
 
-  const move = (task: Task, statusId: string) => {
+  // A bug dropped on a finished column: ask how it was resolved first
+  const [closing, setClosing] = useState<{ task: Task; statusId: string } | null>(null)
+
+  const move = (task: Task, statusId: string, bug?: Partial<BugDetails> | null) => {
     if (statusOf(task) === statusId) return
+    if (bug === undefined && closesBug(task, statusId, loadedWorkflow)) {
+      setClosing({ task, statusId })
+      return
+    }
     setMoves((current) => new Map(current).set(task.number, statusId))
     updateTask.mutate(
-      { number: task.number, input: { statusId } },
+      { number: task.number, input: bug ? { statusId, bug } : { statusId } },
       {
         // After the columns are refetched (or on error, back to where it was)
         onSettled: () =>
@@ -355,6 +361,20 @@ export function ProjectBoardPage() {
     const task = allTasks.find((candidate) => candidate.number === number)
     if (task) move(task, statusId)
   }
+
+  const closingDialog = closing?.task.bug && (
+    <BugResolutionDialog
+      key={closing.task.id}
+      bug={closing.task.bug}
+      open
+      saving={false}
+      onCancel={() => setClosing(null)}
+      onConfirm={(bug) => {
+        setClosing(null)
+        move(closing.task, closing.statusId, bug)
+      }}
+    />
+  )
 
   const error = workflow.error ?? columns.find((column) => column.error)?.error
 
@@ -427,7 +447,7 @@ export function ProjectBoardPage() {
                     workflow={loadedWorkflow}
                     editable={editable}
                     moving={moves.has(task.number)}
-                    onMove={move}
+                    onMove={(task, statusId) => move(task, statusId)}
                     onDragStart={(dragged) =>
                       setDragging({ number: dragged.number, statusId: statusOf(dragged) })
                     }
@@ -446,6 +466,7 @@ export function ProjectBoardPage() {
         onOpenChange={(open) => setCreating((current) => ({ ...current, open }))}
         defaults={creating.defaults}
       />
+      {closingDialog}
     </div>
   )
 }

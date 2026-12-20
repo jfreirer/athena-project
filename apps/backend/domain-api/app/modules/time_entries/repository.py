@@ -180,6 +180,19 @@ class TimeEntryRepository:
         )
         return result.all()
 
+    async def logged_by_user_week(self, project_id, date_from, date_to) -> Sequence[Row[tuple[User, datetime.date, int]]]:
+        # ISO weeks: date_trunc('week') is the Monday
+        week = cast(func.date_trunc("week", TimeEntry.work_date), Date)
+        minutes = func.sum(TimeEntry.minutes)
+        result = await self.db.execute(
+            select(User, week, minutes)
+            .join(TimeEntry, TimeEntry.user_id == User.user_id)
+            .where(*self._period(project_id, date_from, date_to))
+            .group_by(User.user_id, week)
+            .order_by(week, User.email)
+        )
+        return result.all()
+
     async def logged_by_week(self, project_id, date_from, date_to) -> Sequence[Row[tuple[datetime.date, int]]]:
         # ISO weeks: date_trunc('week') is the Monday
         week = cast(func.date_trunc("week", TimeEntry.work_date), Date)

@@ -1,7 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query'
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { Link, Outlet, createRootRouteWithContext } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 import { Button } from '@/components/ui/button'
 
@@ -15,22 +13,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootLayout() {
-  return (
-    <>
-      <Outlet />
-      {import.meta.env.DEV && (
-        <>
-          {/* Bottom-left, next to the React Query button: the bottom-right corner holds
-              the main button of the form panels (FormSheet) */}
-          <TanStackRouterDevtools
-            position="bottom-left"
-            toggleButtonProps={{ style: { left: "4.5rem" } }}
-          />
-          <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
-        </>
-      )}
-    </>
-  )
+  return <Outlet />
 }
 
 function NotFound() {

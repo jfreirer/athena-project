@@ -59,6 +59,7 @@ export function PasswordCard() {
   const changePassword = useChangePassword()
   const form = useForm<PasswordValues>({
     resolver: zodResolver(passwordSchema),
+    mode: "onTouched",
     defaultValues: EMPTY,
   })
 
@@ -87,7 +88,7 @@ export function PasswordCard() {
   const wrongPassword = changePassword.error instanceof ApiError && changePassword.error.status === 400
 
   return (
-    <Card>
+    <Card variant="flat">
       <form onSubmit={onSubmit} noValidate className="contents">
         <CardHeader>
           <CardTitle>Contraseña</CardTitle>

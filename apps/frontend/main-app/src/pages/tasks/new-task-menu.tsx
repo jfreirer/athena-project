@@ -21,10 +21,17 @@ const OPTIONS: { type: CreatableType; description: string }[] = [
 ]
 
 /** "Nuevo" button that opens a menu to choose what to create: a task, a bug or an epic. */
-export function NewTaskMenu({ onSelect }: { onSelect: (type: CreatableType) => void }) {
+export function NewTaskMenu({
+  onSelect,
+  variant = "default",
+}: {
+  onSelect: (type: CreatableType) => void
+  /** `outline` when the page already has its main (filled) action, e.g. in an empty state. */
+  variant?: "default" | "outline"
+}) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button />}>
+      <DropdownMenuTrigger render={<Button variant={variant} />}>
         <PlusIcon data-icon="inline-start" />
         Nuevo
         <CaretDownIcon data-icon="inline-end" />

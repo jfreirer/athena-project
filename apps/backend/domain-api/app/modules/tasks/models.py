@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
 from app.core.models import OrganizationScopedMixin, audit_user_column
+from app.modules.workflows.statuses import TaskStatus
 
 
 class TaskType(StrEnum):
@@ -58,6 +59,17 @@ class BugSeverity(StrEnum):
     TRIVIAL = "trivial"
 
 
+class BugResolution(StrEnum):
+    """How a bug was closed. Only ``fixed`` bugs are references for the resolution
+    proposals of rag-api (docs/rag/bug-resolution-plan.md)."""
+
+    FIXED = "fixed"
+    DUPLICATE = "duplicate"
+    CANNOT_REPRODUCE = "cannot_reproduce"
+    WONT_FIX = "wont_fix"
+    WORKS_AS_DESIGNED = "works_as_designed"
+
+
 class TaskPriority(StrEnum):
     LOW = "low"
     MEDIUM = "medium"
@@ -87,11 +99,10 @@ class Task(OrganizationScopedMixin, Base):
     - the project: deleting it removes its tasks;
     - the parent (same project): deleting a task removes its subtasks. Deleting an
       epic unlinks its tasks first (``TaskService.delete_task``), it does not delete them;
+    - the status is one of the codes of ``TaskStatus`` (checked by the database). Changes
+      follow the transitions of the workflow;
     - the assignee must be a member of the project: removing them from the project
       (or from the organization) unassigns their tasks;
-    - the status is one of the project's workflow: a status in use cannot be deleted
-      (NO ACTION, checked at the end of the statement, so deleting the whole project
-      still cascades to both tasks and statuses).
     """
 
     __tablename__ = "tasks"
@@ -114,11 +125,6 @@ class Task(OrganizationScopedMixin, Base):
             ["core.project_members.project_id", "core.project_members.user_id"],
             name="fk_tasks_assignee_project_member",
             ondelete="SET NULL (assignee_id)",
-        ),
-        ForeignKeyConstraint(
-            ["status_id", "project_id"],
-            ["core.workflow_statuses.status_id", "core.workflow_statuses.project_id"],
-            name="fk_tasks_status_project",
         ),
         # Target of the composite FK from the subtasks/tasks of this task
         UniqueConstraint("task_id", "project_id", name="uq_tasks_task_project"),
@@ -168,8 +174,10 @@ class Task(OrganizationScopedMixin, Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     # Plain text for now. Length limited by the API (TaskDescription)
     description: Mapped[str | None] = mapped_column(Text)
-    # A status of the project's workflow. Changes follow its transitions
-    status_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    # One of the workflow's statuses (the same for every project). Changes follow its transitions
+    status_id: Mapped[TaskStatus] = mapped_column(
+        _string_enum(TaskStatus, "ck_tasks_status"), nullable=False
+    )
     priority: Mapped[TaskPriority] = mapped_column(
         _string_enum(TaskPriority, "ck_tasks_priority"),
         nullable=False,
@@ -227,6 +235,17 @@ class BugDetails(OrganizationScopedMixin, Base):
     # Where it happens: browser, OS, device, deployment (production, staging...)
     environment: Mapped[str | None] = mapped_column(String(255))
     affected_version: Mapped[str | None] = mapped_column(String(50))
+    # How it was resolved (optional, usually filled in when it is closed). Null: not
+    # documented
+    resolution: Mapped[BugResolution | None] = mapped_column(
+        _string_enum(BugResolution, "ck_bug_details_resolution")
+    )
+    # Root cause found
+    root_cause: Mapped[str | None] = mapped_column(Text)
+    # What was done to resolve it
+    resolution_summary: Mapped[str | None] = mapped_column(Text)
+    # Version where it was fixed (counterpart of affected_version)
+    fixed_in_version: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime.datetime] = mapped_column(
         TIMESTAMP(timezone=True),
         nullable=False,

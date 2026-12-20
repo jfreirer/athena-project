@@ -4,10 +4,10 @@ class OrganizationNotFound(Exception):
         self.organization_id = organization_id
 
 
-class DomainAlreadyInUse(Exception):
-    def __init__(self, domain: str):
-        super().__init__(f"Domain already in use: {domain}")
-        self.domain = domain
+class NameAlreadyInUse(Exception):
+    def __init__(self, name: str):
+        super().__init__(f"Name already in use: {name}")
+        self.name = name
 
 
 class OrganizationNotEmpty(Exception):

@@ -9,14 +9,17 @@ from app.modules.activity.models import TaskEventReason
 from app.modules.activity.recorder import ActivityRecorder
 from app.modules.projects.models import Project
 from app.modules.projects.repository import ProjectRepository
-from app.modules.workflows.service import WorkflowService
+from app.modules.workflows.statuses import (
+    INITIAL_STATUS,
+    STATUSES,
+    is_transition_allowed,
+)
 
 from .exceptions import (
     AssigneeNotInProject,
     BugDetailsNotAllowed,
     EstimateNotAllowed,
     InvalidTaskParent,
-    StatusNotInProject,
     TaskNotFound,
     TransitionNotAllowed,
 )
@@ -52,11 +55,14 @@ def task_identifier(project_key: str, number: int) -> str:
 
 
 def _task_read(project: Project, row: TaskRow) -> TaskRead:
+    return task_read(project.key, row)
+
+
+def task_read(project_key: str, row: TaskRow) -> TaskRead:
+    """A listing row as the API returns it (``project_key`` prefixes the identifiers)."""
     (
         task,
-        status,
         parent,
-        parent_status,
         assignee,
         bug,
         child_count,
@@ -69,21 +75,21 @@ def _task_read(project: Project, row: TaskRow) -> TaskRead:
         task_id=task.task_id,
         project_id=task.project_id,
         number=task.number,
-        identifier=task_identifier(project.key, task.number),
+        identifier=task_identifier(project_key, task.number),
         type=task.type,
         title=task.title,
         description=task.description,
-        status=TaskStatusRead.model_validate(status),
+        status=TaskStatusRead.of(task.status_id),
         priority=task.priority,
         due_date=task.due_date,
         parent=(
             TaskParentRead(
                 task_id=parent.task_id,
                 number=parent.number,
-                identifier=task_identifier(project.key, parent.number),
+                identifier=task_identifier(project_key, parent.number),
                 type=parent.type,
                 title=parent.title,
-                status=TaskStatusRead.model_validate(parent_status),
+                status=TaskStatusRead.of(parent.status_id),
             )
             if parent is not None
             else None
@@ -122,7 +128,6 @@ class TaskService:
         self.db = db
         self.repository = TaskRepository(db)
         self.projects = ProjectRepository(db)
-        self.workflow = WorkflowService(db)
 
     async def list_tasks(
         self,
@@ -178,13 +183,6 @@ class TaskService:
         if member is None:
             raise AssigneeNotInProject(user_id)
 
-    async def _check_status(self, project: Project, status_id: uuid.UUID) -> str:
-        """Name of the status, which must belong to the project's workflow."""
-        status = await self.workflow.repository.get_status(project.project_id, status_id)
-        if status is None:
-            raise StatusNotInProject(status_id)
-        return status.name
-
     async def create_task(self, project: Project, data: TaskCreate, actor_id: uuid.UUID) -> TaskRead:
         if data.bug is not None and data.type != TaskType.BUG:
             raise BugDetailsNotAllowed()
@@ -194,11 +192,7 @@ class TaskService:
         await self._check_assignee(project, data.assignee_id)
         # New items start in the initial status, unless another status of the
         # workflow is chosen (e.g. created from a board column)
-        if data.status_id is None:
-            status_id = (await self.workflow.get_initial_status(project)).status_id
-        else:
-            await self._check_status(project, data.status_id)
-            status_id = data.status_id
+        status_id = INITIAL_STATUS if data.status_id is None else data.status_id
 
         try:
             # Savepoint: a lost race must not invalidate the caller's transaction
@@ -257,12 +251,10 @@ class TaskService:
         if fields.get("assignee_id") is not None:
             await self._check_assignee(project, fields["assignee_id"])
         if "status_id" in fields and fields["status_id"] != task.status_id:
-            to_name = await self._check_status(project, fields["status_id"])
-            if not await self.workflow.is_transition_allowed(
-                project, task.status_id, fields["status_id"]
-            ):
-                from_name = await self._check_status(project, task.status_id)
-                raise TransitionNotAllowed(from_name, to_name)
+            if not is_transition_allowed(task.status_id, fields["status_id"]):
+                raise TransitionNotAllowed(
+                    STATUSES[task.status_id].name, STATUSES[fields["status_id"]].name
+                )
 
         # Only values that actually differ: a no-op PATCH must not touch updated_by/updated_at
         changes = {field: value for field, value in fields.items() if getattr(task, field) != value}
@@ -314,4 +306,4 @@ class TaskService:
     def _lost_race(assignee_id: uuid.UUID | None) -> Exception:
         if assignee_id is not None:
             return AssigneeNotInProject(assignee_id)
-        return InvalidTaskParent("The parent task or the status no longer exists")
+        return InvalidTaskParent("The parent task no longer exists")

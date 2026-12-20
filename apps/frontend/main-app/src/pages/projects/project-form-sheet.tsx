@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { WarningCircleIcon } from "@phosphor-icons/react"
+import { ArrowRightIcon, SparkleIcon, WarningCircleIcon } from "@phosphor-icons/react"
+import { Link, useNavigate } from "@tanstack/react-router"
 import { Controller, useForm, useWatch } from "react-hook-form"
 import { z } from "zod"
 
@@ -14,6 +15,7 @@ import {
   FormSheetForm,
   FormSheetHeader,
   FormSheetTitle,
+  SubmitShortcut,
 } from "@/components/form-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -28,13 +30,25 @@ import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/components/ui/toast"
+import {
+  useCreateProjectPlanDraft,
+  useOpenProjectPlanDrafts,
+} from "@/hooks/queries/project-plans/use-project-plans"
 import { useCreateProject, useUpdateProject } from "@/hooks/queries/projects/use-project-mutations"
+import { formatRelative } from "@/lib/format"
 import { getErrorMessage } from "@/lib/http/error-message"
+import { aiButtonClassName } from "@/lib/ai-button"
 import {
   PROJECT_KEY_PATTERN,
   sanitizeProjectKey,
   suggestProjectKey,
 } from "@/services/projects/projects.mappers"
+import { getPlanErrorMessage } from "@/services/project-plans/project-plans.service"
+import {
+  isGenerating,
+  MIN_PLAN_DESCRIPTION,
+  type Draft,
+} from "@/services/project-plans/project-plans.types"
 import { getProjectConflict } from "@/services/projects/projects.service"
 import type { Project } from "@/services/projects/projects.types"
 
@@ -73,9 +87,15 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
 
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
+    mode: "onTouched",
     defaultValues: { key: "", name: "", description: "" },
   })
   const key = useWatch({ control: form.control, name: "key" })
+  const description = useWatch({ control: form.control, name: "description" })
+  const createDraft = useCreateProjectPlanDraft()
+  const openDrafts = useOpenProjectPlanDrafts(open && !isEdit)
+  const navigate = useNavigate()
+  const canPlan = !isEdit && description.trim().length >= MIN_PLAN_DESCRIPTION
   // The key follows the name (suggestProjectKey) until the user types one
   const keyEdited = useRef(false)
 
@@ -83,6 +103,7 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
   const { reset } = form
   const resetCreate = createProject.reset
   const resetUpdate = updateProject.reset
+  const resetDraft = createDraft.reset
   useEffect(() => {
     if (!open) return
     reset({
@@ -93,7 +114,8 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
     keyEdited.current = false
     resetCreate()
     resetUpdate()
-  }, [open, project, reset, resetCreate, resetUpdate])
+    resetDraft()
+  }, [open, project, reset, resetCreate, resetUpdate, resetDraft])
 
   // A duplicated key or name is shown on its field, not as a generic error
   const conflict = getProjectConflict(mutation.error)
@@ -125,20 +147,45 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
     }
   })
 
+  // Ask rag-api for a planning and review it on its own page (the project is created there)
+  const onPlan = form.handleSubmit(({ key, name, description }) => {
+    createDraft.mutate(
+      { key, name, description },
+      {
+        onSuccess: (draft) => {
+          onOpenChange(false)
+          void navigate({ to: "/projects/plan/$draftId", params: { draftId: draft.id } })
+        },
+      },
+    )
+  })
+
   return (
-    <FormSheet open={open} onOpenChange={onOpenChange}>
+    <FormSheet open={open} onOpenChange={onOpenChange} dirty={form.formState.isDirty}>
       <FormSheetContent>
         <FormSheetHeader>
           <FormSheetTitle>{isEdit ? "Editar proyecto" : "Nuevo proyecto"}</FormSheetTitle>
           <FormSheetDescription>
             {isEdit
               ? "Cambia el nombre o la descripción del proyecto."
-              : "Serás su primer administrador y podrás añadir a otras personas de la organización."}
+              : "Serás su propietario y podrás añadir a otras personas de la organización."}
           </FormSheetDescription>
         </FormSheetHeader>
         <FormSheetForm onSubmit={onSubmit}>
           <FormSheetBody>
             <FieldGroup>
+              {!isEdit && !!openDrafts.data?.length && (
+                <PendingDrafts drafts={openDrafts.data} onOpen={() => onOpenChange(false)} />
+              )}
+              {createDraft.isError && (
+                <Alert variant="destructive">
+                  <WarningCircleIcon />
+                  <AlertTitle>No se pudo proponer una planificación</AlertTitle>
+                  <AlertDescription>
+                    {getPlanErrorMessage(createDraft.error)} Puedes crear el proyecto igualmente.
+                  </AlertDescription>
+                </Alert>
+              )}
               {mutation.isError && !conflict && (
                 <Alert variant="destructive">
                   <WarningCircleIcon />
@@ -217,14 +264,20 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
                 control={form.control}
                 render={({ field, fieldState }) => (
                   <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="project-description">Descripción</FieldLabel>
+                    <FieldLabel htmlFor="project-description" optional>
+                      Descripción
+                    </FieldLabel>
                     <Textarea
                       {...field}
                       id="project-description"
                       placeholder="Plataforma de gestión de proyectos y documentación"
                       aria-invalid={fieldState.invalid}
                     />
-                    <FieldDescription>Opcional.</FieldDescription>
+                    {!isEdit && (
+                      <FieldDescription>
+                        {`Con al menos ${MIN_PLAN_DESCRIPTION} caracteres puedes pedir una planificación en épicas y tareas basada en proyectos parecidos.`}
+                      </FieldDescription>
+                    )}
                     {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
                   </Field>
                 )}
@@ -233,13 +286,81 @@ export function ProjectFormSheet({ open, onOpenChange, project, onSaved }: Proje
           </FormSheetBody>
           <FormSheetFooter>
             <FormSheetClose render={<Button variant="outline" />}>Cancelar</FormSheetClose>
-            <Button type="submit" disabled={mutation.isPending}>
+            {!isEdit && (
+              <Button
+                type="button"
+                variant="outline"
+                className={aiButtonClassName(
+                  canPlan && !createDraft.isPending && !mutation.isPending,
+                )}
+                disabled={!canPlan || createDraft.isPending || mutation.isPending}
+                title={
+                  canPlan
+                    ? undefined
+                    : `Escribe una descripción de al menos ${MIN_PLAN_DESCRIPTION} caracteres`
+                }
+                onClick={() => void onPlan()}
+              >
+                {createDraft.isPending ? (
+                  <Spinner data-icon="inline-start" />
+                ) : (
+                  <SparkleIcon data-icon="inline-start" />
+                )}
+                Proponer planificación
+              </Button>
+            )}
+            <Button type="submit" disabled={mutation.isPending || createDraft.isPending}>
               {mutation.isPending && <Spinner data-icon="inline-start" />}
               {isEdit ? "Guardar" : "Crear"}
+            <SubmitShortcut />
             </Button>
           </FormSheetFooter>
         </FormSheetForm>
       </FormSheetContent>
     </FormSheet>
+  )
+}
+
+const DRAFT_STATE: Record<"generating" | "ready" | "failed", string> = {
+  generating: "Generándose…",
+  ready: "Lista para revisar",
+  failed: "No se pudo generar",
+}
+
+/** Planning proposals the user left without applying or discarding, to resume them. */
+function PendingDrafts({ drafts, onOpen }: { drafts: Draft[]; onOpen: () => void }) {
+  return (
+    <Alert className="border-ai bg-ai text-ai-foreground">
+      <SparkleIcon />
+      <AlertTitle>
+        {drafts.length === 1
+          ? "Tienes una propuesta de planificación sin terminar"
+          : `Tienes ${drafts.length} propuestas de planificación sin terminar`}
+      </AlertTitle>
+      <AlertDescription className="text-ai-foreground">
+        <ul className="mt-1 flex flex-col gap-1">
+          {drafts.map((draft) => (
+            <li key={draft.id}>
+              <Link
+                to="/projects/plan/$draftId"
+                params={{ draftId: draft.id }}
+                onClick={onOpen}
+                className="flex flex-col hover:opacity-80"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <span className="font-medium">{draft.name}</span>
+                  <span className="font-mono">{draft.key}</span>
+                  <ArrowRightIcon className="size-3" aria-hidden />
+                </span>
+                <span>
+                  {DRAFT_STATE[isGenerating(draft) ? "generating" : draft.status === "failed" ? "failed" : "ready"]}{" "}
+                  · {formatRelative(draft.createdAt)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
   )
 }

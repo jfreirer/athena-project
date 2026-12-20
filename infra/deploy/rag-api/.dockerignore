@@ -1,0 +1,8 @@
+# Ignorar en el build (contexto: apps/backend/rag-api): solo hacen falta
+# app/, alembic/, alembic.ini y el lockfile
+.venv/
+.env
+tests/
+__pycache__/
+*.pyc
+.pytest_cache/

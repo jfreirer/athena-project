@@ -10,6 +10,7 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -99,32 +100,28 @@ export function TeamsPage() {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Equipos</h1>
-          <p className="text-sm text-muted-foreground">
-            Grupos de trabajo de {organization?.name ?? "la organización"}.
-          </p>
-        </div>
-        {activeOrganizationId && (
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
+      <PageHeader
+        title="Equipos"
+        description={`Grupos de trabajo de ${organization?.name ?? "la organización"}.`}
+      />
+
+      {activeOrganizationId && <TeamStatsCards />}
+
+      {activeOrganizationId && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ListSearchInput label="Buscar equipos" placeholder="Buscar por nombre o descripción…" />
           <Can permission="teams:manage">
             <Button onClick={() => setCreating(true)}>
               <PlusIcon data-icon="inline-start" />
               Nuevo equipo
             </Button>
           </Can>
-        )}
-      </div>
-
-      {activeOrganizationId && <TeamStatsCards />}
-
-      {activeOrganizationId && (
-        <ListSearchInput label="Buscar equipos" placeholder="Buscar por nombre o descripción…" />
+        </div>
       )}
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />
@@ -136,7 +133,7 @@ export function TeamsPage() {
           </EmptyHeader>
         </Empty>
       ) : teams.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="flex items-center justify-between gap-4">
               <div className="flex flex-1 flex-col gap-1.5">
@@ -165,7 +162,7 @@ export function TeamsPage() {
       ) : teams.data.total === 0 && query ? (
         <NoSearchResults nothing="Ningún equipo" />
       ) : teams.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />
@@ -179,7 +176,7 @@ export function TeamsPage() {
           </EmptyHeader>
           {canManage && (
             <EmptyContent>
-              <Button onClick={() => setCreating(true)}>
+              <Button variant="outline" onClick={() => setCreating(true)}>
                 <PlusIcon data-icon="inline-start" />
                 Nuevo equipo
               </Button>
@@ -190,7 +187,7 @@ export function TeamsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               teams.isPlaceholderData && "opacity-60",
             )}
             aria-busy={teams.isPlaceholderData}
@@ -206,6 +203,7 @@ export function TeamsPage() {
                     sorting={sorting}
                     firstOrder="desc"
                     align="right"
+                    className="hidden @lg/main:table-cell"
                   >
                     Miembros
                   </SortableTableHead>
@@ -213,7 +211,7 @@ export function TeamsPage() {
                     field="created_at"
                     sorting={sorting}
                     firstOrder="desc"
-                    className="hidden md:table-cell"
+                    className="hidden @3xl/main:table-cell"
                   >
                     Creado
                   </SortableTableHead>
@@ -241,8 +239,10 @@ export function TeamsPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{team.memberCount}</TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
+                    <TableCell className="hidden text-right tabular-nums @lg/main:table-cell">
+                      {team.memberCount}
+                    </TableCell>
+                    <TableCell className="hidden text-muted-foreground @3xl/main:table-cell">
                       {formatDate(team.createdAt)}
                     </TableCell>
                     {canManage && (

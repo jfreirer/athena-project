@@ -2,13 +2,14 @@
  * Role of the user inside one organization (`MembershipRole` in the domain API).
  * Platform-wide control is not an organization role: see `User.isSuperadmin`.
  */
-export type OrganizationRole = 'admin' | 'member'
+/** `member` is shown as "Project Manager" and `contributor` as "Miembro" (the lowest one). */
+export type OrganizationRole = 'admin' | 'member' | 'contributor'
 
 /** `MyOrganizationRead` in the domain API. */
 export interface OrganizationDto {
   organization_id: string
   name: string
-  domain: string | null
+  description: string | null
   created_at: string
   updated_at: string
   /** null when a superadmin sees an organization it does not belong to. */
@@ -21,7 +22,7 @@ export type OrganizationBaseDto = Omit<OrganizationDto, 'role'>
 export interface Organization {
   id: string
   name: string
-  domain: string | null
+  description: string | null
   /** Role of the current user in this organization (null: superadmin without membership). */
   role: OrganizationRole | null
   createdAt: string
@@ -41,5 +42,5 @@ export interface OrganizationAdmin extends Organization {
 export interface OrganizationInput {
   name: string
   /** Empty or null clears it. */
-  domain: string | null
+  description: string | null
 }

@@ -1,0 +1,26 @@
+# Garage (S3-compatible object storage) for DEVELOPMENT ONLY: a single node without
+# replication. The secrets below are fixed development values, never reuse them.
+# Production uses a managed S3-compatible service (see docs/rag/storage-plan.md).
+
+metadata_dir = "/var/lib/garage/meta"
+data_dir = "/var/lib/garage/data"
+db_engine = "sqlite"
+
+replication_factor = 1
+
+# Binds IPv4: el environment de Azure Container Apps no soporta IPv6 (error 97,
+# "Address family not supported by protocol", pánico en netapp.rs al abrir el RPC).
+# El garage.toml de desarrollo (infra/docker/garage/garage.toml) sí puede usar [::]
+# porque Docker Desktop en el Mac tiene IPv6 — misma configuración salvo estos binds.
+rpc_bind_addr = "0.0.0.0:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "7e22de128408424fda68c847623ac83c260c76c8c1436c72c9a482771cc4f94f"
+
+[s3_api]
+s3_region = "garage"
+api_bind_addr = "0.0.0.0:3900"
+root_domain = ".s3.garage.localhost"
+
+[admin]
+api_bind_addr = "0.0.0.0:3903"
+admin_token = "37ddbe9e7081b67f9c634e900c844143cae3cc25022bb75cac1b73ca5f06f03a"

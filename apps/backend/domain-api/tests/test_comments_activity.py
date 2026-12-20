@@ -211,7 +211,7 @@ async def test_history_of_changes(client, world: World, setup: Setup, factory: F
         json={
             "title": "Renombrada",
             "description": "Texto largo",
-            "status_id": str(done.status_id),
+            "status_id": str(done),
             "priority": "urgent",
             "assignee_id": str(world.member_a.user_id),
             "due_date": "2026-12-31",
@@ -232,8 +232,8 @@ async def test_history_of_changes(client, world: World, setup: Setup, factory: F
             (
                 "field_changed",
                 "status",
-                {"status_id": str(todo.status_id), "name": "Por hacer", "category": "todo"},
-                {"status_id": str(done.status_id), "name": "Hecho", "category": "done"},
+                {"status_id": str(todo), "name": "Por hacer", "category": "todo"},
+                {"status_id": str(done), "name": "Hecho", "category": "done"},
             ),
             ("field_changed", "priority", "medium", "urgent"),
             ("field_changed", "assignee", None, {"user_id": str(world.member_a.user_id), "name": "Member"}),
@@ -270,26 +270,58 @@ async def test_bug_history(client, world: World, setup: Setup):
     )
 
 
+async def test_bug_resolution_is_saved_with_the_status_and_recorded(
+    client, world: World, setup: Setup, factory: Factory
+):
+    headers = auth(world.member_a, world.org_a)
+    bug = (await client.post(f"{setup.url}/tasks", headers=headers, json={"type": "bug", "title": "B"})).json()
+    assert bug["bug"]["resolution"] is None
+    done = await factory.status(setup.project, "Hecho")
+    # Closing the bug and documenting how, in one request
+    response = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}",
+        headers=headers,
+        json={
+            "status_id": str(done),
+            "bug": {
+                "resolution": "fixed",
+                "root_cause": "  Caché sin invalidar  ",
+                "resolution_summary": "Se invalida al guardar",
+                "fixed_in_version": "2.3.1",
+            },
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert {
+        key: response.json()["bug"][key]
+        for key in ("resolution", "root_cause", "resolution_summary", "fixed_in_version")
+    } == {
+        "resolution": "fixed",
+        "root_cause": "Caché sin invalidar",
+        "resolution_summary": "Se invalida al guardar",
+        "fixed_in_version": "2.3.1",
+    }
+    events = history(await activity(client, setup, bug["number"], world.member_a, world, only="history"))
+    assert ("bug_changed", "resolution", None, "fixed") in events
+    assert ("bug_changed", "root_cause", None, None) in events
+    assert ("bug_changed", "fixed_in_version", None, "2.3.1") in events
+
+    # null and blank clear them; invalid values are rejected
+    cleared = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}",
+        headers=headers,
+        json={"bug": {"resolution": None, "root_cause": "   "}},
+    )
+    assert (cleared.json()["bug"]["resolution"], cleared.json()["bug"]["root_cause"]) == (None, None)
+    invalid = await client.patch(
+        f"{setup.url}/tasks/{bug['number']}", headers=headers, json={"bug": {"resolution": "magic"}}
+    )
+    assert invalid.status_code == 422
+
+
 async def test_indirect_changes_are_recorded(client, world: World, setup: Setup, factory: Factory):
     admin = auth(world.admin_a, world.org_a)
-    review = await factory.status(setup.project, "En revisión")
-    done = await factory.status(setup.project, "Hecho")
-    in_review = await factory.task(setup.project, "In review", world.admin_a, status="En revisión")
     assigned = await factory.task(setup.project, "Assigned", world.admin_a, assignee_id=world.member_a.user_id)
-
-    # Deleting a status moves its tasks
-    response = await client.delete(
-        f"{setup.url}/workflow/statuses/{review.status_id}",
-        headers=admin,
-        params={"move_tasks_to": str(done.status_id)},
-    )
-    assert response.status_code == 204
-    [event] = [i["event"] for i in await activity(client, setup, in_review.number, world.admin_a, world)]
-    assert (event["data"]["from"]["name"], event["data"]["to"]["name"], event["data"]["reason"]) == (
-        "En revisión",
-        "Hecho",
-        "status_deleted",
-    )
 
     # Deleting an epic takes its tasks out of it
     assert (await client.delete(setup.task_url(setup.epic), headers=admin)).status_code == 204

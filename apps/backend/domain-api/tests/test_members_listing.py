@@ -198,3 +198,17 @@ async def test_superadmin_reads_member_detail_anywhere(client, world: World):
         f"/members/{world.admin_b.user_id}", headers=auth(world.superadmin, world.org_b)
     )
     assert response.status_code == 200
+
+
+async def test_each_member_comes_with_its_teams(client, world: World, factory):
+    data = await factory.team(world.org_a, "Data", world.admin_a)
+    frontend = await factory.team(world.org_a, "frontend", world.admin_a)
+    await factory.team_member(data, world.member_a)
+    await factory.team_member(frontend, world.member_a)
+    await factory.team_member(data, world.admin_a)
+
+    body = (await client.get("/members", headers=auth(world.member_a, world.org_a))).json()
+    teams = {m["email"]: [team["name"] for team in m["teams"]] for m in body["items"]}
+    # Teams by name, case-insensitively (member_a also belongs to the fixture's "Backend")
+    assert teams["member@a.example.com"] == ["Backend", "Data", "frontend"]
+    assert teams["admin@a.example.com"] == ["Data"]

@@ -6,6 +6,7 @@ export interface MemberDto {
   email: string
   full_name: string | null
   disabled: boolean
+  is_superadmin: boolean
   role: OrganizationRole
   joined_at: string
 }
@@ -15,6 +16,8 @@ export interface Member {
   email: string
   fullName: string | null
   disabled: boolean
+  /** Platform role of the account: only a superadmin creates, edits or removes one. */
+  isSuperadmin: boolean
   role: OrganizationRole
   joinedAt: string
 }
@@ -70,9 +73,18 @@ export interface MemberStats {
  * `POST /members`. If the email belongs to an existing user, `fullName` and `password`
  * are ignored. Otherwise `password` is required and the user is created.
  */
+export interface MemberChanges {
+  /** Role in the active organization. */
+  role?: OrganizationRole
+  /** `null` or blank clears the name (the email is shown instead). */
+  fullName?: string | null
+}
+
 export interface AddMemberInput {
   email: string
   role: OrganizationRole
   fullName?: string | null
   password?: string | null
+  /** Creates the account as a superadmin (superadmin only; ignored for an existing user). */
+  isSuperadmin?: boolean
 }

@@ -1,4 +1,5 @@
-"""Projects: organization admins create/delete and see everything; the rest is
+"""Projects: organization admins create/delete and see everything; Project Managers (the
+organization role ``member``) create projects and become their admin; the rest is
 decided by the role inside the project (admin > member > viewer)."""
 
 import pytest
@@ -6,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 
 from conftest import Factory, World, auth
 
+from app.modules.memberships.models import MembershipRole
 from app.modules.projects.models import Project, ProjectRole
 
 
@@ -80,19 +82,34 @@ async def test_database_rejects_malformed_keys(world: World, factory: Factory):
 # Visibility
 
 
-async def test_members_only_see_their_projects(client, world: World, factory: Factory, project):
+async def test_miembros_only_see_their_projects(client, world: World, factory: Factory, project):
     other = await factory.project(world.org_a, "WEB", "Website", world.admin_a)
-    headers = auth(world.member_a, world.org_a)
+    miembro = await factory.user("miembro@a.example.com")
+    await factory.membership(miembro, world.org_a, MembershipRole.CONTRIBUTOR)
+    headers = auth(miembro, world.org_a)
 
     assert (await client.get(f"/projects/{project.project_id}", headers=headers)).status_code == 404
     assert (await client.get(f"/projects/{project.project_id}/members", headers=headers)).status_code == 404
     assert (await client.get("/projects", headers=headers)).json()["total"] == 0
 
-    await factory.project_member(other, world.member_a, ProjectRole.VIEWER)
+    await factory.project_member(other, miembro, ProjectRole.VIEWER)
     body = (await client.get("/projects", headers=headers)).json()
     assert [(p["key"], p["role"], p["member_count"]) for p in body["items"]] == [("WEB", "viewer", 1)]
     response = await client.get(f"/projects/{other.project_id}", headers=headers)
     assert (response.status_code, response.json()["role"]) == (200, "viewer")
+
+
+async def test_a_project_manager_sees_every_project(client, world: World, factory: Factory, project):
+    other = await factory.project(world.org_a, "WEB", "Website", world.admin_a)
+    await factory.project_member(other, world.member_a, ProjectRole.MEMBER)
+    headers = auth(world.member_a, world.org_a)
+
+    body = (await client.get("/projects", headers=headers)).json()
+    # the project it belongs to carries its role; the one it only sees has none
+    assert [(p["key"], p["role"]) for p in body["items"]] == [("ATH", None), ("WEB", "member")]
+    response = await client.get(f"/projects/{project.project_id}", headers=headers)
+    assert (response.status_code, response.json()["role"]) == (200, None)
+    assert (await client.get(f"/projects/{project.project_id}/members", headers=headers)).status_code == 200
 
 
 async def test_organization_admin_sees_every_project(client, world: World, factory: Factory, project):
@@ -158,12 +175,60 @@ async def test_project_management_requires_project_admin(
     assert response.status_code < 300
 
 
-async def test_create_and_delete_require_organization_admin(client, world: World, factory, project):
+async def test_a_project_manager_creates_a_project_and_becomes_its_admin(client, world: World):
+    headers = auth(world.member_a, world.org_a)
+    response = await client.post(
+        "/projects", headers=headers, json={"key": "pm", "name": "Mine", "description": "Hers"}
+    )
+    assert response.status_code == 201
+    project = response.json()
+    assert (project["key"], project["role"], project["created_by"]) == (
+        "PM",
+        "admin",
+        str(world.member_a.user_id),
+    )
+    members = (await client.get(f"/projects/{project['project_id']}/members", headers=headers)).json()
+    assert [(m["email"], m["role"]) for m in members] == [("member@a.example.com", "admin")]
+
+    # it manages what it created: edit, add people, change the workflow...
+    url = f"/projects/{project['project_id']}"
+    assert (await client.patch(url, headers=headers, json={"name": "Renamed"})).status_code == 200
+    # ...and sees it in its list, together with nothing else
+    listing = (await client.get("/projects", headers=headers)).json()
+    assert [p["key"] for p in listing["items"]] == ["PM"]
+    # but deleting a project stays with the organization admin
+    assert (await client.delete(url, headers=headers)).status_code == 403
+    assert (await client.delete(url, headers=auth(world.admin_a, world.org_a))).status_code == 204
+
+
+async def test_a_project_manager_only_works_on_the_projects_where_it_has_a_role(client, world: World, project):
+    headers = auth(world.member_a, world.org_a)
+    await client.post("/projects", headers=headers, json={"key": "PM", "name": "Mine"})
+    # it reads the project of somebody else, as a viewer...
+    url = f"/projects/{project.project_id}"
+    assert (await client.get(url, headers=headers)).status_code == 200
+    assert (await client.get(f"{url}/tasks", headers=headers)).status_code == 200
+    assert (await client.get(f"{url}/workflow", headers=headers)).status_code == 200
+    # ...but it neither edits it nor creates anything in it
+    assert (await client.patch(url, headers=headers, json={"name": "X"})).status_code == 403
+    assert (await client.post(f"{url}/tasks", headers=headers, json={"title": "T"})).status_code == 403
+    assert (await client.post(f"{url}/members", headers=headers, json={"user_id": str(world.member_a.user_id), "role": "viewer"})).status_code == 403
+
+
+async def test_creating_a_project_needs_to_belong_to_the_organization(client, world: World):
+    # not a member of org_b, and not a superadmin: no project there
+    response = await client.post(
+        "/projects", headers=auth(world.member_a, world.org_b), json={"key": "NEW", "name": "New"}
+    )
+    assert response.status_code == 403
+    response = await client.post("/projects", headers=auth(world.outsider, world.org_a), json={"key": "NEW", "name": "New"})
+    assert response.status_code == 403
+
+
+async def test_delete_requires_organization_admin(client, world: World, factory, project):
     await factory.project_member(project, world.member_a, ProjectRole.ADMIN)
     headers = auth(world.member_a, world.org_a)
 
-    response = await client.post("/projects", headers=headers, json={"key": "NEW", "name": "New"})
-    assert response.status_code == 403
     response = await client.delete(f"/projects/{project.project_id}", headers=headers)
     assert response.status_code == 403
 
@@ -256,3 +321,17 @@ async def test_leaving_the_organization_removes_project_memberships(client, worl
     assert (await client.delete(f"/members/{world.member_a.user_id}", headers=headers)).status_code == 204
     response = await client.get(f"/projects/{project.project_id}/members", headers=headers)
     assert response.json() == []
+
+
+async def test_project_members_come_with_their_teams(client, world: World, factory):
+    project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
+    await factory.project_member(project, world.member_a)
+    data = await factory.team(world.org_a, "Data", world.admin_a)
+    await factory.team_member(data, world.member_a)
+
+    response = await client.get(
+        f"/projects/{project.project_id}/members", headers=auth(world.admin_a, world.org_a)
+    )
+    assert response.status_code == 200
+    [member] = [m for m in response.json() if m["user_id"] == str(world.member_a.user_id)]
+    assert "Data" in [team["name"] for team in member["teams"]]

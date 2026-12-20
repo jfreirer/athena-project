@@ -61,6 +61,5 @@ class Page(BaseModel, Generic[T]):
             total=total,
             page=pagination.page,
             page_size=pagination.page_size,
-            # Ceiling division; an empty list still has one (empty) page
             pages=max(1, -(-total // pagination.page_size)),
         )

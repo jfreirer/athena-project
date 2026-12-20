@@ -5,9 +5,9 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
-from app.modules.workflows.models import StatusCategory
+from app.modules.workflows.statuses import STATUSES, StatusCategory, TaskStatus
 
-from .models import BugSeverity, TaskPriority, TaskType
+from .models import BugResolution, BugSeverity, TaskPriority, TaskType
 
 TaskTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 
@@ -25,6 +25,9 @@ TaskDescription = _optional_text(20000)
 StepsToReproduce = _optional_text(20000)
 Environment = _optional_text(255)
 AffectedVersion = _optional_text(50)
+RootCause = _optional_text(10000)
+ResolutionSummary = _optional_text(10000)
+FixedInVersion = _optional_text(50)
 # Up to 10.000 hours
 EstimateMinutes = Annotated[int, Field(gt=0, le=600_000)]
 
@@ -40,11 +43,14 @@ class TaskUserRead(BaseModel):
 class TaskStatusRead(BaseModel):
     """The workflow status of a task."""
 
-    model_config = ConfigDict(from_attributes=True)
-
-    status_id: uuid.UUID
+    status_id: TaskStatus
     name: str
     category: StatusCategory
+
+    @classmethod
+    def of(cls, status_id: TaskStatus) -> "TaskStatusRead":
+        info = STATUSES[status_id]
+        return cls(status_id=status_id, name=info.name, category=info.category)
 
 
 class TaskParentRead(BaseModel):
@@ -66,6 +72,11 @@ class BugDetailsRead(BaseModel):
     steps_to_reproduce: str | None
     environment: str | None
     affected_version: str | None
+    # How it was resolved (all null: not documented)
+    resolution: BugResolution | None
+    root_cause: str | None
+    resolution_summary: str | None
+    fixed_in_version: str | None
 
 
 class TaskRead(BaseModel):
@@ -108,6 +119,10 @@ class BugDetailsInput(BaseModel):
     steps_to_reproduce: StepsToReproduce | None = None
     environment: Environment | None = None
     affected_version: AffectedVersion | None = None
+    resolution: BugResolution | None = None
+    root_cause: RootCause | None = None
+    resolution_summary: ResolutionSummary | None = None
+    fixed_in_version: FixedInVersion | None = None
 
 
 class BugDetailsUpdate(BaseModel):
@@ -117,6 +132,11 @@ class BugDetailsUpdate(BaseModel):
     steps_to_reproduce: StepsToReproduce | None = None
     environment: Environment | None = None
     affected_version: AffectedVersion | None = None
+    # How it was resolved; null clears it
+    resolution: BugResolution | None = None
+    root_cause: RootCause | None = None
+    resolution_summary: ResolutionSummary | None = None
+    fixed_in_version: FixedInVersion | None = None
 
     @field_validator("severity")
     @classmethod
@@ -153,7 +173,7 @@ class TaskCreate(BaseModel):
     type: TaskType = TaskType.TASK
     title: TaskTitle
     description: TaskDescription | None = None
-    status_id: uuid.UUID | None = None
+    status_id: TaskStatus | None = None
     priority: TaskPriority = TaskPriority.MEDIUM
     due_date: datetime.date | None = None
     parent_number: int | None = None
@@ -174,7 +194,7 @@ class TaskUpdate(BaseModel):
 
     title: TaskTitle | None = None
     description: TaskDescription | None = None
-    status_id: uuid.UUID | None = None
+    status_id: TaskStatus | None = None
     priority: TaskPriority | None = None
     due_date: datetime.date | None = None
     parent_number: int | None = None

@@ -10,15 +10,15 @@ import type {
 } from './organizations.types'
 
 /** Fields the platform list of organizations can be sorted by (`OrganizationSort`). */
-export type OrganizationSortField = 'name' | 'domain' | 'member_count' | 'created_at'
+export type OrganizationSortField = 'name' | 'description' | 'member_count' | 'created_at'
 export const ORGANIZATION_SORT_FIELDS: readonly OrganizationSortField[] = [
   'name',
-  'domain',
+  'description',
   'member_count',
   'created_at',
 ]
 
-/** A page of organizations, optionally filtered by name or domain. */
+/** A page of organizations, optionally filtered by name or description. */
 export type OrganizationsRequest = ListRequest<OrganizationSortField>
 
 /** Targets a specific organization instead of the active one. */

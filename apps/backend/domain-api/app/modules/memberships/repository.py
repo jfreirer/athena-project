@@ -33,7 +33,7 @@ def _member_search(search: str | None):
 
 
 def _organization_search(search: str | None):
-    return contains(search, Organization.name, Organization.domain)
+    return contains(search, Organization.name, Organization.description)
 
 
 class MembershipRepository:
@@ -91,7 +91,7 @@ class MembershipRepository:
     ) -> Sequence[Row[tuple[Organization, MembershipRole | None, int]]]:
         """One page of every organization (cross-tenant) with the user's role in it
         (None where it is not a member) and its number of members. ``search``: name
-        or domain contains it. Only for superadmins."""
+        or description contains it. Only for superadmins."""
         member_count = (
             select(func.count())
             .where(Membership.organization_id == Organization.organization_id)
@@ -108,7 +108,7 @@ class MembershipRepository:
         name = func.lower(Organization.name)
         columns = {
             OrganizationSort.NAME: name,
-            OrganizationSort.DOMAIN: (func.lower(Organization.domain), name),
+            OrganizationSort.DESCRIPTION: (func.lower(Organization.description), name),
             OrganizationSort.MEMBER_COUNT: (member_count, name),
             OrganizationSort.CREATED_AT: Organization.created_at,
         }
@@ -172,6 +172,27 @@ class MembershipRepository:
                 & (TeamMember.organization_id == Team.organization_id),
             )
             .where(TeamMember.organization_id == organization_id, TeamMember.user_id == user_id)
+            .order_by(func.lower(Team.name), Team.team_id)
+        )
+        return result.all()
+
+    async def list_teams_of_members(
+        self, organization_id: uuid.UUID, user_ids: Sequence[uuid.UUID]
+    ) -> Sequence[Row[tuple[uuid.UUID, Team, datetime.datetime]]]:
+        """Teams of the organization of each of these users, with the date each was added."""
+        if not user_ids:
+            return []
+        result = await self.db.execute(
+            select(TeamMember.user_id, Team, TeamMember.created_at)
+            .join(
+                Team,
+                (TeamMember.team_id == Team.team_id)
+                & (TeamMember.organization_id == Team.organization_id),
+            )
+            .where(
+                TeamMember.organization_id == organization_id,
+                TeamMember.user_id.in_(user_ids),
+            )
             .order_by(func.lower(Team.name), Team.team_id)
         )
         return result.all()

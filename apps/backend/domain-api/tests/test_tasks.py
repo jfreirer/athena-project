@@ -22,7 +22,7 @@ from app.modules.users.models import User
 @dataclass
 class Setup:
     """Project ATH of org_a: admin_a is project admin, member_a project member,
-    viewer a project viewer and stranger a member of org_a outside the project."""
+    viewer a project viewer and stranger a "Miembro" of org_a outside the project."""
 
     project: Project
     viewer: User
@@ -38,8 +38,9 @@ async def setup(world: World, factory: Factory) -> Setup:
     project = await factory.project(world.org_a, "ATH", "Athena", world.admin_a)
     viewer = await factory.user("viewer@a.example.com")
     stranger = await factory.user("stranger@a.example.com")
-    for user in (viewer, stranger):
-        await factory.membership(user, world.org_a, MembershipRole.MEMBER)
+    await factory.membership(viewer, world.org_a, MembershipRole.MEMBER)
+    # a "Miembro" (contributor): it only sees the projects it belongs to
+    await factory.membership(stranger, world.org_a, MembershipRole.CONTRIBUTOR)
     await factory.project_member(project, world.admin_a, ProjectRole.ADMIN)
     await factory.project_member(project, world.member_a, ProjectRole.MEMBER)
     await factory.project_member(project, viewer, ProjectRole.VIEWER)
@@ -145,7 +146,7 @@ async def test_roles(client, world: World, setup: Setup, factory: Factory):
     # Member: creates and edits, does not delete
     headers = auth(world.member_a, world.org_a)
     done = await factory.status(setup.project, "Hecho")
-    response = await client.patch(url, headers=headers, json={"status_id": str(done.status_id)})
+    response = await client.patch(url, headers=headers, json={"status_id": str(done)})
     assert response.status_code == 200
     assert (await client.delete(url, headers=headers)).status_code == 403
 
@@ -158,12 +159,27 @@ async def test_roles(client, world: World, setup: Setup, factory: Factory):
 async def test_outsiders_do_not_see_the_tasks(client, world: World, setup: Setup, factory: Factory):
     task = await factory.task(setup.project, "Task", world.admin_a)
     url = f"{setup.url}/{task.number}"
-    # Member of the organization, not of the project
+    # "Miembro" of the organization, not of the project
     assert (await client.get(url, headers=auth(setup.stranger, world.org_a))).status_code == 404
     assert (await client.get(setup.url, headers=auth(setup.stranger, world.org_a))).status_code == 404
     # Another organization
     assert (await client.get(url, headers=auth(world.admin_b, world.org_b))).status_code == 404
     assert (await client.get(url, headers=auth(world.admin_b, world.org_a))).status_code == 403
+
+
+async def test_a_project_manager_reads_the_tasks_of_a_project_it_does_not_belong_to(
+    client, world: World, setup: Setup, factory: Factory
+):
+    task = await factory.task(setup.project, "Task", world.admin_a)
+    manager = await factory.user("manager@a.example.com")
+    await factory.membership(manager, world.org_a, MembershipRole.MEMBER)
+    headers = auth(manager, world.org_a)
+    url = f"{setup.url}/{task.number}"
+    assert (await client.get(url, headers=headers)).status_code == 200
+    assert (await client.get(setup.url, headers=headers)).status_code == 200
+    # it reads, but it does not write where it has no role
+    assert (await client.patch(url, headers=headers, json={"title": "X"})).status_code == 403
+    assert (await client.delete(url, headers=headers)).status_code == 403
 
 
 async def test_unknown_task_is_404(client, world: World, setup: Setup):
@@ -256,7 +272,7 @@ async def test_update_fields_and_audit(client, world: World, setup: Setup, facto
         json={
             "title": " New title ",
             "description": " ",
-            "status_id": str(review.status_id),
+            "status_id": str(review),
             "priority": "urgent",
             "due_date": "2026-12-31",
             "assignee_id": str(world.member_a.user_id),
@@ -337,7 +353,7 @@ async def test_list_filters_and_child_progress(client, world: World, setup: Setu
     assert await identifiers(type=["epic", "subtask"]) == ["ATH-1", "ATH-4"]
     done = await factory.status(setup.project, "Hecho")
     review = await factory.status(setup.project, "En revisión")
-    assert await identifiers(status_id=[str(done.status_id), str(review.status_id)]) == ["ATH-2"]
+    assert await identifiers(status_id=[str(done), str(review)]) == ["ATH-2"]
     assert await identifiers(status_category=["todo", "in_progress"]) == ["ATH-1", "ATH-3", "ATH-4"]
     assert await identifiers(parent=1) == ["ATH-2", "ATH-3"]
     assert await identifiers(assignee_id=str(world.member_a.user_id)) == ["ATH-3"]

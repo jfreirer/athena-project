@@ -10,6 +10,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -51,7 +52,7 @@ import { useProjects } from "@/hooks/queries/projects/use-projects"
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useClampPage, useListSearch, useListSorting } from "@/hooks/use-list-search"
 import { usePermissions } from "@/hooks/use-permissions"
-import { formatDate, plural } from "@/lib/format"
+import { plural } from "@/lib/format"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
 import { cn } from "@/lib/utils"
 import type { ProjectSortField } from "@/services/projects/projects.service"
@@ -80,6 +81,8 @@ export function ProjectsPage() {
   useClampPage(page, projects.data?.pages, projects.isPlaceholderData, setPage)
   const { can, canInProject } = usePermissions()
   const isOrganizationAdmin = can("projects:manage")
+  const seesEveryProject = can("projects:read-all")
+  const canCreate = can("projects:create")
   const navigate = useNavigate()
   const deleteProject = useDeleteProject()
 
@@ -106,35 +109,33 @@ export function ProjectsPage() {
   }
 
   return (
-    <div className="@container/main flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-semibold">Proyectos</h1>
-          <p className="text-sm text-muted-foreground">
-            {isOrganizationAdmin
-              ? `Todos los proyectos de ${organizationName}.`
-              : `Proyectos de ${organizationName} en los que participas.`}
-          </p>
-        </div>
-        {activeOrganizationId && (
-          <Can permission="projects:manage">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
+      <PageHeader
+        title="Proyectos"
+        description={
+          seesEveryProject
+            ? `Todos los proyectos de ${organizationName}.`
+            : `Proyectos de ${organizationName} en los que participas.`
+        }
+      />
+
+      {activeOrganizationId && (
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <ListSearchInput
+            label="Buscar proyectos"
+            placeholder="Buscar por nombre, clave o descripción…"
+          />
+          <Can permission="projects:create">
             <Button onClick={() => setCreating(true)}>
               <PlusIcon data-icon="inline-start" />
               Nuevo proyecto
             </Button>
           </Can>
-        )}
-      </div>
-
-      {activeOrganizationId && (
-        <ListSearchInput
-          label="Buscar proyectos"
-          placeholder="Buscar por nombre, clave o descripción…"
-        />
+        </div>
       )}
 
       {!activeOrganizationId ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <KanbanIcon />
@@ -146,7 +147,7 @@ export function ProjectsPage() {
           </EmptyHeader>
         </Empty>
       ) : projects.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="flex items-center justify-between gap-4">
               <div className="flex flex-1 items-center gap-3">
@@ -178,21 +179,25 @@ export function ProjectsPage() {
       ) : projects.data.total === 0 && query ? (
         <NoSearchResults nothing="Ningún proyecto" />
       ) : projects.data.total === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <KanbanIcon />
             </EmptyMedia>
-            <EmptyTitle>{isOrganizationAdmin ? "Sin proyectos" : "Aún no participas en ningún proyecto"}</EmptyTitle>
+            <EmptyTitle>{seesEveryProject ? "Sin proyectos" : "Aún no participas en ningún proyecto"}</EmptyTitle>
             <EmptyDescription>
-              {isOrganizationAdmin
-                ? "Crea el primer proyecto de la organización y añade a las personas que trabajarán en él."
-                : "Cuando un administrador te añada a un proyecto, aparecerá aquí."}
+              {seesEveryProject
+                ? canCreate
+                  ? "Crea el primer proyecto de la organización y añade a las personas que trabajarán en él."
+                  : "Todavía no hay proyectos en la organización."
+                : canCreate
+                  ? "Crea uno nuevo o, cuando te añadan a un proyecto, aparecerá aquí."
+                  : "Cuando alguien te añada a un proyecto, aparecerá aquí."}
             </EmptyDescription>
           </EmptyHeader>
-          {isOrganizationAdmin && (
+          {canCreate && (
             <EmptyContent>
-              <Button onClick={() => setCreating(true)}>
+              <Button variant="outline" onClick={() => setCreating(true)}>
                 <PlusIcon data-icon="inline-start" />
                 Nuevo proyecto
               </Button>
@@ -203,7 +208,7 @@ export function ProjectsPage() {
         <div className="flex flex-col gap-3">
           <div
             className={cn(
-              "rounded-xl border transition-opacity",
+              "transition-opacity",
               projects.isPlaceholderData && "opacity-60",
             )}
             aria-busy={projects.isPlaceholderData}
@@ -217,22 +222,15 @@ export function ProjectsPage() {
                   <SortableTableHead field="name" sorting={sorting}>
                     Proyecto
                   </SortableTableHead>
-                  <TableHead>Tu rol</TableHead>
+                  <TableHead className="hidden @xl/main:table-cell">Tu rol</TableHead>
                   <SortableTableHead
                     field="member_count"
                     sorting={sorting}
                     firstOrder="desc"
                     align="right"
+                    className="hidden @lg/main:table-cell"
                   >
                     Miembros
-                  </SortableTableHead>
-                  <SortableTableHead
-                    field="created_at"
-                    sorting={sorting}
-                    firstOrder="desc"
-                    className="hidden md:table-cell"
-                  >
-                    Creado
                   </SortableTableHead>
                   {showActions && (
                     <TableHead className="w-12">
@@ -247,8 +245,8 @@ export function ProjectsPage() {
                     <TableCell>
                       <ProjectKeyBadge projectKey={project.key} />
                     </TableCell>
-                    <TableCell>
-                      <div className="flex max-w-xl min-w-0 flex-col">
+                    <TableCell className="w-full max-w-0 min-w-40">
+                      <div className="flex min-w-0 flex-col">
                         <Link
                           to="/projects/$projectId"
                           params={{ projectId: project.id }}
@@ -261,14 +259,11 @@ export function ProjectsPage() {
                         </span>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden @xl/main:table-cell">
                       <ProjectRoleBadge role={project.role} />
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">
+                    <TableCell className="hidden text-right tabular-nums @lg/main:table-cell">
                       {project.memberCount}
-                    </TableCell>
-                    <TableCell className="hidden text-muted-foreground md:table-cell">
-                      {formatDate(project.createdAt)}
                     </TableCell>
                     {showActions && (
                       <TableCell className="text-right">

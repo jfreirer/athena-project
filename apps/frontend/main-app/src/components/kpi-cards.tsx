@@ -25,14 +25,14 @@ export interface Kpi {
 
 /** Columns on wide screens. Literal classes so Tailwind can see them. */
 const COLUMNS = {
-  2: "@5xl/main:grid-cols-2",
-  3: "@5xl/main:grid-cols-3",
-  4: "@5xl/main:grid-cols-4",
+  2: "@xl/main:grid-cols-2",
+  3: "@2xl/main:grid-cols-3",
+  4: "@xl/main:grid-cols-2 @5xl/main:grid-cols-4",
 } as const
 
 /**
  * KPI cards in the style of shadcn's dashboard-01 (`SectionCards`): gradient from the
- * primary tint, soft shadow, big number, trend badge and a two-line footer.
+ * primary tint (the theme colour), soft shadow, big number, trend badge and a two-line footer.
  *
  * The columns follow the width of the closest `@container/main`, not the viewport.
  */
@@ -47,7 +47,7 @@ export function KpiCards({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 gap-4 @xl/main:grid-cols-2 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:bg-card",
+        "grid grid-cols-1 gap-4 *:data-[slot=card]:bg-linear-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card *:data-[slot=card]:shadow-xs dark:*:data-[slot=card]:from-primary/45",
         COLUMNS[columns],
       )}
     >

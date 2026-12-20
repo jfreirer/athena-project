@@ -36,6 +36,12 @@ function toProjectMember(dto: ProjectMemberDto): ProjectMember {
     fullName: dto.full_name,
     role: dto.role,
     addedAt: dto.added_at,
+    teams: dto.teams.map((team) => ({
+      id: team.team_id,
+      name: team.name,
+      description: team.description,
+      addedAt: team.added_at,
+    })),
   }
 }
 

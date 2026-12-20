@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.dependencies import DBSession
 from app.core.listing import SearchTerm, Sorting, sorting_params
 from app.core.pagination import Page, Pagination
-from app.modules.memberships.dependencies import AdminTenant, CurrentTenant
+from app.modules.memberships.dependencies import AdminTenant, OrganizationReader
 
 from .exceptions import (
     AlreadyTeamMember,
@@ -51,7 +51,7 @@ def _team_name_conflict(exc: TeamNameAlreadyExists) -> HTTPException:
 
 @router.get("", response_model=Page[TeamSummaryRead])
 async def list_teams(
-    tenant: CurrentTenant,
+    tenant: OrganizationReader,
     pagination: Pagination,
     db: DBSession,
     sorting: Annotated[Sorting[TeamSort], Depends(sorting_params(TeamSort, TeamSort.NAME))],
@@ -71,7 +71,7 @@ async def list_teams(
 
 # Declared before /{team_id}: otherwise "stats" would be parsed as a team id
 @router.get("/stats", response_model=TeamStats)
-async def get_team_stats(tenant: CurrentTenant, db: DBSession):
+async def get_team_stats(tenant: OrganizationReader, db: DBSession):
     """KPIs of the teams of the active organization (sizes, members without team...)."""
     return await TeamService(db).team_stats(tenant.organization_id)
 
@@ -89,7 +89,7 @@ async def create_team(data: TeamCreate, tenant: AdminTenant, db: DBSession):
 
 
 @router.get("/{team_id}", response_model=TeamRead)
-async def get_team(team_id: uuid.UUID, tenant: CurrentTenant, db: DBSession):
+async def get_team(team_id: uuid.UUID, tenant: OrganizationReader, db: DBSession):
     try:
         return await TeamService(db).get_team(team_id, tenant.organization_id)
     except TeamNotFound:
@@ -124,7 +124,7 @@ async def delete_team(team_id: uuid.UUID, tenant: AdminTenant, db: DBSession) ->
 
 
 @router.get("/{team_id}/members", response_model=list[TeamMemberRead])
-async def list_team_members(team_id: uuid.UUID, tenant: CurrentTenant, db: DBSession):
+async def list_team_members(team_id: uuid.UUID, tenant: OrganizationReader, db: DBSession):
     try:
         return await TeamService(db).list_members(team_id, tenant.organization_id)
     except TeamNotFound:

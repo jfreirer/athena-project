@@ -1,30 +1,33 @@
-import { useEffect, useState } from "react"
+import { useCallback, useSyncExternalStore } from 'react'
 
-type Theme = "light" | "dark"
+export type Theme = 'light' | 'dark'
 
-const STORAGE_KEY = "theme"
+const STORAGE_KEY = 'theme'
 
-function getInitialTheme(): Theme {
-  if (typeof window === "undefined") return "dark"
-  const stored = localStorage.getItem(STORAGE_KEY) as Theme | null
-  if (stored === "light" || stored === "dark") return stored
-  return "dark"
+/** The class on <html> is the source of truth: `index.html` sets it before first paint. */
+const getTheme = (): Theme =>
+  document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+
+const listeners = new Set<() => void>()
+
+function subscribe(listener: () => void) {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
 }
 
-export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(getInitialTheme)
-
-  useEffect(() => {
-    const root = document.documentElement
-    if (theme === "dark") {
-      root.classList.add("dark")
-    } else {
-      root.classList.remove("dark")
-    }
+function setTheme(theme: Theme) {
+  document.documentElement.classList.toggle('dark', theme === 'dark')
+  try {
     localStorage.setItem(STORAGE_KEY, theme)
-  }, [theme])
+  } catch {
+    // Storage unavailable (private mode): the theme only lasts for this session
+  }
+  listeners.forEach((listener) => listener())
+}
 
-  const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"))
-
+/** Light or dark theme, saved in the browser. Every component using it stays in sync. */
+export function useTheme() {
+  const theme = useSyncExternalStore(subscribe, getTheme, () => 'dark' as const)
+  const toggleTheme = useCallback(() => setTheme(getTheme() === 'dark' ? 'light' : 'dark'), [])
   return { theme, toggleTheme }
 }

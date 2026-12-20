@@ -2,6 +2,7 @@ import { useMemo, useState } from "react"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { UsersThreeIcon, WarningCircleIcon } from "@phosphor-icons/react"
 
+import { Badge } from "@/components/ui/badge"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -25,7 +26,8 @@ import { toast } from "@/components/ui/toast"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useProjectMembers } from "@/hooks/queries/projects/use-project-members"
 import { useRemoveProjectMember } from "@/hooks/queries/projects/use-project-mutations"
-import { formatDate, plural } from "@/lib/format"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
+import { plural } from "@/lib/format"
 import { getErrorMessage } from "@/lib/http/error-message"
 import type { ProjectMember } from "@/services/projects/projects.types"
 import { AddProjectMembersSheet } from "./add-project-members-sheet"
@@ -98,7 +100,7 @@ export function ProjectMembersPage() {
       </div>
 
       {members.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }, (_, index) => (
             <div key={index} className="flex flex-col gap-1.5">
               <Skeleton className="h-4 w-40" />
@@ -118,7 +120,7 @@ export function ProjectMembersPage() {
           </AlertDescription>
         </Alert>
       ) : members.data.length === 0 ? (
-        <Empty className="border">
+        <Empty>
           <EmptyHeader>
             <EmptyMedia variant="icon">
               <UsersThreeIcon />
@@ -132,13 +134,13 @@ export function ProjectMembersPage() {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="rounded-xl border">
+        <div>
           <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>Miembro</TableHead>
                 <TableHead>Rol</TableHead>
-                <TableHead className="hidden md:table-cell">Añadido</TableHead>
+                <TableHead>Equipos</TableHead>
                 {canManage && (
                   <TableHead className="w-12">
                     <span className="sr-only">Acciones</span>
@@ -150,29 +152,43 @@ export function ProjectMembersPage() {
               {members.data.map((member) => (
                 <TableRow key={member.id}>
                   <TableCell>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="flex items-center gap-2 truncate font-medium">
-                        <Link
-                          to="/members/$userId"
-                          params={{ userId: member.id }}
-                          className="truncate hover:underline"
-                        >
-                          {displayName(member)}
-                        </Link>
-                        {member.id === user.id && (
-                          <span className="text-muted-foreground">(tú)</span>
-                        )}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {member.email}
-                      </span>
+                    <div className="flex min-w-0 items-center gap-3">
+                      <TaskAssigneeAvatar assignee={member} size="default" />
+                      <div className="flex min-w-0 flex-col">
+                        <span className="flex items-center gap-2 truncate font-medium">
+                          <Link
+                            to="/members/$userId"
+                            params={{ userId: member.id }}
+                            className="truncate hover:underline"
+                          >
+                            {displayName(member)}
+                          </Link>
+                          {member.id === user.id && (
+                            <span className="text-muted-foreground">(tú)</span>
+                          )}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {member.email}
+                        </span>
+                      </div>
                     </div>
                   </TableCell>
                   <TableCell>
                     <ProjectRoleBadge role={member.role} />
                   </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {formatDate(member.addedAt)}
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {member.teams.map((team) => (
+                        <Badge
+                          key={team.id}
+                          variant="secondary"
+                          className="h-4 px-1.5 text-[0.625rem]"
+                          title={team.description ?? undefined}
+                        >
+                          {team.name}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">
@@ -201,7 +217,7 @@ export function ProjectMembersPage() {
         }
         description={
           leavesProject
-            ? "Dejarás de ver el proyecto y tus tareas quedarán sin asignar. Solo un administrador del proyecto podrá volver a añadirte."
+            ? "Dejarás de ver el proyecto y tus tareas quedarán sin asignar. Solo un propietario del proyecto podrá volver a añadirte."
             : removingSelf
               ? "Tus tareas quedarán sin asignar. Seguirás pudiendo gestionarlo como administrador de la organización."
               : "Sus tareas del proyecto quedarán sin asignar. Seguirá perteneciendo a la organización y a sus otros proyectos."

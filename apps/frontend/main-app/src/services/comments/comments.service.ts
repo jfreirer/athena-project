@@ -6,13 +6,14 @@ import type {
   ActivityItemDto,
   Comment,
   CommentDto,
+  TaskEvent,
   TaskEventDto,
   UserRefDto,
 } from './comments.types'
 
 const toUser = (dto: UserRefDto) => ({ id: dto.user_id, email: dto.email, fullName: dto.full_name })
 
-export const toComment = (dto: CommentDto): Comment => ({
+const toComment = (dto: CommentDto): Comment => ({
   id: dto.comment_id,
   taskId: dto.task_id,
   author: toUser(dto.author),
@@ -21,7 +22,7 @@ export const toComment = (dto: CommentDto): Comment => ({
   editedAt: dto.edited_at,
 })
 
-const toEvent = (dto: TaskEventDto) => ({
+const toTaskEvent = (dto: TaskEventDto): TaskEvent => ({
   id: dto.event_id,
   kind: dto.kind,
   data: dto.data,
@@ -32,7 +33,7 @@ const toEvent = (dto: TaskEventDto) => ({
 const toActivityItem = (dto: ActivityItemDto): ActivityItem =>
   dto.type === 'comment'
     ? { type: 'comment', id: dto.comment.comment_id, createdAt: dto.created_at, comment: toComment(dto.comment) }
-    : { type: 'event', id: dto.event.event_id, createdAt: dto.created_at, event: toEvent(dto.event) }
+    : { type: 'event', id: dto.event.event_id, createdAt: dto.created_at, event: toTaskEvent(dto.event) }
 
 /**
  * Comments on a project and its work items, and the activity (comments + history) of a

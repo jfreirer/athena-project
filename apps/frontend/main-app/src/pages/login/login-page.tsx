@@ -1,9 +1,8 @@
 import { useEffect } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { StackIcon } from "@phosphor-icons/react"
 
 import { LoginForm } from "@/components/login-form"
-import { ModeToggle } from "@/components/mode-toggle"
+import { TypedWordmark } from "@/components/typed-wordmark"
 import { isTokenValid, subscribeToTokenChangesFromOtherTabs } from "@/lib/auth/token-storage"
 
 interface LoginPageProps {
@@ -23,18 +22,14 @@ export function LoginPage({ redirectTo }: LoginPageProps) {
   )
 
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center gap-6 bg-muted p-6 md:p-10">
-      <div className="absolute top-4 right-4">
-        <ModeToggle variant="header" />
-      </div>
-      <div className="flex w-full max-w-sm flex-col gap-6">
-        <div className="flex items-center gap-2 self-center font-medium">
-          <div className="flex size-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <StackIcon className="size-4" />
-          </div>
-          Athena Nexus
+    <div className="flex min-h-svh flex-col items-center bg-muted p-6 md:p-10">
+      <header className="w-full max-w-sm md:max-w-4xl">
+        <TypedWordmark subtitle="Conocimiento e inteligencia para gestionar tus proyectos" />
+      </header>
+      <div className="flex w-full flex-1 items-center justify-center py-6">
+        <div className="w-full max-w-sm md:max-w-4xl">
+          <LoginForm redirectTo={redirectTo} />
         </div>
-        <LoginForm redirectTo={redirectTo} />
       </div>
     </div>
   )

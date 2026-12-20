@@ -1,6 +1,8 @@
 import { BuildingsIcon, IdentificationCardIcon, ShieldCheckIcon } from "@phosphor-icons/react"
 
+import { HEADER_MARK } from "@/components/page-header"
 import { RoleBadge } from "@/components/role-badge"
+import { TabCount } from "@/components/tab-count"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,6 +13,7 @@ import { useOrganizations } from "@/hooks/queries/organizations/use-organization
 import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { useUrlTab } from "@/hooks/use-url-tab"
 import { formatDate } from "@/lib/format"
+import { cn } from "@/lib/utils"
 import { getUserDisplayName, getUserInitials } from "@/services/auth/auth.mappers"
 import { EmailCard } from "./email-card"
 import { PasswordCard } from "./password-card"
@@ -24,6 +27,9 @@ import { PROFILE_TABS } from "./profile-tabs"
 export function ProfilePage() {
   const { data: user } = useCurrentUser()
   const [tab, setTab] = useUrlTab(PROFILE_TABS)
+  const organizations = useOrganizations()
+  // A superadmin gets every organization; only the ones it belongs to are memberships
+  const organizationCount = organizations.data?.filter((item) => item.role !== null).length
 
   return (
     <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
@@ -31,7 +37,7 @@ export function ProfilePage() {
         <Avatar className="size-14">
           <AvatarFallback className="text-lg">{getUserInitials(user)}</AvatarFallback>
         </Avatar>
-        <div className="flex min-w-0 flex-col gap-1">
+        <div className={cn("flex min-w-0 flex-col gap-1", HEADER_MARK)}>
           <h1 className="flex items-center gap-2 truncate text-xl font-semibold">
             {getUserDisplayName(user)}
             {user.isSuperadmin && <RoleBadge role="superadmin" />}
@@ -43,7 +49,7 @@ export function ProfilePage() {
       </div>
 
       <Tabs value={tab} onValueChange={(value) => setTab(value)} className="gap-4">
-        <TabsList variant="line" className="w-full justify-start border-b">
+        <TabsList variant="line" className="w-full justify-start">
           <TabsTrigger value="details" className="flex-none">
             <IdentificationCardIcon />
             Datos personales
@@ -55,6 +61,7 @@ export function ProfilePage() {
           <TabsTrigger value="organizations" className="flex-none">
             <BuildingsIcon />
             Organizaciones
+            <TabCount value={organizationCount} />
           </TabsTrigger>
         </TabsList>
         <TabsContent value="details" className="max-w-2xl">
@@ -80,7 +87,7 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
   const memberships = organizations.data?.filter((organization) => organization.role !== null)
 
   return (
-    <Card>
+    <Card variant="flat">
       <CardHeader>
         <CardTitle>Tus organizaciones</CardTitle>
         <CardDescription>
@@ -104,7 +111,7 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
             {memberships.map((organization) => (
               <li key={organization.id} className="flex items-center justify-between gap-4 py-2.5">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-md border">
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-full border">
                     <BuildingsIcon className="size-4" />
                   </div>
                   <div className="flex min-w-0 flex-col">
@@ -114,9 +121,9 @@ function OrganizationsCard({ isSuperadmin }: { isSuperadmin: boolean }) {
                         <Badge variant="outline">Activa</Badge>
                       )}
                     </span>
-                    {organization.domain && (
+                    {organization.description && (
                       <span className="truncate text-xs text-muted-foreground">
-                        {organization.domain}
+                        {organization.description}
                       </span>
                     )}
                   </div>

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient, type QueryKey } from '@tanstack/react-query'
 
 import { toast } from '@/components/ui/toast'
+import { homeKeys } from '@/hooks/queries/home/home.keys'
 import { projectsKeys } from '@/hooks/queries/projects/projects.keys'
 import { useActiveOrganizationId } from '@/hooks/use-active-organization-id'
 import { getTaskErrorMessage, tasksService } from '@/services/tasks/tasks.service'
@@ -34,6 +35,8 @@ function useInvalidateProjectTasks() {
           : undefined,
       }),
       queryClient.invalidateQueries({ queryKey: projectsKeys.lists() }),
+      // My tasks, figures and activity on the home page
+      queryClient.invalidateQueries({ queryKey: homeKeys.all }),
     ])
 }
 

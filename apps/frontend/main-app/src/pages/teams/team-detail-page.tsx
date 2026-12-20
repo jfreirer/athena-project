@@ -10,6 +10,8 @@ import {
   UsersThreeIcon,
 } from "@phosphor-icons/react"
 
+import { PageHeader } from "@/components/page-header"
+import { TabCount } from "@/components/tab-count"
 import { Can } from "@/components/can"
 import { ConfirmDialog } from "@/components/confirm-dialog"
 import { Forbidden } from "@/components/forbidden"
@@ -40,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { toast } from "@/components/ui/toast"
 import { useCurrentUser } from "@/hooks/queries/auth/use-current-user"
 import { useTeam } from "@/hooks/queries/teams/use-team"
@@ -49,6 +52,7 @@ import { useActiveOrganizationId } from "@/hooks/use-active-organization-id"
 import { usePermissions } from "@/hooks/use-permissions"
 import { ApiError } from "@/lib/http/api-error"
 import { getErrorMessage, isForbidden } from "@/lib/http/error-message"
+import { TaskAssigneeAvatar } from "@/pages/tasks/task-badges"
 import { formatDate, plural } from "@/lib/format"
 import type { TeamMember } from "@/services/teams/teams.types"
 import { AddTeamMembersSheet } from "./add-team-members-sheet"
@@ -161,7 +165,7 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
+    <div className="@container/main flex flex-1 flex-col gap-6 p-4 pt-0">
       <div>
         <Button variant="ghost" size="sm" className="-ml-2" nativeButton={false} render={<Link to="/teams" />}>
           <ArrowLeftIcon data-icon="inline-start" />
@@ -169,23 +173,14 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="truncate text-xl font-semibold">{team.data.name}</h1>
-          <p className="text-sm text-muted-foreground">
-            {team.data.description ?? "Sin descripción"}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {members.data ? `${plural(members.data.length, "miembro", "miembros")} · ` : ""}
-            Creado el {formatDate(team.data.createdAt)}
-          </p>
-        </div>
-        <Can permission="teams:manage">
-          <div className="flex items-center gap-2">
-            <AddTeamMembersSheet teamId={teamId} teamName={team.data.name} memberIds={memberIds} />
+      <PageHeader
+        title={<span className="truncate">{team.data.name}</span>}
+        description={team.data.description ?? "Sin descripción"}
+        actions={
+          <Can permission="teams:manage">
             <DropdownMenu>
               <DropdownMenuTrigger
-                render={<Button variant="outline" size="icon" aria-label="Más acciones" />}
+                render={<Button variant="ghost" size="icon" aria-label="Más acciones" />}
               >
                 <DotsThreeIcon />
               </DropdownMenuTrigger>
@@ -200,106 +195,132 @@ export function TeamDetailPage({ teamId }: { teamId: string }) {
                 <DropdownMenuGroup>
                   <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
                     <TrashIcon />
-                    Eliminar equipo
+                    Eliminar
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
-        </Can>
-      </div>
+          </Can>
+        }
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+          {members.data && (
+            <>
+              <span>{plural(members.data.length, "miembro", "miembros")}</span>
+              <span aria-hidden>·</span>
+            </>
+          )}
+          <span>Creado el {formatDate(team.data.createdAt)}</span>
+        </div>
+      </PageHeader>
 
-      {members.isPending ? (
-        <div className="flex flex-col gap-3 rounded-xl border p-4">
-          {Array.from({ length: 3 }, (_, index) => (
-            <div key={index} className="flex flex-col gap-1.5">
-              <Skeleton className="h-4 w-40" />
-              <Skeleton className="h-3 w-56" />
-            </div>
-          ))}
-        </div>
-      ) : members.isError ? (
-        <Alert variant="destructive">
-          <WarningCircleIcon />
-          <AlertTitle>No se pudieron cargar los miembros</AlertTitle>
-          <AlertDescription className="flex flex-col items-start gap-2">
-            {getErrorMessage(members.error)}
-            <Button variant="outline" size="sm" onClick={() => void members.refetch()}>
-              Reintentar
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : members.data.length === 0 ? (
-        <Empty className="border">
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <UsersThreeIcon />
-            </EmptyMedia>
-            <EmptyTitle>Equipo sin miembros</EmptyTitle>
-            <EmptyDescription>
-              {canManage
-                ? "Añade a las personas de la organización que forman parte de este equipo."
-                : "Todavía no hay nadie en este equipo."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="rounded-xl border">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Miembro</TableHead>
-                <TableHead className="hidden md:table-cell">Añadido</TableHead>
-                {canManage && (
-                  <TableHead className="w-12">
-                    <span className="sr-only">Acciones</span>
-                  </TableHead>
-                )}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {members.data.map((member) => (
-                <TableRow key={member.id}>
-                  <TableCell>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="flex items-center gap-2 truncate font-medium">
-                        <Link
-                          to="/members/$userId"
-                          params={{ userId: member.id }}
-                          className="truncate hover:underline"
-                        >
-                          {displayName(member)}
-                        </Link>
-                        {member.id === user.id && (
-                          <span className="text-muted-foreground">(tú)</span>
-                        )}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">
-                        {member.email}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="hidden text-muted-foreground md:table-cell">
-                    {formatDate(member.addedAt)}
-                  </TableCell>
-                  {canManage && (
-                    <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        aria-label={`Quitar a ${displayName(member)} del equipo`}
-                        onClick={() => setRemoving({ member, open: true })}
-                      >
-                        <UserMinusIcon />
-                      </Button>
-                    </TableCell>
-                  )}
-                </TableRow>
+      <Tabs defaultValue="members" className="flex-1 gap-4">
+        <TabsList variant="line" className="w-full justify-start">
+          <TabsTrigger value="members" className="flex-none">
+            <UsersThreeIcon />
+            Miembros
+            <TabCount value={members.data?.length} />
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="members">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">Personas que forman parte de este equipo.</p>
+            <Can permission="teams:manage">
+              <AddTeamMembersSheet teamId={teamId} teamName={team.data.name} memberIds={memberIds} />
+            </Can>
+          </div>
+          {members.isPending ? (
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 3 }, (_, index) => (
+                <div key={index} className="flex flex-col gap-1.5">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-3 w-56" />
+                </div>
               ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
+            </div>
+          ) : members.isError ? (
+            <Alert variant="destructive">
+              <WarningCircleIcon />
+              <AlertTitle>No se pudieron cargar los miembros</AlertTitle>
+              <AlertDescription className="flex flex-col items-start gap-2">
+                {getErrorMessage(members.error)}
+                <Button variant="outline" size="sm" onClick={() => void members.refetch()}>
+                  Reintentar
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : members.data.length === 0 ? (
+            <Empty>
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <UsersThreeIcon />
+                </EmptyMedia>
+                <EmptyTitle>Equipo sin miembros</EmptyTitle>
+                <EmptyDescription>
+                  {canManage
+                    ? "Añade a las personas de la organización que forman parte de este equipo."
+                    : "Todavía no hay nadie en este equipo."}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          ) : (
+            <div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Miembro</TableHead>
+                    {canManage && (
+                      <TableHead className="w-12">
+                        <span className="sr-only">Acciones</span>
+                      </TableHead>
+                    )}
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {members.data.map((member) => (
+                    <TableRow key={member.id}>
+                      <TableCell>
+                        <div className="flex min-w-0 items-center gap-3">
+                          <TaskAssigneeAvatar assignee={member} size="default" />
+                          <div className="flex min-w-0 flex-col">
+                            <span className="flex items-center gap-2 truncate font-medium">
+                              <Link
+                                to="/members/$userId"
+                                params={{ userId: member.id }}
+                                className="truncate hover:underline"
+                              >
+                                {displayName(member)}
+                              </Link>
+                              {member.id === user.id && (
+                                <span className="text-muted-foreground">(tú)</span>
+                              )}
+                            </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {member.email}
+                            </span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      {canManage && (
+                        <TableCell className="text-right">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            aria-label={`Quitar a ${displayName(member)} del equipo`}
+                            onClick={() => setRemoving({ member, open: true })}
+                          >
+                            <UserMinusIcon />
+                          </Button>
+                        </TableCell>
+                      )}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          )}
+        </TabsContent>
+      </Tabs>
 
       <TeamFormSheet open={editing} onOpenChange={setEditing} team={team.data} />
       <ConfirmDialog

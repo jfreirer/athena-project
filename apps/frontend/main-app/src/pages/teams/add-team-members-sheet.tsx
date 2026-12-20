@@ -66,6 +66,7 @@ export function AddTeamMembersSheet({ teamId, teamName, memberIds }: AddTeamMemb
           <div className="relative">
             <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              variant="pill"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Buscar usuarios…"
@@ -109,7 +110,7 @@ export function AddTeamMembersSheet({ teamId, teamName, memberIds }: AddTeamMemb
                     return (
                       <li
                         key={candidate.id}
-                        className="flex items-center justify-between gap-4 rounded-lg p-2 hover:bg-muted/50"
+                        className="flex items-center justify-between gap-4 rounded-2xl p-2 hover:bg-muted/50"
                       >
                         <div className="flex min-w-0 flex-col">
                           <span className="flex items-center gap-2 truncate text-sm font-medium">

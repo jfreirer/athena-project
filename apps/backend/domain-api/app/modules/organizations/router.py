@@ -16,7 +16,7 @@ from app.modules.memberships.schemas import (
 )
 from app.modules.memberships.service import MembershipService
 
-from .exceptions import DomainAlreadyInUse, OrganizationNotEmpty, OrganizationNotFound
+from .exceptions import NameAlreadyInUse, OrganizationNotEmpty, OrganizationNotFound
 from .models import Organization
 from .schemas import OrganizationCreate, OrganizationRead, OrganizationUpdate
 from .service import OrganizationService
@@ -33,10 +33,10 @@ def _organization_not_found() -> HTTPException:
     return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Organization not found")
 
 
-def _domain_conflict(exc: DomainAlreadyInUse) -> HTTPException:
+def _name_conflict(exc: NameAlreadyInUse) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_409_CONFLICT,
-        detail=f"The domain '{exc.domain}' is already used by another organization",
+        detail=f"The name '{exc.name}' is already used by another organization",
     )
 
 
@@ -68,7 +68,7 @@ async def list_all_organizations(
 ):
     """Superadmin only. Every organization of the platform, one page at a time, with
     the superadmin's role in each one and its number of members. ``search`` filters
-    by name or domain; by default they are sorted by name.
+    by name or description; by default they are sorted by name.
 
     ``GET /organizations`` keeps returning the full list (organization switcher)."""
     items, total = await MembershipService(db).list_all_organizations(
@@ -87,8 +87,8 @@ async def create_organization(data: OrganizationCreate, _: SuperAdmin, db: DBSes
     through ``POST /members`` with the new ``X-Organization-Id``."""
     try:
         organization = await OrganizationService(db).create(data)
-    except DomainAlreadyInUse as exc:
-        raise _domain_conflict(exc)
+    except NameAlreadyInUse as exc:
+        raise _name_conflict(exc)
     await db.commit()
     return organization
 
@@ -110,8 +110,8 @@ async def update_current_organization(data: OrganizationUpdate, tenant: AdminTen
         organization = await OrganizationService(db).update(tenant.organization_id, data)
     except OrganizationNotFound:
         raise _organization_not_found()
-    except DomainAlreadyInUse as exc:
-        raise _domain_conflict(exc)
+    except NameAlreadyInUse as exc:
+        raise _name_conflict(exc)
     await db.commit()
     return _with_role(organization, tenant.role)
 

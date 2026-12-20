@@ -1,3 +1,4 @@
+import datetime
 import re
 import uuid
 from collections.abc import Sequence
@@ -9,19 +10,16 @@ from sqlalchemy.orm import aliased
 
 from app.core.listing import Sorting, SortOrder, order_by
 from app.modules.comments.models import Comment
-from app.modules.projects.models import Project
+from app.modules.projects.models import Project, ProjectMember
 from app.modules.time_entries.repository import logged_minutes_of
 from app.modules.users.models import User
-from app.modules.workflows.models import StatusCategory, WorkflowStatus
+from app.modules.workflows.statuses import StatusCategory, TaskStatus, category_of, position_of
 
 from .models import BugDetails, BugSeverity, Task, TaskPriority, TaskType
 from .schemas import TaskSort
 
 Parent = aliased(Task, name="parent")
 Child = aliased(Task, name="child")
-Status = aliased(WorkflowStatus, name="status")
-ParentStatus = aliased(WorkflowStatus, name="parent_status")
-ChildStatus = aliased(WorkflowStatus, name="child_status")
 
 # "12", "#12" or "ATH-12": a search for a task number
 _NUMBER_SEARCH = re.compile(r"^(?:#|[A-Za-z][A-Za-z0-9]*-)?(\d{1,9})$")
@@ -62,7 +60,7 @@ def _sort_columns(sort: TaskSort):
         TaskSort.NUMBER: Task.number,
         TaskSort.TITLE: func.lower(Task.title),
         TaskSort.TYPE: _TYPE_RANK,
-        TaskSort.STATUS: Status.position,
+        TaskSort.STATUS: position_of(Task.status_id),
         TaskSort.PRIORITY: _PRIORITY_RANK,
         TaskSort.ASSIGNEE: func.lower(func.coalesce(User.full_name, User.email)),
         TaskSort.DUE_DATE: Task.due_date,
@@ -75,9 +73,7 @@ def _sort_columns(sort: TaskSort):
 TaskRow = Row[
     tuple[
         Task,
-        WorkflowStatus,
         Task | None,
-        WorkflowStatus | None,
         User | None,
         BugDetails | None,
         int,
@@ -94,7 +90,7 @@ class TaskFilters:
     """Every filter is optional; lists match any of their values."""
 
     types: Sequence[TaskType] = ()
-    status_ids: Sequence[uuid.UUID] = ()
+    status_ids: Sequence[TaskStatus] = ()
     status_categories: Sequence[StatusCategory] = ()
     # Only bugs of these severities
     severities: Sequence[BugSeverity] = ()
@@ -107,6 +103,16 @@ class TaskFilters:
     without_parent: bool = False
     # Title contains it (case-insensitive), or it is the task number
     search: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AssignedFilters:
+    """Filters of the tasks assigned to a user, across projects."""
+
+    status_categories: Sequence[StatusCategory] = ()
+    # Due date between these days (both included)
+    due_from: datetime.date | None = None
+    due_to: datetime.date | None = None
 
 
 class TaskRepository:
@@ -142,7 +148,7 @@ class TaskRepository:
         if filters.status_ids:
             conditions.append(Task.status_id.in_(filters.status_ids))
         if filters.status_categories:
-            conditions.append(Status.category.in_(filters.status_categories))
+            conditions.append(category_of(Task.status_id).in_(filters.status_categories))
         if filters.severities:
             conditions.append(BugDetails.severity.in_(filters.severities))
         if filters.assignee_id is not None:
@@ -167,11 +173,9 @@ class TaskRepository:
 
     @staticmethod
     def _joins[T: Select](query: T) -> T:
-        """The tables the filters may use: status, parent and bug details."""
-        return (
-            query.join(Status, Status.status_id == Task.status_id)
-            .outerjoin(Parent, Parent.task_id == Task.parent_id)
-            .outerjoin(BugDetails, BugDetails.task_id == Task.task_id)
+        """The tables the filters may use: parent and bug details."""
+        return query.outerjoin(Parent, Parent.task_id == Task.parent_id).outerjoin(
+            BugDetails, BugDetails.task_id == Task.task_id
         )
 
     @classmethod
@@ -180,15 +184,15 @@ class TaskRepository:
         done_children = (
             select(func.count())
             .select_from(Child)
-            .join(ChildStatus, ChildStatus.status_id == Child.status_id)
-            .where(Child.parent_id == Task.task_id, ChildStatus.category == StatusCategory.DONE)
+            .where(
+                Child.parent_id == Task.task_id,
+                category_of(Child.status_id) == StatusCategory.DONE,
+            )
         )
         return cls._joins(
             select(
                 Task,
-                Status,
                 Parent,
-                ParentStatus,
                 User,
                 BugDetails,
                 children.scalar_subquery(),
@@ -197,9 +201,7 @@ class TaskRepository:
                 _total_estimate(),
                 select(func.count()).where(Comment.task_id == Task.task_id).scalar_subquery(),
             )
-        ).outerjoin(ParentStatus, ParentStatus.status_id == Parent.status_id).outerjoin(
-            User, User.user_id == Task.assignee_id
-        )
+        ).outerjoin(User, User.user_id == Task.assignee_id)
 
     async def list(
         self,
@@ -225,6 +227,67 @@ class TaskRepository:
         result = await self.db.execute(
             self._joins(select(func.count()).select_from(Task)).where(
                 *self._filters(project_id, filters)
+            )
+        )
+        return result.scalar_one()
+
+    @staticmethod
+    def _assigned_conditions(
+        organization_id: uuid.UUID, user_id: uuid.UUID, filters: AssignedFilters
+    ) -> list[ColumnElement[bool]]:
+        conditions: list[ColumnElement[bool]] = [
+            Task.organization_id == organization_id,
+            Task.assignee_id == user_id,
+        ]
+        if filters.status_categories:
+            conditions.append(category_of(Task.status_id).in_(filters.status_categories))
+        if filters.due_from is not None:
+            conditions.append(Task.due_date >= filters.due_from)
+        if filters.due_to is not None:
+            conditions.append(Task.due_date <= filters.due_to)
+        return conditions
+
+    async def list_assigned_rows(
+        self,
+        organization_id: uuid.UUID,
+        user_id: uuid.UUID,
+        filters: AssignedFilters,
+        *,
+        limit: int,
+        offset: int,
+    ) -> Sequence[Row]:
+        """One page of the tasks assigned to ``user_id`` in any project of the organization.
+
+        Each row is a ``TaskRow`` followed by its ``Project`` and the role of the user in it.
+        Closest due date first (without one, last), then the most urgent.
+        """
+        result = await self.db.execute(
+            self._rows()
+            .add_columns(Project, ProjectMember.role)
+            .join(Project, Project.project_id == Task.project_id)
+            .join(
+                ProjectMember,
+                (ProjectMember.project_id == Task.project_id)
+                & (ProjectMember.user_id == user_id),
+            )
+            .where(*self._assigned_conditions(organization_id, user_id, filters))
+            .order_by(
+                Task.due_date.asc().nulls_last(),
+                _PRIORITY_RANK.desc(),
+                Project.key,
+                Task.number,
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+        return result.all()
+
+    async def count_assigned(
+        self, organization_id: uuid.UUID, user_id: uuid.UUID, filters: AssignedFilters
+    ) -> int:
+        result = await self.db.execute(
+            self._joins(select(func.count()).select_from(Task)).where(
+                *self._assigned_conditions(organization_id, user_id, filters)
             )
         )
         return result.scalar_one()
@@ -262,12 +325,6 @@ class TaskRepository:
         if project_id is not None:
             conditions.append(Task.project_id == project_id)
         result = await self.db.execute(select(Task).where(*conditions))
-        return result.scalars().all()
-
-    async def list_in_status(self, project_id: uuid.UUID, status_id: uuid.UUID) -> Sequence[Task]:
-        result = await self.db.execute(
-            select(Task).where(Task.project_id == project_id, Task.status_id == status_id)
-        )
         return result.scalars().all()
 
     async def unlink_children(self, task: Task, actor_id: uuid.UUID) -> None:
